@@ -159,11 +159,11 @@
                         </div>
 
                         {{-- Comentarios --}}
-                        @if($selectedTicket->comments->count() > 0)
+                        @if($comments->isNotEmpty())
                             <div class="mb-6">
                                 <div class="font-semibold text-zinc-900 mb-3">{{ __('Comentarios') }}</div>
                                 <div class="space-y-3">
-                                    @foreach($selectedTicket->comments as $comment)
+                                    @foreach($comments as $comment)
                                         <div class="bg-zinc-50 rounded-lg p-3">
                                             <div class="flex items-center justify-between mb-1">
                                                 <span class="font-medium text-sm text-zinc-900">{{ $comment->user->name }}</span>

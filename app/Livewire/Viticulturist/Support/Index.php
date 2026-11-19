@@ -33,7 +33,7 @@ class Index extends Component
     {
         // Acción pública de Livewire: el id llega del cliente, así que la
         // consulta se acota al usuario autenticado (un ticket ajeno → 404).
-        $this->selectedTicket = SupportTicket::with(['user', 'comments.user', 'assignedTo'])
+        $this->selectedTicket = SupportTicket::with(['user', 'assignedTo'])
             ->forUser(Auth::id())
             ->findOrFail($ticketId);
         $this->newComment = '';
@@ -64,7 +64,6 @@ class Index extends Component
         ]);
 
         $this->newComment = '';
-        $this->selectedTicket = $this->selectedTicket->fresh(['comments.user']);
         $this->toastSuccess(__('Comentario añadido.'));
     }
 
@@ -100,6 +99,12 @@ class Index extends Component
 
         $tickets = $query->paginate(10);
 
+        // Solo comentarios públicos y cargados aquí, no en la propiedad pública:
+        // Livewire recarga las relaciones del modelo en cada petición sin filtros.
+        $comments = $this->selectedTicket
+            ? $this->selectedTicket->comments()->public()->with('user')->get()
+            : collect();
+
         // Stats
         $stats = [
             'total' => SupportTicket::forUser($user->id)->count(),
@@ -111,6 +116,7 @@ class Index extends Component
         return view('livewire.viticulturist.support.index', [
             'tickets' => $tickets,
             'stats' => $stats,
+            'comments' => $comments,
         ])->layout('layouts.app', [
             'title' => __('Soporte Técnico - Agro365'),
             'description' => __('Centro de soporte y ayuda. Gestiona tus consultas, reporta incidencias y obtén asistencia técnica para tu cuenta.'),
