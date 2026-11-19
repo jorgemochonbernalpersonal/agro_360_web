@@ -244,3 +244,53 @@ El objetivo es una plataforma multirol coherente, no un conjunto de aplicaciones
 Una solución sencilla, segura y mantenible tiene prioridad sobre una abstracción compleja.
 
 Toda nueva funcionalidad debe respetar las convenciones globales y preservar el comportamiento de los demás roles.
+
+## 15. Explicación técnica y aprendizaje
+
+El propietario del proyecto quiere comprender el código, las decisiones arquitectónicas y los patrones utilizados.
+
+Al finalizar cada tarea de implementación, refactorización o corrección, proporcionar una explicación didáctica en español.
+
+### 1. Qué se ha hecho
+- Explicar el problema o necesidad original.
+- Resumir los cambios realizados.
+- Identificar los archivos y componentes afectados.
+
+### 2. Por qué se ha hecho así
+- Justificar las decisiones técnicas.
+- Explicar por qué se ha elegido ese patrón.
+- Indicar si se han considerado alternativas.
+- Explicar cómo encaja con la arquitectura Laravel y Livewire existente.
+
+### 3. Cómo funciona el código
+- Explicar el flujo de ejecución paso a paso.
+- Identificar qué hace cada clase, método o componente importante.
+- Mostrar fragmentos pequeños del código real cuando ayuden a comprenderlo.
+- Explicar conceptos relevantes de PHP, Laravel, Livewire, Eloquent o Policies.
+
+### 4. Reutilización y arquitectura
+- Indicar qué partes pueden reutilizarse en otros roles.
+- Explicar las dependencias entre componentes.
+- Identificar qué se ha mantenido específico del dominio y por qué.
+
+### 5. Seguridad y pruebas
+- Explicar los riesgos que resuelve el cambio.
+- Describir qué comprueban los tests.
+- Indicar cómo se ha verificado que no existen regresiones detectadas.
+
+### 6. Qué debo aprender
+Finalizar con una sección titulada "Qué debes aprender de este cambio", incluyendo entre 2 y 5 conceptos prácticos relacionados con la tarea.
+
+### Reglas de las explicaciones
+- Utilizar un lenguaje claro y pedagógico.
+- No asumir que el propietario conoce todos los detalles técnicos.
+- Explicar los términos técnicos cuando aparezcan por primera vez.
+- Evitar explicaciones genéricas sin relación con el código real.
+- No repetir archivos completos innecesariamente.
+- No añadir comentarios educativos al código de producción: las explicaciones deben estar en el informe final.
+- Adaptar la profundidad a la complejidad del cambio.
+- Para auditorías sin implementación, explicar los hallazgos, su importancia y las decisiones recomendadas.
+- Para cambios pequeños, ofrecer explicaciones breves.
+- Para cambios arquitectónicos, profundizar en los patrones y sus consecuencias.
+
+El objetivo es que cada tarea sirva tanto para mejorar la plataforma como para aprender ingeniería de software.
