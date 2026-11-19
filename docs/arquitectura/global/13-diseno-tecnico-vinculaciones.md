@@ -171,3 +171,13 @@ Comprobado en código (sin ejecutar nada):
 - Datos reales: volumen y calidad de los vínculos (inventario del doc 12 sin ejecutar).
 - Comportamiento de la app móvil con respuestas nuevas.
 - El valor del tiempo de espera de reenvío (30 días) es una propuesta.
+
+## 13. Pendientes prioritarios
+
+### 13.1 `POST /api/v1/winery/viticulturists/link` responde 500 y deja el vínculo creado (defecto heredado)
+
+- **Síntoma:** si el par bodega–viticultor ya tiene una `NotebookAccessRequest` respondida (aprobada o rechazada), la llamada responde **500**.
+- **Causa:** `notebook_access_requests` tiene clave única `(winery_id, viticulturist_id)` y `Api\Winery\ViticulturistController::link` solo busca solicitudes **pendientes** antes de insertar una nueva.
+- **Efecto:** no hay transacción. La fila de `winery_viticulturist` se crea (o se reutiliza la fila sin bodega) **antes** del `INSERT` que falla, así que la operación queda **parcialmente completada**: el cliente recibe un error, el vínculo existe y un reintento responde 422 «ya vinculado».
+- **Caracterizado en:** `ViticulturistLinkCharacterizationTest::test_link_after_an_answered_notebook_request_fails_with_500_but_keeps_the_link_row_inherited_defect`.
+- **No se corrige en F1.** Será una tarea independiente: transacción que englobe vínculo y solicitud de cuaderno, test de regresión que sustituya al de caracterización y contrato público (201 y esquema de respuesta) sin cambios salvo autorización expresa.
