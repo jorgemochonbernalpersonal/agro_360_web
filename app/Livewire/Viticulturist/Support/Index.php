@@ -31,7 +31,10 @@ class Index extends Component
 
     public function selectTicket($ticketId)
     {
+        // Acción pública de Livewire: el id llega del cliente, así que la
+        // consulta se acota al usuario autenticado (un ticket ajeno → 404).
         $this->selectedTicket = SupportTicket::with(['user', 'comments.user', 'assignedTo'])
+            ->forUser(Auth::id())
             ->findOrFail($ticketId);
         $this->newComment = '';
     }
