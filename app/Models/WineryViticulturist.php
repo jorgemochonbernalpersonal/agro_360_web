@@ -22,6 +22,7 @@ class WineryViticulturist extends Model
         'winery_id',
         'viticulturist_id',
         'assigned_by',
+        'link_request_id',
         'source',
         'supervisor_id',
         'parent_viticulturist_id',

@@ -14,6 +14,7 @@ class SupervisorWinery extends Model
         'supervisor_id',
         'winery_id',
         'assigned_by',
+        'link_request_id',
     ];
 
     /** @return BelongsTo<User, $this> */

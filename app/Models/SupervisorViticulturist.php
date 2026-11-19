@@ -14,6 +14,7 @@ class SupervisorViticulturist extends Model
         'supervisor_id',
         'viticulturist_id',
         'assigned_by',
+        'link_request_id',
         'notebook_access',
         'notebook_granted_at',
         'notebook_revoked_at',
