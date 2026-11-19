@@ -6,7 +6,9 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\WineryAnnouncement;
 use App\Models\WineryViticulturist;
 use App\Notifications\WineryAnnouncementNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -56,10 +58,7 @@ class Index extends Component
                 $announcement->viticulturists()->attach($vitId);
             }
         } else {
-            $recipientIds = WineryViticulturist::where('winery_id', Auth::id())
-                ->whereHas('viticulturist', fn ($q) => $q->where('can_login', true))
-                ->pluck('viticulturist_id')
-                ->toArray();
+            $recipientIds = $this->linkedViticulturists()->pluck('viticulturist_id')->toArray();
         }
 
         // Notificar a viticulturists activos
@@ -97,8 +96,7 @@ class Index extends Component
             ->orderByDesc('published_at')
             ->paginate(15);
 
-        $viticulturists = WineryViticulturist::where('winery_id', $wineryId)
-            ->whereHas('viticulturist', fn ($q) => $q->where('can_login', true))
+        $viticulturists = $this->linkedViticulturists()
             ->with('viticulturist:id,name')
             ->get();
 
@@ -118,6 +116,16 @@ class Index extends Component
             'target' => ['required', 'in:all,specific'],
             'expires_at' => ['nullable', 'date', 'after:now'],
             'selectedViticulturists' => ['required_if:target,specific', 'array'],
+            'selectedViticulturists.*' => [
+                'integer',
+                Rule::in($this->linkedViticulturists()->pluck('viticulturist_id')->all()),
+            ],
         ];
+    }
+
+    private function linkedViticulturists(): Builder
+    {
+        return WineryViticulturist::where('winery_id', Auth::id())
+            ->whereHas('viticulturist', fn ($q) => $q->where('can_login', true));
     }
 }
