@@ -59,6 +59,8 @@ class Edit extends Component
             return;
         }
 
+        $this->abortUnlessPlotsOwned($selectedIds);
+
         $this->validate();
 
         if (! $this->validatePacDeclaredAreas($selectedIds, $this->items)) {

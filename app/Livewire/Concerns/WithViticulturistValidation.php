@@ -66,6 +66,19 @@ trait WithViticulturistValidation
     }
 
     /**
+     * Las claves de `items` son ids de parcela enviados por el cliente: todas deben
+     * pertenecer al usuario autenticado antes de persistir nada.
+     *
+     * @param array<int|string, mixed> $plotIds
+     */
+    protected function abortUnlessPlotsOwned(array $plotIds): void
+    {
+        $owned = Plot::forUser(Auth::user())->whereIn('id', $plotIds)->count();
+
+        abort_unless($owned === count($plotIds), 403);
+    }
+
+    /**
      * Validates PAC declared areas against real plot areas.
      */
     protected function validatePacDeclaredAreas(array $selectedIds, array $items): bool
