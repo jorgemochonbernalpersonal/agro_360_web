@@ -28,8 +28,6 @@ class Show extends Component
     // Entorno de parcela (por campaña activa)
     public ?int $env_id = null;
 
-    public string $env_campaign_id = '';
-
     public bool $env_water_intake_nearby = false;
 
     public string $env_water_intake_distance_m = '';
@@ -92,13 +90,16 @@ class Show extends Component
             'env_notes' => 'nullable|string',
         ]);
 
+        $campaign = Campaign::getOrCreateActiveForYear(Auth::id());
+        abort_if($campaign === null, 422);
+
         $env = PlotEnvironment::updateOrCreate(
             [
-                'campaign_id' => $this->env_campaign_id,
+                'campaign_id' => $campaign->id,
                 'plot_id' => $this->plot->id,
+                'viticulturist_id' => Auth::id(),
             ],
             [
-                'viticulturist_id' => Auth::id(),
                 'water_intake_nearby' => $this->env_water_intake_nearby,
                 'water_intake_distance_m' => $this->env_water_intake_distance_m ?: null,
                 'protected_zone_total' => $this->env_protected_zone_total,
@@ -222,8 +223,6 @@ class Show extends Component
         if (! $campaign) {
             return;
         }
-
-        $this->env_campaign_id = (string) $campaign->id;
 
         $env = PlotEnvironment::where('viticulturist_id', Auth::id())
             ->where('plot_id', $this->plot->id)
