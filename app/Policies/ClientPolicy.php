@@ -23,11 +23,19 @@ class ClientPolicy
 
     public function create(User $user): bool
     {
+        if ($user->isReadOnlyAdmin()) {
+            return false;
+        }
+
         return in_array($user->role, ['admin', 'winery', 'viticulturist', 'producer']);
     }
 
     public function update(User $user, Client $client): bool
     {
+        if ($user->isReadOnlyAdmin()) {
+            return false;
+        }
+
         if ($user->role === 'admin') {
             return true;
         }

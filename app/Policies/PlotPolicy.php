@@ -26,6 +26,10 @@ class PlotPolicy
 
     public function create(User $user): bool
     {
+        if ($user->isReadOnlyAdmin()) {
+            return false;
+        }
+
         if (! in_array($user->role, ['admin', 'supervisor', 'winery', 'viticulturist', 'producer'])) {
             return false;
         }
@@ -37,6 +41,10 @@ class PlotPolicy
 
     public function update(User $user, Plot $plot): bool
     {
+        if ($user->isReadOnlyAdmin()) {
+            return false;
+        }
+
         return match ($user->role) {
             'admin' => true,
             'supervisor' => $this->canUpdatePlotAsSupervisor($user, $plot),

@@ -37,7 +37,7 @@ class PlotPlantingPolicy
     {
         if ($plot === null) {
             // General check (no specific plot): same roles that can view any planting.
-            return in_array($user->role, ['admin', 'supervisor', 'winery', 'viticulturist', 'producer']);
+            return ! $user->isReadOnlyAdmin() && in_array($user->role, ['admin', 'supervisor', 'winery', 'viticulturist', 'producer']);
         }
 
         return $user->can('update', $plot);
