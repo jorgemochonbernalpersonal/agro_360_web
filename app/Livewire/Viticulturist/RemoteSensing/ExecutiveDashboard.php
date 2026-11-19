@@ -86,12 +86,14 @@ class ExecutiveDashboard extends Component
             'ndviThreshold' => ['required', 'numeric', 'min:0', 'max:1'],
         ]);
 
-        if (! $this->selectedPlotId) {
+        $plot = $this->findOwnedPlot();
+
+        if (! $plot) {
             return;
         }
 
         PlotAlertPreference::updateOrCreate(
-            ['plot_id' => $this->selectedPlotId, 'user_id' => auth()->id()],
+            ['plot_id' => $plot->id, 'user_id' => auth()->id()],
             ['ndvi_threshold' => $this->ndviThreshold, 'email_enabled' => $this->alertEmailEnabled]
         );
 
@@ -103,8 +105,7 @@ class ExecutiveDashboard extends Component
         $this->loading = true;
 
         try {
-            $this->selectedPlot = Plot::select('id', 'name', 'area', 'viticulturist_id')
-                ->find($this->selectedPlotId);
+            $this->selectedPlot = $this->findOwnedPlot();
 
             if (! $this->selectedPlot) {
                 $this->summary = [];
@@ -153,20 +154,20 @@ class ExecutiveDashboard extends Component
 
     public function refreshData(): void
     {
+        if (! $this->findOwnedPlot()) {
+            return;
+        }
+
         Cache::forget("executive_dashboard_summary_{$this->selectedPlotId}");
         $this->loadSummary();
     }
 
     public function generateData(): void
     {
-        if (! $this->selectedPlotId) {
-            return;
-        }
-
         $this->generateError = '';
 
         try {
-            $plot = Plot::find($this->selectedPlotId);
+            $plot = $this->findOwnedPlot();
             if (! $plot) {
                 return;
             }
@@ -202,6 +203,22 @@ class ExecutiveDashboard extends Component
     public function render()
     {
         return view('livewire.viticulturist.remote-sensing.executive-dashboard');
+    }
+
+    /**
+     * `$selectedPlotId` es una propiedad pública: el cliente puede fijarla a
+     * cualquier id. La parcela se resuelve siempre acotada al usuario (mismo
+     * criterio que `loadSigpacs()`); una parcela ajena equivale a no existir.
+     */
+    private function findOwnedPlot(): ?Plot
+    {
+        if (! $this->selectedPlotId) {
+            return null;
+        }
+
+        return Plot::forUser(auth()->user())
+            ->select('id', 'name', 'area', 'viticulturist_id')
+            ->find($this->selectedPlotId);
     }
 
     private function loadSigpacs(): void
