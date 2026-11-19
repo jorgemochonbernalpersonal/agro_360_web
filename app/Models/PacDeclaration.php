@@ -16,6 +16,13 @@ class PacDeclaration extends Model
 
     public const STATUS_REJECTED = 'rejected';
 
+    /**
+     * Estados que el viticultor puede fijar por sí mismo al guardar su declaración.
+     * `approved`/`rejected` no están aquí a propósito: no son transiciones del
+     * viticultor (quién las valida está pendiente de decisión funcional).
+     */
+    public const VITICULTURIST_SETTABLE_STATUSES = [self::STATUS_DRAFT, self::STATUS_SUBMITTED];
+
     public const ECO_SCHEMES = [
         'cover_crops' => 'Cubiertas vegetales',
         'no_tillage' => 'Mínimo/no laboreo',

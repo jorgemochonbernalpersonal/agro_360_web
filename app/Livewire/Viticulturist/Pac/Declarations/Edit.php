@@ -44,6 +44,13 @@ class Edit extends Component
 
     public function save(string $status = 'draft'): void
     {
+        // Acción pública: `$status` llega del cliente. Solo draft|submitted…
+        abort_unless(in_array($status, PacDeclaration::VITICULTURIST_SETTABLE_STATUSES, true), 422);
+
+        // …y solo sobre una declaración que sigue en borrador (el check de mount()
+        // no basta: la pestaña puede llevar abierta mientras cambia el estado).
+        abort_unless($this->declaration->isDraft(), 403);
+
         $selectedIds = array_keys(array_filter($this->items, fn ($i) => $i['selected'] ?? false));
 
         if (empty($selectedIds)) {
