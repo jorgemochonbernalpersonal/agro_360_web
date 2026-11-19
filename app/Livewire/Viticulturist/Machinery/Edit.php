@@ -8,6 +8,7 @@ use App\Models\Machinery;
 use App\Models\MachineryType;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -45,6 +46,7 @@ class Edit extends Component
 
     public $image;
 
+    #[Locked]
     public $current_image = '';
 
     public $notes = '';
@@ -91,7 +93,9 @@ class Edit extends Component
                     $type = MachineryType::find($this->machinery_type_id);
                     $typeName = $type?->name;
                 }
-                $imagePath = $this->current_image;
+                // La ruta vigente se toma del modelo, nunca de una propiedad pública
+                // (escribible desde el cliente): se usa para borrar ficheros y se persiste.
+                $imagePath = $this->machinery->image;
 
                 // Si hay una nueva imagen, guardarla y eliminar la anterior
                 if ($this->image) {
