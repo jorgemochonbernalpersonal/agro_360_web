@@ -32,11 +32,13 @@ No introducir funcionalidades, dependencias o abstracciones sin necesidad demost
 - Aplicar responsabilidad única y separación de responsabilidades.
 - Preferir composición frente a herencia cuando reduzca el acoplamiento.
 - No crear clases base genéricas sin casos de reutilización reales.
+- Las bases existentes de formularios y listados (`Shared`, `Viticulturist` y `Winery`: `AbstractCreate`, `AbstractEdit`, `AbstractIndex`) son un patrón vigente: el código nuevo de esos dominios las extiende. No se crean más bases sin reutilización demostrada.
+- Para compartir una vista o un componente entre roles se utilizan `roleRoute()` y `roleRouteIs()` (`app/Helpers/helpers.php`), no copias por rol.
 - No introducir lógica de dominio en componentes visuales.
 
 ## 3. Tamaño y limpieza del código
 
-- Objetivo máximo de 250 líneas por archivo PHP de aplicación.
+- Objetivo máximo de 250 líneas por archivo PHP de aplicación, aplicable al código nuevo o modificado. El código existente por encima del límite se aborda por oleadas, sin refactorizar solo por la métrica.
 - Objetivo de 30 líneas por método.
 - Evitar métodos con demasiados parámetros o anidaciones profundas.
 - Extraer responsabilidades cuando la separación tenga significado funcional.
@@ -78,7 +80,7 @@ No introducir funcionalidades, dependencias o abstracciones sin necesidad demost
 - Mantener componentes pequeños y enfocados.
 - Extraer lógica de dominio reutilizable a Services.
 - Tratar las propiedades públicas y parámetros de acciones como entradas no confiables.
-- Utilizar #[Locked] donde corresponda, sin sustituir controles de autorización.
+- Utilizar #[Locked] donde corresponda (identificadores y rutas de archivo que el cliente no debe modificar), sin sustituir controles de autorización.
 - Validar y autorizar todas las operaciones sensibles en servidor.
 - Evitar consultas innecesarias durante el ciclo de vida Livewire.
 - No duplicar componentes por rol si pueden reutilizarse sin comprometer claridad o seguridad.
@@ -86,7 +88,7 @@ No introducir funcionalidades, dependencias o abstracciones sin necesidad demost
 ## 6. Roles, permisos y seguridad
 
 - Inventariar los roles y capacidades reales del proyecto.
-- Utilizar Policies y mecanismos de autorización del servidor.
+- Utilizar Policies y mecanismos de autorización del servidor. La migración desde comprobaciones inline hacia Policies es incremental: no se reescribe código existente sin motivo funcional o de seguridad.
 - No confiar en menús ocultos como mecanismo de seguridad.
 - Autorizar acceso, modificación, eliminación y transiciones de estado.
 - Aplicar correctamente el alcance de datos de cada usuario.
@@ -110,7 +112,7 @@ La plataforma debe tener una identidad visual única y coherente.
 - No rediseñar pantallas fuera del alcance solicitado.
 - No crear un Design System paralelo sin auditar el actual.
 
-La fuente de verdad del Design System deberá documentarse después de la auditoría visual global.
+La fuente de verdad del Design System es `docs/arquitectura/global/07-design-system-propuesto.md`, que formaliza el sistema existente (Flux y `x-agro.*`). El patrón de listados está en `docs/patron-vista-listado.md`. La primera etapa conserva el aspecto visual actual.
 
 ## 8. Reutilización
 
@@ -130,23 +132,33 @@ No diseñar sistemas de configuración genéricos para resolver un único caso.
 
 ## 9. Testing y análisis estático
 
+Principio: **ejecutar las pruebas mínimas suficientes para verificar la funcionalidad solicitada y sus dependencias directamente afectadas.**
+
 Antes de dar una tarea por terminada:
 
-- Ejecutar tests relevantes del comportamiento afectado.
-- Añadir tests de regresión para defectos corregidos.
-- Verificar casos de autorización positiva y negativa.
-- Comprobar componentes compartidos con otros roles.
+- Ejecutar primero los tests específicos del comportamiento modificado.
+- Añadir tests de regresión para los defectos corregidos y los comportamientos afectados.
+- Verificar casos de autorización positiva y negativa; si se modifica una Policy, los roles afectados.
+- Si se modifica un componente compartido, comprobar sus consumidores directamente afectados.
 - Ejecutar Pint sobre los archivos PHP modificados.
-- Ejecutar PHPStan con la configuración del proyecto.
-- Separar errores nuevos de problemas preexistentes.
-- Ejecutar la suite completa cuando corresponda por alcance o riesgo.
-- Informar claramente de pruebas no ejecutadas.
+- Ejecutar PHPStan con la configuración del proyecto (`php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress`), con alcance proporcional a los cambios.
+- Separar errores nuevos de problemas preexistentes comparando contra `HEAD`. Los fallos preexistentes se documentan aparte; no se investigan ni se corrigen fuera del alcance sin autorización.
+
+La suite completa no se ejecuta por defecto. Se amplía la cobertura solo con una justificación técnica concreta: cambios en contratos compartidos, autorización transversal, esquema de base de datos o comportamientos usados por otros módulos. Si la suite completa no cabe en un solo proceso, se ejecuta por bloques de carpetas.
+
+Al informar, documentar siempre qué tests se ejecutaron y sus resultados, cuáles no y por qué, y las limitaciones de la verificación. No afirmar ausencia de regresiones en toda la aplicación cuando solo se ha probado una parte.
 
 No modificar tests para ocultar defectos.
 
 No rebajar las reglas de calidad para conseguir resultados verdes.
 
 No afirmar que una prueba pasó sin haberla ejecutado.
+
+### Entorno de pruebas
+
+- La base de datos de tests es un contenedor Docker (`agro365_mariadb_test`, puerto 3308) configurado en `.env.testing`; hay que arrancarlo antes de ejecutar tests.
+- No ejecutar pruebas simultáneas sobre la misma base de datos: provocan fallos en cascada.
+- No usar `--parallel` (no está instalado `paratest`).
 
 ## 10. Base de datos
 
@@ -166,6 +178,8 @@ Los nuevos commits deben utilizar la identidad Git del propietario del repositor
 
 - git config user.name
 - git config user.email
+
+Si `git config` no tiene identidad configurada en el repositorio, preguntar al propietario cuál usar antes de crear commits.
 
 No inventar nombres ni correos.
 
