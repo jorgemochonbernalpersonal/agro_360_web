@@ -1,0 +1,173 @@
+# 13 · Diseño técnico del sistema de vinculaciones con consentimiento
+
+Estado: **decisiones aprobadas por el propietario; F0 (infraestructura) en implementación**. Este documento es la fuente de verdad técnica del sistema de vinculaciones; amplía el doc 11 (diseño funcional) y el doc 12 (inventario y regularización), que no se duplican aquí.
+
+Alcance de este documento: **qué se construye y en qué orden**. Hasta que cada fase se apruebe, **ningún comportamiento funcional cambia**: los interruptores nacen apagados y ningún punto de escritura existente se migra en F0.
+
+## 1. Decisiones aprobadas
+
+| # | Decisión |
+|---|---|
+| 1 | `link_request_id` nullable distingue vínculos nuevos (con consentimiento acreditado) de heredados (`NULL`, sin acreditar). Los heredados conservan su funcionamiento; no hay backfill. |
+| 2 | Una vinculación nueva Supervisor–Bodega **no concede acceso transitivo** a parcelas de viticultores reales sin consentimiento específico. |
+| 3 | En C3, C4 y E el **viticultor real debe aceptar**. Además se valida que la bodega destinataria está autorizada a recibirla, sin conceder permisos adicionales no aprobados. |
+| 4 | El administrador normal puede **revocar, cancelar o reasignar con motivo registrado**; **no acepta** en nombre del titular. El administrador de solo lectura no interviene. |
+| 5 | `WineryJoinRequest` (C2) no se migra ahora. |
+| 6 | El acceso al cuaderno requiere **consentimiento separado y explícito** (D no cambia). |
+| 7 | C1 se mantiene **desactivado** hasta comprobar compatibilidad con la app móvil y su flujo de solicitudes. |
+| 8 | Los invariantes se aplicarán de forma centralizada, **pero primero se comprueba su compatibilidad** con datos y flujos existentes (inventario del doc 12). F0 **no** impone «una bodega por viticultor» ni «una D.O. por bodega». |
+| 9 | Una D.O. debe **aceptar** la adscripción de una bodega que la selecciona en el registro. |
+
+Principios (aprobados): ninguna solicitud pendiente concede acceso; consiente el titular o responsable autorizado; no se modifican ni eliminan automáticamente los vínculos existentes; las cuentas fantasma se revisan al reclamarse; las diferencias web/API se analizan antes de tocarse; ningún vínculo nuevo amplía permisos de supervisor, bodega o viticultor por efecto indirecto.
+
+## 2. Arquitectura
+
+### 2.1 Solicitud y vínculo son cosas distintas
+
+- `link_requests` guarda **la solicitud y su historia**. Ninguna consulta de lectura de datos agrícolas la usa, así que una solicitud pendiente **no puede** conceder acceso.
+- Las tres tablas de vínculo (`supervisor_winery`, `supervisor_viticulturist`, `winery_viticulturist`) siguen siendo las que conceden acceso. Una fila se crea **solo al aceptar** y lleva `link_request_id` apuntando a la solicitud.
+- Se descartó añadir un estado «pendiente» a las tablas de vínculo: una fila pendiente sería leída como vínculo por unas 40 consultas existentes.
+
+### 2.2 Piezas (F0)
+
+| Pieza | Responsabilidad |
+|---|---|
+| `LinkType` (enum) | Reglas declarativas por tipo: roles de solicitante y de quien consiente, `source` resultante, si se solicita por este sistema, si su interruptor está activo |
+| `LinkRequestStatus` (enum) | `pending`, `accepted`, `rejected`, `cancelled`, `expired`, `revoked` |
+| `LinkRequest` (modelo) | Solicitud, relaciones, scopes, sin lógica de negocio |
+| `LinkRequestService` | **Único escritor** del ciclo de vida: `request`, `accept`, `reject`, `cancel`, `revoke`, `expire`. Transaccional. Limita `message` y `revoke_reason` a 500 caracteres antes de escribir |
+| `LinkRecordStore` | Lee y escribe las filas de las tres tablas de vínculo (existencia, contexto C3/C4, alta y baja por modelo). Solo lo usa el servicio |
+| `LinkRequestPolicy` | Quién puede ver, responder, cancelar y revocar |
+| `config/links.php` | Interruptor por tipo (todos `false`), caducidad, recordatorio, espera de reenvío |
+| `AuditLog` (existente) | Traza de cada transición; `auditable` = `LinkRequest` |
+
+`link_requests.context_id` guarda el tercero de los vínculos derivados: la **bodega** en C3 (el supervisor pide, el viticultor responde) y la **D.O.** en C4 (la bodega pide, el viticultor responde). Es `NULL` en el resto de tipos.
+
+### 2.3 Tipos
+
+| Tipo | Relación | Solicita | Consiente | Tabla / `source` |
+|---|---|---|---|---|
+| `supervisor_winery` (A) | Supervisor → Bodega | supervisor | bodega | `supervisor_winery` |
+| `supervisor_viticulturist` (B) | Supervisor → Viticultor | supervisor | viticultor | `supervisor_viticulturist` |
+| `winery_viticulturist_own` (C1) | Bodega → Viticultor real | bodega | viticultor | `winery_viticulturist` / `own` |
+| `winery_viticulturist_self` (C2) | Viticultor → Bodega | viticultor | bodega | `winery_viticulturist` / `self`. **Sigue en `WineryJoinRequest`**; el tipo existe para revocar y para la política común, no se solicita por el servicio nuevo |
+| `winery_viticulturist_do` (C3) | Supervisor asigna del pool a bodega | supervisor | viticultor (y la bodega debe estar supervisada por él) | `winery_viticulturist` / `supervisor` |
+| `winery_viticulturist_pool` (C4) | Bodega toma del pool de su D.O. | bodega | viticultor (y la bodega debe tener a esa D.O. vigente) | `winery_viticulturist` / `supervisor` |
+| `viticulturist_viticulturist` (E) | Viticultor crea/vincula viticultor | viticultor | titular (viticultor vinculado, si es cuenta real) | `winery_viticulturist` (`winery_id` NULL) / `viticulturist` + `parent_viticulturist_id` |
+
+**Productor (rol híbrido).** El tipo define el *lado* (bodega o viticultor), no el rol. La elegibilidad usa `hasWineryAccess()` y `hasViticulturistAccess()`, y siempre responde el propio productor. No se corrige aquí la inconsistencia de que `PlotQueryBuilder::forUser` y `PlotPolicy::view` traten al productor solo como viticultor: un vínculo que lo sitúe en el lado bodega **no** cambia su visibilidad de parcelas.
+
+## 3. Matriz de permisos y datos compartidos
+
+«Qué concede» es **lo que el vínculo, por sí mismo, hace posible con los datos**. Nada de lo que no figure aquí se concede por efecto indirecto.
+
+| Tipo | Quién ve a quién | Datos del viticultor compartidos al aceptar | Cuaderno / actividades / estadísticas | Edición |
+|---|---|---|---|---|
+| A | El supervisor ve la ficha de la bodega y su actividad agregada según módulos habilitados | Ninguno del viticultor. **No** hereda las parcelas de los viticultores reales de la bodega (decisión 2; ver §8.1) | Sin acceso | El supervisor no edita datos de la bodega |
+| B | El supervisor ve al viticultor en su pool | Ficha y parcelas del viticultor (lectura) | Solo con consentimiento D separado | Sin edición, salvo fantasma gestionado por quien lo creó |
+| C1 | La bodega ve al viticultor | Ficha y parcelas (lectura) | Solo con consentimiento D separado | La bodega edita únicamente fantasmas creados por ella (`PlotPolicy::canEditViticulturistForPlot`, sin cambios) |
+| C2 | La bodega ve al viticultor | Ficha y parcelas (lectura) | Según flag de cuaderno ya existente | Sin cambios |
+| C3 | La bodega ve al viticultor asignado; el supervisor ya lo veía por B | Ficha y parcelas (lectura) | Solo con consentimiento D separado | Sin edición |
+| C4 | Igual que C3 | Ficha y parcelas (lectura) | Solo con consentimiento D separado | Sin edición |
+| E | El viticultor creador ve al vinculado | Ficha y parcelas (lectura) y edición solo si es fantasma creado por él (`canEditViticulturist`, sin cambios) | Sin cambios | Sin cambios |
+
+D (`NotebookAccessRequest`) no cambia: sigue siendo el único consentimiento que abre cuaderno, actividades y estadísticas. **Aceptar un vínculo nunca activa el flag de cuaderno.** El diálogo de aceptación puede ofrecer el consentimiento del cuaderno como casilla separada, que dispara una solicitud D explícita.
+
+## 4. Compatibilidad de los flujos heredados con el interruptor apagado
+
+- Con el interruptor de un tipo apagado, **el sistema se comporta exactamente como hoy**: los puntos de escritura existentes crean el vínculo directamente (con `link_request_id` `NULL`).
+- F0 **no** migra ningún punto de escritura: el servicio existe pero nadie lo llama. El comportamiento es idéntico por construcción.
+- Cuando una fase migre un punto de escritura, la rama «interruptor apagado» debe producir **el mismo efecto** que el código actual (mismos campos, mismas notificaciones, mismos códigos HTTP). Se prueba con un test de equivalencia por punto.
+- `LinkRequestService::request()` **rechaza** tipos con el interruptor apagado: es una barrera contra uso accidental, no una vía alternativa.
+- Los vínculos con `link_request_id NULL` se tratan como «heredados sin verificar»; `source = self` se considera consentido (clase L1 del doc 12). No se escribe nada en ellos.
+- Sin versión de app: no hay camino heredado por cabecera o versión móvil (sería una puerta trasera al consentimiento).
+
+## 5. Concurrencia, caducidad, duplicados y reenvío
+
+### Concurrencia
+- Cada transición va en `DB::transaction`. Aceptar, rechazar, cancelar, revocar y expirar leen la solicitud con `lockForUpdate` y **revalidan** estado, caducidad, roles vigentes y existencia previa del vínculo; no se fían de lo comprobado al solicitar.
+- Dos aceptaciones simultáneas: la segunda ve el estado ya cambiado y falla. Los índices únicos de las tablas de vínculo son la segunda barrera.
+- **Verificación y limitación.** Los tests automáticos son secuenciales: no ejercen concurrencia real, porque `RefreshDatabase` envuelve cada test en una única transacción. El 2026-11-19 se comprobó a mano con dos procesos PHP sincronizados por reloj sobre la BD de test: 6 rondas de aceptación de la misma solicitud (siempre un único vínculo y una única entrada de auditoría) y 6 rondas de solicitud del mismo par (siempre una única solicitud pendiente). No se puede distinguir en esa prueba si el proceso rechazado lo paró la comprobación previa o el índice único; el índice tiene su propio test. Esta comprobación **no forma parte de la suite**; debe repetirse si cambian `accept` o `request`.
+
+### Duplicados
+- **Una sola solicitud pendiente** por `(type, requester_id, target_id)`: `pending_flag` vale `1` si está pendiente y `NULL` en otro caso, con `unique(type, requester_id, target_id, pending_flag)`. MariaDB no tiene índices parciales; los `NULL` no colisionan. El servicio comprueba antes para dar un mensaje claro, y el índice protege la carrera.
+- No se solicita si el vínculo del mismo par ya existe.
+
+### Caducidad y recordatorio
+- `expires_at = ahora + 30 días`; recordatorio a los 7 días (`reminded_at` evita duplicarlo). Configurable en `config/links.php`.
+- Una solicitud caducada **no puede aceptarse** aunque el comando de caducidad no haya corrido todavía: `accept` comprueba `expires_at`.
+- El comando programado de caducidad/recordatorio y las notificaciones se implementan en la fase que migre el primer punto de escritura; F0 solo incluye el método `expire()` del servicio.
+
+### Reenvío
+- Tras **rechazo**: no se puede volver a pedir el mismo par y tipo durante `resend_cooldown_days` (propuesta: 30; **pendiente de confirmar**).
+- Tras **cancelación** o **caducidad**: se puede volver a pedir de inmediato.
+- Solo el solicitante puede cancelar; cancelar libera el índice de pendientes.
+
+## 6. Cuentas fantasma y reclamación
+
+- Una cuenta fantasma (`can_login = false`) **no puede consentir**: no tiene a nadie que responda. Los vínculos con un fantasma que crea o gestiona quien lo vincula **quedan exentos de solicitud** (el responsable es quien lo creó) y no se pasan por este flujo.
+- Al **reclamar** la cuenta (`ClaimAccount`), la revisión de vínculos (F5) mostrará al titular los vínculos existentes y le pedirá confirmar cada uno. Hoy el formulario aplica una única casilla de cuaderno a todos los vínculos: se sustituye por decisión por vínculo.
+- Hasta F5 `ClaimAccount` no cambia.
+- Un vínculo nunca se convierte de «fantasma» a «real» sin que el titular lo vea.
+
+## 7. Política de revocación
+
+- **Quién:** cualquiera de las dos partes. El administrador normal con motivo registrado. El administrador de solo lectura, nunca.
+- **Qué hace:** marca la solicitud como `revoked` (con `revoked_at`, `revoked_by`, `revoke_reason`, `revoked_by_admin`) y **elimina la fila del vínculo**. La solicitud **se conserva** como historia.
+- **Datos históricos:** parcelas, actividades, facturas y demás datos **no se borran ni se reasignan**; la revocación quita el acceso, no los datos. El registro de `AuditLog` conserva quién, cuándo y por qué.
+- **Efectos laterales de los modelos:** `SupervisorWinery::deleting` convierte vínculos `supervisor` en `own` y borra habilidades; eso es el comportamiento actual de desvincular y se mantiene, pero **debe revisarse antes de activar A** (§9, F3).
+- **Notificación y evaluación de impacto:** la parte afectada es notificada; el diálogo de revocación muestra el impacto (qué dejará de ver). Se implementa junto a la fase que active la revocación (F5).
+- **Vínculos heredados** (`link_request_id NULL`) no tienen solicitud que marcar: su revocación por el titular es F5.
+
+## 8. Riesgos de efectos indirectos sobre permisos
+
+### 8.1 Transitividad A → C
+Hoy el supervisor lee las parcelas de los viticultores de sus bodegas (`forSupervisor` rama 1: A ⨝ C). Una A **nueva** ampliaría de golpe el acceso a todos los viticultores reales ya vinculados a esa bodega. Mitigación (fase F3, **antes** de activar A): para A con `link_request_id` no nulo, la rama exige además que el viticultor sea fantasma o tenga vínculo B o consentimiento propio con ese supervisor. Las A heredadas (`NULL`) no cambian. **F0 no toca `PlotQueryBuilder` ni `PlotPolicy`.**
+
+### 8.2 Otros
+| Riesgo | Mitigación |
+|---|---|
+| Un punto de escritura aparte del servicio crea vínculos sin consentimiento | Test guardarraíl (como el de `roleRoute`) con lista de excepciones que solo decrece |
+| C3/C4 dan a la bodega acceso consentido solo a la D.O. | El viticultor real acepta (decisión 3) |
+| Aceptar C1 abre el cuaderno | Aceptar nunca toca `notebook_access`; test que lo comprueba |
+| Un administrador acepta por otro | La Policy solo deja responder a `target_id`; test negativo para admin |
+| Revocar A borra módulos y reconvierte vínculos | Revisión de `deleting` antes de F3 |
+| Productor en ambos lados | El tipo fija el lado; el productor responde siempre él mismo |
+| Invariantes (una bodega, una D.O.) incompatibles con datos reales | No se imponen hasta medir con el inventario del doc 12 (decisión 8) |
+| Búsqueda parcial de la API (`LIKE`) permite localizar cuentas ajenas | Pasa a coincidencia exacta al activar C1 |
+
+## 9. Fases, criterios de aceptación y tests focalizados
+
+Cada fase es un conjunto de commits atómicos, revisado antes de la siguiente. Los tests se ejecutan solo sobre lo tocado; nunca la suite completa por defecto ni dos ejecuciones sobre la misma base de datos.
+
+| Fase | Contenido | Cambia comportamiento | Criterios de aceptación | Tests focalizados |
+|---|---|---|---|---|
+| **F0** | Migraciones aditivas, `LinkRequest`, enums, servicio, Policy, `config/links.php`, `AuditLog` | **No** | Migraciones aplican y revierten; ningún interruptor activo; ningún punto de escritura llama al servicio; pendiente no concede acceso; transiciones y Policy correctas | Servicio por operación; Policy por rol; esquema y vínculos heredados intactos |
+| **F1** | Migrar los puntos de C1 al servicio (interruptor apagado) | No | Equivalencia exacta con interruptor apagado; contrato API sin cambios | Equivalencia por punto; contrato API; guardarraíl |
+| **F2** | B | No hasta activar | Igual | Operaciones × B; equivalencia |
+| **F3** | A, regla transitiva, revisión de `deleting`, aceptación de la D.O. en el registro | Solo con interruptor | La A nueva no amplía lectura de parcelas; A heredada igual | Acceso supervisor a reales y fantasmas, antes y después; `PlotPolicy` por rol |
+| **F4** | C3, C4 y E | No hasta activar | El viticultor real acepta; bodega autorizada validada | Operaciones × tipo |
+| **F5** | Revocación por el viticultor, revisión en `ClaimAccount`, notificaciones, comando de caducidad | Sí (nuevas capacidades) | Ambas partes revocan con notificación y trazabilidad | Revocación; reclamación; comando |
+| **API** | `POST /link` 202 + endpoint de pendientes + respuesta móvil | Contrato | Coordinado con la app (decisión 7) | Contrato 201 apagado / 202 encendido |
+
+## 10. Compatibilidad web y API
+
+- La web (`forWinery`, `forSupervisor`) y la API de bodega (`Api/Winery/PlotController`) difieren hoy en cómo tratan `notebook_access`. **No se alinean aquí**: primero se mide con el inventario (doc 12) y se decide aparte.
+- El único cambio de contrato previsto: `POST /winery/viticulturists/link` pasa de **201** con el vínculo a **202** con la solicitud pendiente cuando C1 esté activo. Cambios aditivos previos: endpoint de solo lectura de solicitudes pendientes y campo `link_status`.
+- El viticultor solo puede aceptar en la web hoy; la API no tiene endpoints de respuesta. C1 no se activa hasta resolverlo.
+- **No verificado:** versión de la app en producción, si envía su versión y si gestiona un 202.
+
+## 11. Verificación previa a F0
+
+Comprobado en código (sin ejecutar nada):
+- Las tres tablas de vínculo tienen `$fillable` explícito; una columna nueva nullable no entra en asignación masiva.
+- Ningún código serializa filas de vínculo enteras ni lista columnas.
+- `AuditLog` es polimórfico (`auditable_type/id`), con `old_values`, `new_values` y `metadata`; sirve sin cambios.
+- La Policy se resuelve por convención de nombres (`App\Models\LinkRequest` → `App\Policies\LinkRequestPolicy`). El mapa `$policies` de `AppServiceProvider` no se utiliza en ningún sitio, así que no se añade ahí.
+- Los puntos de escritura existentes no se tocan: la F0 solo añade ficheros y migraciones.
+
+## 12. Qué no está verificado
+
+- Datos reales: volumen y calidad de los vínculos (inventario del doc 12 sin ejecutar).
+- Comportamiento de la app móvil con respuestas nuevas.
+- El valor del tiempo de espera de reenvío (30 días) es una propuesta.
