@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Winery\Viticulturists;
 
+use App\Enums\LinkType;
+use App\Exceptions\LinkRequestException;
 use App\Livewire\Concerns\WithRoleAwareRedirect;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\LinkRequestService;
 use App\Services\ViticulturistOnboardingService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -98,6 +101,10 @@ class Invite extends Component
             ->where('can_login', true)
             ->findOrFail($userId);
 
+        if (LinkType::WineryViticulturistOwn->enabled()) {
+            return $this->requestLink($user);
+        }
+
         // Si existe un registro self-registered sin winery, actualizarlo en vez de duplicar
         $selfRecord = WineryViticulturist::where('viticulturist_id', $user->id)
             ->whereNull('winery_id')
@@ -129,5 +136,25 @@ class Invite extends Component
     {
         return view('livewire.winery.viticulturists.invite')
             ->layout('layouts.app');
+    }
+
+    /**
+     * Interruptor C1 activo: solo se registra la solicitud. El vínculo, y con él el
+     * acceso a parcelas, se crea cuando el viticultor la acepta.
+     */
+    private function requestLink(User $viticulturist): mixed
+    {
+        try {
+            app(LinkRequestService::class)->request(LinkType::WineryViticulturistOwn, Auth::user(), $viticulturist);
+        } catch (LinkRequestException $e) {
+            $this->toastError($e->getMessage());
+            $this->confirmingId = null;
+
+            return null;
+        }
+
+        $this->toastSuccess(__('Solicitud enviada a :name. El vínculo se creará cuando la acepte.', ['name' => $viticulturist->name]));
+
+        return $this->roleRedirect('viticulturists.index');
     }
 }

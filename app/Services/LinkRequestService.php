@@ -4,13 +4,13 @@ namespace App\Services;
 
 use App\Enums\LinkRequestStatus;
 use App\Enums\LinkType;
+use App\Exceptions\LinkRequestException;
 use App\Models\AuditLog;
 use App\Models\LinkRequest;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use RuntimeException;
 
 /**
  * Único escritor del ciclo de vida de una solicitud de vinculación.
@@ -44,7 +44,7 @@ class LinkRequestService
                 return $request;
             });
         } catch (UniqueConstraintViolationException) {
-            throw new RuntimeException(__('Ya existe una solicitud pendiente para esta vinculación.'));
+            throw new LinkRequestException(__('Ya existe una solicitud pendiente para esta vinculación.'));
         }
     }
 
@@ -85,13 +85,13 @@ class LinkRequestService
         $this->assertFitsColumn($reason);
         $byAdmin = $actor->isAdmin() && ! $request->involves($actor);
         if ($byAdmin && blank($reason)) {
-            throw new RuntimeException(__('La intervención del administrador requiere un motivo.'));
+            throw new LinkRequestException(__('La intervención del administrador requiere un motivo.'));
         }
 
         return DB::transaction(function () use ($request, $actor, $reason, $byAdmin) {
             $locked = LinkRequest::query()->lockForUpdate()->findOrFail($request->id);
             if (! $locked->isAccepted()) {
-                throw new RuntimeException(__('Solo se puede revocar una vinculación aceptada.'));
+                throw new LinkRequestException(__('Solo se puede revocar una vinculación aceptada.'));
             }
 
             $this->records->deleteFor($locked);
@@ -131,7 +131,7 @@ class LinkRequestService
         $result = DB::transaction(function () use ($request, $apply) {
             $locked = LinkRequest::query()->with(['requester', 'target', 'context'])->lockForUpdate()->findOrFail($request->id);
             if (! $locked->isPending()) {
-                throw new RuntimeException(__('La solicitud ya no está pendiente.'));
+                throw new LinkRequestException(__('La solicitud ya no está pendiente.'));
             }
             if ($locked->hasExpired()) {
                 $this->setStatus($locked, LinkRequestStatus::Expired, null, 'link_expired');
@@ -144,7 +144,7 @@ class LinkRequestService
         });
 
         if ($result->status === LinkRequestStatus::Expired) {
-            throw new RuntimeException(__('La solicitud ha caducado.'));
+            throw new LinkRequestException(__('La solicitud ha caducado.'));
         }
 
         return $result;
@@ -153,7 +153,7 @@ class LinkRequestService
     private function assertFitsColumn(?string $text): void
     {
         if ($text !== null && mb_strlen($text) > self::MAX_TEXT_LENGTH) {
-            throw new RuntimeException(__('El texto no puede superar :max caracteres.', ['max' => self::MAX_TEXT_LENGTH]));
+            throw new LinkRequestException(__('El texto no puede superar :max caracteres.', ['max' => self::MAX_TEXT_LENGTH]));
         }
     }
 
@@ -169,20 +169,20 @@ class LinkRequestService
             && ($type->requiresContext() ? $context !== null && $type->canBeContext($context) : $context === null);
 
         if (! $valid) {
-            throw new RuntimeException(__('Esta vinculación no está permitida.'));
+            throw new LinkRequestException(__('Esta vinculación no está permitida.'));
         }
     }
 
     private function assertNoConflict(LinkType $type, User $requester, User $target, ?User $context, bool $checkPending = true): void
     {
         if ($this->records->exists($type, $requester, $target, $context)) {
-            throw new RuntimeException(__('Los usuarios ya están vinculados.'));
+            throw new LinkRequestException(__('Los usuarios ya están vinculados.'));
         }
         if (! $this->records->contextIsValid($type, $requester, $target, $context)) {
-            throw new RuntimeException(__('El contexto de la vinculación no es válido.'));
+            throw new LinkRequestException(__('El contexto de la vinculación no es válido.'));
         }
         if ($checkPending && $this->hasBlockingRequest($type, $requester, $target)) {
-            throw new RuntimeException(__('Ya existe una solicitud pendiente o rechazada recientemente.'));
+            throw new LinkRequestException(__('Ya existe una solicitud pendiente o rechazada recientemente.'));
         }
     }
 

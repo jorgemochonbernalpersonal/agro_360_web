@@ -58,7 +58,7 @@ class LinkInfrastructureTest extends LinkTestCase
         $this->assertTrue($supervisor->can('view', $plot));
     }
 
-    public function test_no_application_code_uses_the_service_yet(): void
+    public function test_only_the_migrated_write_points_use_the_service(): void
     {
         $users = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -67,6 +67,10 @@ class LinkInfrastructureTest extends LinkTestCase
             }
         }
 
-        $this->assertEqualsCanonicalizing(['Services/LinkRecordStore.php', 'Services/LinkRequestService.php'], array_map(fn ($p) => str_replace('\\', '/', $p), $users));
+        $this->assertEqualsCanonicalizing([
+            'Services/LinkRecordStore.php',
+            'Services/LinkRequestService.php',
+            'Livewire/Winery/Viticulturists/Invite.php',
+        ], array_map(fn ($p) => str_replace('\\', '/', $p), $users));
     }
 }
