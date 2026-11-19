@@ -1,6 +1,6 @@
 # 07 · Propuesta de Design System común
 
-Estado: **PROPUESTA** (CLAUDE.md §7: «no crear un Design System paralelo sin auditar el actual»). Esta es la auditoría; al aprobarse, este documento pasa a ser la fuente de verdad del Design System y `docs/patron-vista-listado.md` queda como su capítulo de listados (no se duplica, §13).
+Estado: **aprobado como dirección (D-10)**; la primera etapa **conserva exactamente el aspecto visual actual** (tokens equivalentes, sin rediseño). Origen: **propuesta** (CLAUDE.md §7: «no crear un Design System paralelo sin auditar el actual»). Esta es la auditoría; al aprobarse, este documento pasa a ser la fuente de verdad del Design System y `docs/patron-vista-listado.md` queda como su capítulo de listados (no se duplica, §13).
 
 ## 0. Punto de partida: ya existe un Design System implícito
 
@@ -48,7 +48,7 @@ Un único componente oficial por necesidad. «Sustituye a» marca lo que se migr
 
 | Necesidad | Oficial | Sustituye a | Observaciones |
 |---|---|---|---|
-| Layout autenticado | `layouts/app` | `components/layouts/app` (sin uso), `components/app-layout` (shim) | Alinear fuentes y fondo con guest/tools |
+| Layout autenticado | `layouts/app` | `components/app-layout` (shim heredado). `components/layouts/app` se conserva: es el layout por defecto de Livewire | Alinear fuentes y fondo con guest/tools |
 | Cabecera de página | `x-agro.page-header` | `x-page-header` heredado (8 usos), `<h1>` manuales | |
 | Tarjeta | `x-agro.card` | ~100 `div` manuales | Un solo mapa de color (ver abajo) |
 | KPI | `x-agro.stat-card` (+ `kpi-tile` del supervisor como variante si se justifica) | | Compartir mapa de color con `card` |

@@ -16,7 +16,10 @@ Normas de referencia: `CLAUDE.md`. Documentos previos del rol viticultor: `docs/
 | 06 | Arquitectura propuesta |
 | 07 | Propuesta de Design System común |
 | 08 | Roadmap de consolidación progresiva |
-| 09 | Decisiones pendientes y límites de la auditoría |
+| 09 | Decisiones tomadas, pendientes y límites de la auditoría |
+| 10 | Verificación de capas muertas (D-9; sin eliminar nada) |
+| 11 | Diseño de vinculaciones con solicitud y aceptación (D-1) |
+| 12 | Inventario y estrategia de regularización de vínculos (D-2) |
 
 ## 1. Método y fiabilidad
 

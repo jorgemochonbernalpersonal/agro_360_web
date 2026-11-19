@@ -8,8 +8,8 @@ Marcas: **V** = verificado en código; **I** = inferido.
 | Layout | Usado por | Nota |
 |---|---|---|
 | `layouts/app.blade.php` (158 líneas) | Todos los roles autenticados | Es el único shell autenticado (V). `config/livewire.php:41` apunta a `components.layouts.app`, que es un `@include` de 4 líneas |
-| `components/layouts/app.blade.php` | Nadie | Su propio comentario dice «Unused — canonical layout is layouts/app.blade.php» (V) |
-| `components/app-layout.blade.php` | 3 componentes + 9 `<x-app-layout` | Shim heredado de 4 líneas |
+| `components/layouts/app.blade.php` | ~170 páginas Livewire sin atributo de layout | **En uso**: es el layout por defecto de Livewire (`config/livewire.php:41`) y hace `@include('layouts.app')`. Su comentario «Unused» es incorrecto (V; corregido tras la verificación D-9) |
+| `components/app-layout.blade.php` | 3 componentes + 8 `<x-app-layout` | Shim heredado de 4 líneas, en uso |
 | `layouts/guest.blade.php` (34) | 3 componentes de auth | |
 | `layouts/tools.blade.php` (61) | 8 páginas públicas de herramientas | |
 | Páginas con `<html>` propio | 55 ficheros (contenido, blog, legal, `welcome`, `faqs`, `map`, errores…) | Cada una repite cabecera, fuentes y GTM |
@@ -76,7 +76,7 @@ Usos medidos por `<x-agro.nombre` (corregidos de falsos positivos por prefijo).
 | data-table | 29 | 15 | winery 20 |
 | modal | 7 | 7 | |
 
-- **Sin uso:** `agro.upgrade-prompt` (0, verificado) y `components/layouts/app`. `x-agro.table` tiene 1 uso (verificado) mientras su hermano `table-row` tiene 32.
+- **Sin uso:** `agro.upgrade-prompt` (0, verificado). `x-agro.table` tiene 1 uso (verificado) mientras su hermano `table-row` tiene 32.
 - **Componentes de un solo rol:** `kpi-tile` (supervisor), `help-tip` (winery), `admin-quick-link` y `th` (admin).
 - **`form-section`, `form-actions` y `form-card` no los usan ni supervisor ni admin** (consecuente: no tienen Create/Edit).
 

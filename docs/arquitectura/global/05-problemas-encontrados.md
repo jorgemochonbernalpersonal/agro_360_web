@@ -19,6 +19,7 @@ Columna **Dec.**: el problema requiere una decisión funcional tuya antes de cor
 | G-8 | Media | A | Sí | **Web y API ven conjuntos de parcelas distintos** (viticultor: solo `viticulturist_id` en API frente a `forViticulturist` en web; supervisor: pivotes distintos) | `Api/Viticulturist/PlotController.php:23,168-250`, `SupervisorOversightController` |
 | G-9 | Baja | A | No | **Fugas en hooks de Winery**: `find()` sin ámbito en hooks `updated*` que devuelven datos antes de la validación al guardar: `Harvest/Forecasts/Create.php:220-243` (`harvest_limit_kg`, rendimiento estimado), `Labeling/Create.php:81,97`, `Bottling/Create.php:175`, `Bottling/Edit.php:147,182`, `TastingNotes/Create.php:78`, `Edit.php:95`, `Billing/GrapePurchase/Edit.php:85` | Al guardar sí se valida, por lo que no hay escritura ajena; sí lectura de datos |
 | G-10 | Baja | A | No | `Winery/Viticulturists/Show.php:38-90`: `sendInvitation`/`revokeInvitation` no exigen `can_login=false` sobre cuentas reales vinculadas por G-1c; el token es inerte porque `ClaimAccount` lo exige | |
+| G-34 | Media | M/I | No | **Posible doble registro de listeners**: `event:list` muestra dos entradas para varios listeners vivos (p. ej. `GrantBetaAccessOnVerification`, que notifica `WelcomeToAgro365`). Causa probable: detección automática del framework más `$listen` del provider de la app. Efecto (correo de bienvenida duplicado) **no verificado** | Doc 10 §3 |
 | G-11 | Pendiente | — | No | Abiertos de la Fase 0: S-5 a S-15 del doc 01 del viticultor, la caché `executive_dashboard_summary_{plotId}` no acotada por usuario y la posible `Dashboard::$allSigpacs` | Doc 06 del viticultor |
 
 ## 2. Corrección e integridad
@@ -53,7 +54,7 @@ Columna **Dec.**: el problema requiere una decisión funcional tuya antes de cor
 | G-27 | Media | M | **Cuatro mecanismos de modal** (`x-agro.modal` 7, `filter-modal` 39, `flux:modal` 31, 38 manuales) | Doc 04 §4 |
 | G-28 | Baja | M | 30 vistas con `<table>` crudo, ~124 insignias manuales, 325 `<button>` crudos con 30 variantes de clases, ~100 tarjetas manuales | Doc 04 §4 |
 | G-29 | Baja | M | **214 clases `dark:` sin efecto** (el modo oscuro está desactivado) | Doc 04 §2 |
-| G-30 | Baja | M | Componentes heredados o sin uso: `x-page-header` (148 líneas), `components/app-layout`, `components/layouts/app`, `agro.upgrade-prompt`; `x-agro.table` con 1 uso | Doc 04 §1, §4 |
+| G-30 | Baja | M | Componentes heredados o sin uso: `x-page-header` (148 líneas, 8 usos), shim `components/app-layout` (en uso); `agro.upgrade-prompt` sin uso; `x-agro.table` con 1 uso. `components/layouts/app` **sí está en uso** (layout por defecto de Livewire) | Doc 04 §1, §4 |
 | G-31 | Media | M | **Accesibilidad**: winery con 0 `aria-*` y 0 `sr-only`; 38 modales manuales sin rol de diálogo visible (I); `sm:` casi ausente en viticulturist y producer | Doc 04 §6 |
 | G-32 | Baja | M | **El patrón de listados completo solo lo cumple ~10 %** (15/149); admin, producer y supervisor, 0 | Doc 04 §7 |
 | G-33 | Baja | M | Fuentes cargadas con pesos distintos entre layouts, fondos distintos (`zinc-50`/`agro-50`) y 55 páginas públicas con `<html>` propio | Doc 04 §1 |
