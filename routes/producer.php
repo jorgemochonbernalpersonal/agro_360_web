@@ -544,7 +544,7 @@ Route::middleware(['role:producer'])
             Route::prefix('harvest-declarations')->name('harvest-declarations.')->group(function () {
                 Route::get('/', \App\Livewire\Viticulturist\HarvestDeclarations\Index::class)->name('index');
                 Route::get('/create', \App\Livewire\Viticulturist\HarvestDeclarations\Create::class)->name('create');
-                Route::get('/{harvestDeclaration}/edit', \App\Livewire\Viticulturist\HarvestDeclarations\Edit::class)->name('edit');
+                Route::get('/{declaration}/edit', \App\Livewire\Viticulturist\HarvestDeclarations\Edit::class)->name('edit');
             });
 
             // Subproductos de Vendimia
@@ -676,7 +676,7 @@ Route::middleware(['role:producer'])
             Route::prefix('agri-insurance')->name('agri-insurance.')->group(function () {
                 Route::get('/', \App\Livewire\Viticulturist\AgriInsurance\Index::class)->name('index');
                 Route::get('/create', \App\Livewire\Viticulturist\AgriInsurance\Create::class)->name('create');
-                Route::get('/{record}/edit', \App\Livewire\Viticulturist\AgriInsurance\Edit::class)->name('edit');
+                Route::get('/{insurance}/edit', \App\Livewire\Viticulturist\AgriInsurance\Edit::class)->name('edit');
             });
 
             // ── PAC ───────────────────────────────────────────────────────────
@@ -704,7 +704,7 @@ Route::middleware(['role:producer'])
             Route::prefix('plot-costs')->name('plot-costs.')->group(function () {
                 Route::get('/', \App\Livewire\Viticulturist\PlotCosts\Index::class)->name('index');
                 Route::get('/create', \App\Livewire\Viticulturist\PlotCosts\Create::class)->name('create');
-                Route::get('/{record}/edit', \App\Livewire\Viticulturist\PlotCosts\Edit::class)->name('edit');
+                Route::get('/{cost}/edit', \App\Livewire\Viticulturist\PlotCosts\Edit::class)->name('edit');
             });
         }); // end require.ability:financial_stats (recursos de campo + normativa viticultor)
 

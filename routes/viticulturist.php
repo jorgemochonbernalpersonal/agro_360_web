@@ -375,7 +375,7 @@ Route::middleware(['role:viticulturist,producer'])
             Route::prefix('harvest-declarations')->name('harvest-declarations.')->group(function () {
                 Route::get('/', \App\Livewire\Viticulturist\HarvestDeclarations\Index::class)->name('index');
                 Route::get('/create', \App\Livewire\Viticulturist\HarvestDeclarations\Create::class)->name('create');
-                Route::get('/{harvestDeclaration}/edit', \App\Livewire\Viticulturist\HarvestDeclarations\Edit::class)->name('edit');
+                Route::get('/{declaration}/edit', \App\Livewire\Viticulturist\HarvestDeclarations\Edit::class)->name('edit');
             });
 
             // Informes Oficiales
