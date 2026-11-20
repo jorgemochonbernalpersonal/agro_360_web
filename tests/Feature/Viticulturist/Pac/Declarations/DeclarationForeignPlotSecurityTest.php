@@ -7,6 +7,8 @@ use App\Livewire\Viticulturist\Pac\Declarations\Edit;
 use App\Models\PacDeclaration;
 use App\Models\PacDeclarationItem;
 use App\Models\Plot;
+use App\Models\User;
+use App\Models\WineryViticulturist;
 use Livewire\Livewire;
 use Tests\Feature\ViticulturistTestCase;
 
@@ -94,6 +96,58 @@ class DeclarationForeignPlotSecurityTest extends ViticulturistTestCase
         $this->assertSame(0, PacDeclarationItem::where('plot_id', $foreign->id)->count());
     }
 
+    /**
+     * SEG-3: el control usaba `Plot::forUser()` (alcance de LECTURA), que incluye
+     * las parcelas de otros viticultores de la misma bodega.
+     */
+    public function test_create_rejects_a_plot_of_a_winery_peer(): void
+    {
+        $attacker = $this->makeViticulturist();
+        $peerPlot = Plot::factory()->forViticulturist($this->makePeerInSameWinery($attacker))->create(['area' => 2.5]);
+        $this->actingAs($attacker);
+
+        $this->selectPlot(Livewire::test(Create::class), $peerPlot)
+            ->call('save', 'draft')
+            ->assertForbidden();
+
+        $this->assertSame(0, PacDeclaration::where('viticulturist_id', $attacker->id)->count());
+        $this->assertSame(0, PacDeclarationItem::where('plot_id', $peerPlot->id)->count());
+    }
+
+    public function test_edit_rejects_a_plot_of_a_winery_peer_and_keeps_existing_items(): void
+    {
+        $attacker = $this->makeViticulturist();
+        [$declaration, $own] = $this->makeDeclaration($attacker->id);
+        $peerPlot = Plot::factory()->forViticulturist($this->makePeerInSameWinery($attacker))->create(['area' => 2.5]);
+        $this->actingAs($attacker);
+
+        $this->selectPlot(Livewire::test(Edit::class, ['declaration' => $declaration]), $peerPlot)
+            ->call('save', 'draft')
+            ->assertForbidden();
+
+        $this->assertSame([$own->id], $declaration->items()->pluck('plot_id')->all());
+    }
+
+    public function test_create_rejects_a_plot_of_a_sub_viticulturist_created_by_the_user(): void
+    {
+        $parent = $this->makeViticulturist();
+        $sub = $this->makeOtherViticulturist();
+        WineryViticulturist::create([
+            'viticulturist_id' => $sub->id,
+            'source' => WineryViticulturist::SOURCE_VITICULTURIST,
+            'parent_viticulturist_id' => $parent->id,
+            'assigned_by' => $parent->id,
+        ]);
+        $subPlot = Plot::factory()->forViticulturist($sub)->create(['area' => 2.5]);
+        $this->actingAs($parent);
+
+        $this->selectPlot(Livewire::test(Create::class), $subPlot)
+            ->call('save', 'draft')
+            ->assertForbidden();
+
+        $this->assertSame(0, PacDeclarationItem::where('plot_id', $subPlot->id)->count());
+    }
+
     public function test_create_rejects_a_non_existent_plot_id(): void
     {
         $v = $this->makeViticulturist();
@@ -124,6 +178,21 @@ class DeclarationForeignPlotSecurityTest extends ViticulturistTestCase
             'name' => 'Parcela',
             'area' => 2.5,
         ];
+    }
+
+    private function makePeerInSameWinery(User $viticulturist): User
+    {
+        $wineryId = WineryViticulturist::where('viticulturist_id', $viticulturist->id)->value('winery_id');
+        $peer = $this->makeOtherViticulturist();
+
+        WineryViticulturist::create([
+            'winery_id' => $wineryId,
+            'viticulturist_id' => $peer->id,
+            'source' => WineryViticulturist::SOURCE_OWN,
+            'assigned_by' => $wineryId,
+        ]);
+
+        return $peer;
     }
 
     private function makeDeclaration(int $viticulturistId): array

@@ -73,7 +73,7 @@ trait WithViticulturistValidation
      */
     protected function abortUnlessPlotsOwned(array $plotIds): void
     {
-        $owned = Plot::forUser(Auth::user())->whereIn('id', $plotIds)->count();
+        $owned = Plot::where('viticulturist_id', Auth::id())->whereIn('id', $plotIds)->count();
 
         abort_unless($owned === count($plotIds), 403);
     }
