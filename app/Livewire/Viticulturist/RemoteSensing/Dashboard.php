@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -37,6 +38,7 @@ class Dashboard extends Component
     public ?int $selectedSigpacId = null;
 
     // All sigpac recintos (all plots) for selector
+    #[Locked]
     public array $allSigpacs = [];
 
     // Plots kept for stats and compare tab

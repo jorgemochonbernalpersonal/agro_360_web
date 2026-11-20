@@ -3,6 +3,7 @@
 namespace App\Livewire\Viticulturist\RemoteSensing\Traits;
 
 use App\Models\Plot;
+use Illuminate\Support\Facades\Auth;
 
 trait HasPlotLoader
 {
@@ -99,7 +100,7 @@ trait HasPlotLoader
         }
 
         $sigpac = collect($this->allSigpacs)->firstWhere('id', $this->selectedSigpacId);
-        $this->selectedPlot = $sigpac ? Plot::find($sigpac['plot_id']) : null;
+        $this->selectedPlot = $sigpac ? Plot::forUser(Auth::user())->find($sigpac['plot_id']) : null;
     }
 
     /**
