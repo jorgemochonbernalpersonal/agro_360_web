@@ -102,13 +102,13 @@
                             <div class="grid grid-cols-2 gap-2 text-xs">
                                 <div class="bg-zinc-50 dark:bg-zinc-800 rounded-lg px-2 py-1.5 text-center">
                                     <p class="font-bold text-zinc-900 dark:text-zinc-100 text-base leading-tight">
-                                        {{ $wine->days_in_phase }}
+                                        {{ $wine->days_in_phase ?? '—' }}
                                     </p>
                                     <p class="text-zinc-400">{{ __('días en fase') }}</p>
                                 </div>
                                 <div class="bg-zinc-50 dark:bg-zinc-800 rounded-lg px-2 py-1.5 text-center">
                                     <p class="font-bold text-zinc-900 dark:text-zinc-100 text-base leading-tight">
-                                        {{ $wine->days_total }}
+                                        {{ $wine->days_total ?? '—' }}
                                     </p>
                                     <p class="text-zinc-400">{{ __('días total') }}</p>
                                 </div>
@@ -131,9 +131,20 @@
                             {{-- Pasos de proceso --}}
                             @if($wine->processDetails->count() > 0)
                                 <div class="mt-3 flex items-center gap-1 overflow-hidden">
-                                    @foreach($wine->processDetails->take(6) as $i => $step)
-                                        <div class="w-3 h-3 rounded-full {{ $i === $wine->processDetails->count() - 1 ? 'bg-agro-500 ring-2 ring-agro-200 dark:ring-agro-800' : 'bg-zinc-200 dark:bg-zinc-700' }}"
-                                             title="{{ $step->process_type_label }}">
+                                    @foreach($wine->processDetails->take(6) as $step)
+                                        @php
+                                            $stepState = $wine->scheduledProcesses->contains($step)
+                                                ? 'scheduled'
+                                                : ($step->is($wine->currentProcess) ? 'current' : 'done');
+                                            $stepLook = match($stepState) {
+                                                'current'   => 'bg-agro-500 ring-2 ring-agro-200 dark:ring-agro-800',
+                                                'scheduled' => 'border-2 border-dashed border-zinc-300 dark:border-zinc-600',
+                                                default     => 'bg-zinc-200 dark:bg-zinc-700',
+                                            };
+                                        @endphp
+                                        <div data-state="{{ $stepState }}"
+                                             class="w-3 h-3 rounded-full {{ $stepLook }}"
+                                             title="{{ $step->process_type_label }}{{ $stepState === 'scheduled' ? ' · '.__('Programada').' '.$step->start_date->format('d/m') : '' }}">
                                         </div>
                                         @if(!$loop->last)
                                             <div class="flex-1 h-0.5 bg-zinc-100 dark:bg-zinc-800 max-w-4"></div>
@@ -143,6 +154,11 @@
                                         <span class="text-xs text-zinc-400 ml-1">+{{ $wine->processDetails->count() - 6 }}</span>
                                     @endif
                                 </div>
+                                @if($nextStep = $wine->scheduledProcesses->first())
+                                    <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400 truncate" data-next-phase>
+                                        {{ __('Próxima') }}: {{ $nextStep->process_type_label }} · {{ $nextStep->start_date->format('d/m') }}
+                                    </p>
+                                @endif
                             @endif
                         </a>
                     @empty

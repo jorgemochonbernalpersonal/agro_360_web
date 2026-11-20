@@ -31,18 +31,7 @@ class Timeline extends Component
             ->orderBy('vintage', 'desc')
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($wine) {
-                $latestProcess = $wine->processDetails->last();
-
-                $wine->current_phase_label = $latestProcess->process_type_label ?? 'Sin proceso registrado';
-                $wine->current_phase_type = $latestProcess->process_type ?? 'pending';
-                $wine->days_total = (int) now()->diffInDays($wine->created_at);
-                $wine->days_in_phase = $latestProcess?->start_date
-                    ? (int) now()->diffInDays($latestProcess->start_date)
-                    : $wine->days_total;
-
-                return $wine;
-            });
+            ->map(fn (Wine $wine) => $this->withPhaseSummary($wine));
 
         $grouped = $wines->groupBy('status');
 
@@ -71,5 +60,31 @@ class Timeline extends Component
             'statusLabels' => $statusLabels,
             'statusColors' => $statusColors,
         ]);
+    }
+
+    /**
+     * La fase en curso es la última cuyo inicio ya ha llegado. Las de inicio futuro están
+     * programadas: no son la fase actual ni cuentan días en fase.
+     */
+    private function withPhaseSummary(Wine $wine): Wine
+    {
+        [$started, $scheduled] = $wine->processDetails->partition(fn ($process) => $process->start_date->lte(today()));
+        $currentProcess = $started->last();
+        $noProcesses = $wine->processDetails->isEmpty();
+
+        $wine->setRelation('currentProcess', $currentProcess);
+        $wine->setRelation('scheduledProcesses', $scheduled);
+
+        $wine->current_phase_label = $currentProcess->process_type_label
+            ?? ($noProcesses ? 'Sin proceso registrado' : __('Sin fase iniciada'));
+        $wine->current_phase_type = $currentProcess->process_type ?? 'pending';
+        $wine->days_total = $wine->created_at ? (int) $wine->created_at->diffInDays(now()) : null;
+        $wine->days_in_phase = match (true) {
+            $currentProcess !== null => (int) $currentProcess->start_date->diffInDays(now()),
+            $noProcesses => $wine->days_total,
+            default => null,
+        };
+
+        return $wine;
     }
 }
