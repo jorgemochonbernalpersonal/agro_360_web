@@ -155,7 +155,8 @@ Cada fase es un conjunto de commits atómicos, revisado antes de la siguiente. L
 
 - La web (`forWinery`, `forSupervisor`) y la API de bodega (`Api/Winery/PlotController`) difieren hoy en cómo tratan `notebook_access`. **No se alinean aquí**: primero se mide con el inventario (doc 12) y se decide aparte.
 - El único cambio de contrato previsto: `POST /winery/viticulturists/link` pasa de **201** con el vínculo a **202** con la solicitud pendiente cuando C1 esté activo. Cambios aditivos previos: endpoint de solo lectura de solicitudes pendientes y campo `link_status`.
-- El viticultor solo puede aceptar en la web hoy; la API no tiene endpoints de respuesta. C1 no se activa hasta resolverlo.
+- **Contrato 202 (F1-2, solo con el interruptor C1 activo).** `{message, data}` con `data = {id, name, link_status: "pending", link_request: {id, status, requested_at, expires_at}}`; `data.id` es el viticultor, como en el 201. No incluye email, `can_login`, `source`, `notes` ni `notebook_access`: aún no hay vínculo. Una `LinkRequestException` responde **422** `{message}`, como el 422 «ya vinculado». Los reintentos de una solicitud pendiente responden 422 de forma provisional; la idempotencia se revisará al coordinar la app. Los errores técnicos no se capturan y los resuelve el manejador global (ver §13.2).
+- El viticultor no puede responder hoy en ningún sitio: ni la web ni la API tienen bandeja ni endpoints de respuesta. C1 no se activa hasta resolverlo.
 - **No verificado:** versión de la app en producción, si envía su versión y si gestiona un 202.
 
 ## 11. Verificación previa a F0

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Winery;
 
+use App\Enums\LinkType;
+use App\Exceptions\LinkRequestException;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Requests\Api\Winery\InviteViticulturistRequest;
 use App\Http\Requests\Api\Winery\StoreViticulturistRequest;
@@ -12,6 +14,7 @@ use App\Models\NotebookAccessRequest;
 use App\Models\User;
 use App\Models\WineryViticulturist;
 use App\Notifications\ViticulturistInvitationNotification;
+use App\Services\LinkRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -123,6 +126,10 @@ class ViticulturistController extends BaseApiController
 
         if (WineryViticulturist::where('winery_id', $winery->id)->where('viticulturist_id', $vit->id)->exists()) {
             return response()->json(['message' => __('Este viticultor ya está vinculado a tu bodega.')], 422);
+        }
+
+        if (LinkType::WineryViticulturistOwn->enabled()) {
+            return $this->requestLink($winery, $vit);
         }
 
         $selfRecord = WineryViticulturist::where('viticulturist_id', $vit->id)
@@ -313,6 +320,34 @@ class ViticulturistController extends BaseApiController
         ]);
     }
     // ─── Helper ───────────────────────────────────────────────────────────────
+
+    /**
+     * Interruptor C1 activo: solo se registra la solicitud (202). El vínculo, y con él el
+     * acceso, se crea cuando el viticultor la acepta. Los errores técnicos no se capturan.
+     */
+    private function requestLink(User $winery, User $vit): JsonResponse
+    {
+        try {
+            $linkRequest = app(LinkRequestService::class)->request(LinkType::WineryViticulturistOwn, $winery, $vit);
+        } catch (LinkRequestException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'message' => __('Solicitud enviada a :name. El vínculo se creará cuando la acepte.', ['name' => $vit->name]),
+            'data' => [
+                'id' => $vit->id,
+                'name' => $vit->name,
+                'link_status' => 'pending',
+                'link_request' => [
+                    'id' => $linkRequest->id,
+                    'status' => $linkRequest->status->value,
+                    'requested_at' => $linkRequest->created_at->toIso8601String(),
+                    'expires_at' => $linkRequest->expires_at->toIso8601String(),
+                ],
+            ],
+        ], 202);
+    }
 
     private function format(User $vit, WineryViticulturist $rel): array
     {

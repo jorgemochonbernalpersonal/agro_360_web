@@ -71,6 +71,7 @@ class LinkInfrastructureTest extends LinkTestCase
             'Services/LinkRecordStore.php',
             'Services/LinkRequestService.php',
             'Livewire/Winery/Viticulturists/Invite.php',
+            'Http/Controllers/Api/Winery/ViticulturistController.php',
         ], array_map(fn ($p) => str_replace('\\', '/', $p), $users));
     }
 }
