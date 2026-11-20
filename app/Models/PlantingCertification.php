@@ -41,7 +41,7 @@ class PlantingCertification extends Model
             return false;
         }
 
-        return $this->expiry_date->diffInDays(now()) <= 30
+        return now()->diffInDays($this->expiry_date) <= 30
             && $this->expiry_date->isFuture();
     }
 

@@ -57,7 +57,7 @@ class WineryDocument extends Model
         }
 
         return $this->expiry_date->isFuture()
-            && $this->expiry_date->diffInDays(now()) <= 30;
+            && now()->diffInDays($this->expiry_date) <= 30;
     }
 
     public function isExpired(): bool

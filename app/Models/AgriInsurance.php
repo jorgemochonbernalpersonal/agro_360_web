@@ -93,7 +93,7 @@ class AgriInsurance extends Model
 
     public function isExpiringSoon(): bool
     {
-        return $this->status === 'active' && $this->end_date->diffInDays(now()) <= 30 && $this->end_date->isFuture();
+        return $this->status === 'active' && now()->diffInDays($this->end_date) <= 30 && $this->end_date->isFuture();
     }
 
     public function scopeActive($query)

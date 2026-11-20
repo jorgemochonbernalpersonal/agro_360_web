@@ -117,7 +117,7 @@ class CrewMember extends Model
             return 'Caducado';
         }
 
-        if ($expiryDate->diffInDays(now()) <= 30) {
+        if (now()->diffInDays($expiryDate) <= 30) {
             return 'Próximo a caducar';
         }
 

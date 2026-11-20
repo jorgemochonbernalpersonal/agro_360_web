@@ -73,7 +73,7 @@ class EcoCertification extends Model
         }
 
         return $this->valid_until->isFuture()
-            && $this->valid_until->diffInDays(now()) <= 30;
+            && now()->diffInDays($this->valid_until) <= 30;
     }
 
     public function scopeForUser($query, int $userId)

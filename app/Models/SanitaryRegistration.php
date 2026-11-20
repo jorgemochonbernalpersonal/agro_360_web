@@ -71,7 +71,7 @@ class SanitaryRegistration extends Model
         }
 
         return $this->renewal_date->isFuture()
-            && $this->renewal_date->diffInDays(now()) <= 30;
+            && now()->diffInDays($this->renewal_date) <= 30;
     }
 
     public function scopeForUser($query, int $userId)

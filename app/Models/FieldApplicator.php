@@ -60,7 +60,7 @@ class FieldApplicator extends Model
     {
         return $this->ropo_expiry_date
             && ! $this->ropo_expiry_date->isPast()
-            && $this->ropo_expiry_date->diffInDays(now()) <= $days;
+            && now()->diffInDays($this->ropo_expiry_date) <= $days;
     }
 
     public function getCategoryLabelAttribute(): string
