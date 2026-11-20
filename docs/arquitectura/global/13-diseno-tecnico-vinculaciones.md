@@ -183,3 +183,10 @@ Comprobado en código (sin ejecutar nada):
 - **Efecto:** no hay transacción. La fila de `winery_viticulturist` se crea (o se reutiliza la fila sin bodega) **antes** del `INSERT` que falla, así que la operación queda **parcialmente completada**: el cliente recibe un error, el vínculo existe y un reintento responde 422 «ya vinculado».
 - **Caracterizado en:** `ViticulturistLinkCharacterizationTest::test_link_after_an_answered_notebook_request_fails_with_500_but_keeps_the_link_row_inherited_defect`.
 - **No se corrige en F1.** Será una tarea independiente: transacción que englobe vínculo y solicitud de cuaderno, test de regresión que sustituya al de caracterización y contrato público (201 y esquema de respuesta) sin cambios salvo autorización expresa.
+
+### 13.2 El manejador global de la API expone mensajes técnicos fuera de producción (transversal)
+
+- **Síntoma:** en `bootstrap/app.php:104-111`, cualquier excepción no controlada en `api/*` responde `$e->getMessage()` cuando el entorno no es `production`. En un entorno accesible desde fuera (por ejemplo staging), un error SQL llegaría al cliente con la consulta y la conexión.
+- **Relacionado:** el 404 de `findOrFail` se convierte en `NotFoundHttpException` conservando el mensaje («No query results for model [App\Models\User] N»), y el render de `HttpException` (`bootstrap/app.php:96-101`) lo devuelve tal cual en cualquier entorno. Comprobado leyendo `Handler::render` y `prepareException`, sin ejecutarlo.
+- **Alcance:** toda la API, no solo las vinculaciones. Ni F1-1 ni F1-2 lo agravan: solo `LinkRequestException` se convierte en mensaje funcional.
+- **No se corrige en F1.** Será una tarea independiente, a decidir: condicionar el detalle a `app.debug` en vez de al entorno y dar un mensaje genérico en los 404 de modelo. Comprobar antes si la app móvil o las herramientas de soporte dependen de esos mensajes.
