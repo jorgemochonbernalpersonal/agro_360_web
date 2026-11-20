@@ -33,6 +33,18 @@ class LinkRecordStore
     }
 
     /**
+     * Misma regla que la web para C1: cuenta cualquier vínculo con otra bodega, sea cual sea su origen.
+     * Las filas sin bodega (winery_id NULL) no cuentan.
+     */
+    public function belongsToAnotherWinery(User $viticulturist, User $winery): bool
+    {
+        return WineryViticulturist::where('viticulturist_id', $viticulturist->id)
+            ->whereNotNull('winery_id')
+            ->where('winery_id', '!=', $winery->id)
+            ->exists();
+    }
+
+    /**
      * C3 y C4: el viticultor debe estar en el pool de la D.O. y la bodega debe estar supervisada por ella.
      */
     public function contextIsValid(LinkType $type, User $requester, User $target, ?User $context): bool

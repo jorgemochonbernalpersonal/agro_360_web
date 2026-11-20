@@ -4,6 +4,7 @@ namespace Tests\Feature\Links;
 
 use App\Enums\LinkRequestStatus;
 use App\Enums\LinkType;
+use App\Exceptions\LinkRequestException;
 use App\Models\LinkRequest;
 use App\Models\SupervisorViticulturist;
 use App\Models\SupervisorWinery;
@@ -158,6 +159,23 @@ class LinkRequestAcceptTest extends LinkTestCase
         config(['links.enabled.winery_viticulturist_own' => false]);
         $this->expectException(RuntimeException::class);
         $this->service()->accept($request, $viticulturist);
+    }
+
+    public function test_accepting_c1_is_refused_when_the_viticulturist_joined_another_winery_meanwhile(): void
+    {
+        [, $viticulturist, $request] = $this->pendingOwn();
+        $otherWinery = $this->makeWinery();
+        $this->service()->accept($this->service()->request(LinkType::WineryViticulturistOwn, $otherWinery, $viticulturist), $viticulturist);
+
+        try {
+            $this->service()->accept($request, $viticulturist);
+            $this->fail('Una solicitud no puede conceder un segundo vínculo con otra bodega.');
+        } catch (LinkRequestException $e) {
+            $this->assertSame('Este viticultor ya está vinculado a otra bodega.', $e->getMessage());
+        }
+
+        $this->assertSame([$otherWinery->id], WineryViticulturist::pluck('winery_id')->all());
+        $this->assertSame(LinkRequestStatus::Pending, $request->fresh()->status);
     }
 
     public function test_request_model_never_stores_two_pending_for_the_same_pair(): void

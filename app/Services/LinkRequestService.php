@@ -178,6 +178,9 @@ class LinkRequestService
         if ($this->records->exists($type, $requester, $target, $context)) {
             throw new LinkRequestException(__('Los usuarios ya están vinculados.'));
         }
+        if ($type === LinkType::WineryViticulturistOwn && $this->records->belongsToAnotherWinery($target, $requester)) {
+            throw new LinkRequestException(__('Este viticultor ya está vinculado a otra bodega.'));
+        }
         if (! $this->records->contextIsValid($type, $requester, $target, $context)) {
             throw new LinkRequestException(__('El contexto de la vinculación no es válido.'));
         }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Links;
 
 use App\Enums\LinkRequestStatus;
 use App\Enums\LinkType;
+use App\Exceptions\LinkRequestException;
 use App\Models\AuditLog;
 use App\Models\LinkRequest;
 use App\Models\WineryViticulturist;
@@ -68,6 +69,26 @@ class LinkRequestRequestTest extends LinkTestCase
         $this->expectException(RuntimeException::class);
 
         $this->service()->request(LinkType::WineryViticulturistOwn, $winery, $viticulturist);
+    }
+
+    public function test_request_is_refused_by_the_service_when_the_viticulturist_is_linked_to_another_winery(): void
+    {
+        $this->enable(LinkType::WineryViticulturistOwn);
+        $requester = $this->makeWinery();
+        $viticulturist = $this->makeOwnViticulturist($this->makeWinery());
+        $existingLink = WineryViticulturist::sole()->getAttributes();
+        $audits = AuditLog::count();
+
+        try {
+            $this->service()->request(LinkType::WineryViticulturistOwn, $requester, $viticulturist);
+            $this->fail('Debió rechazar la solicitud de una segunda bodega.');
+        } catch (LinkRequestException $e) {
+            $this->assertSame('Este viticultor ya está vinculado a otra bodega.', $e->getMessage());
+        }
+
+        $this->assertSame(0, LinkRequest::count());
+        $this->assertSame($existingLink, WineryViticulturist::sole()->getAttributes());
+        $this->assertSame($audits, AuditLog::count());
     }
 
     public function test_resend_after_rejection_waits_for_the_cooldown(): void

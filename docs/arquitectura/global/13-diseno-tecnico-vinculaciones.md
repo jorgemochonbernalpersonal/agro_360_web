@@ -17,6 +17,7 @@ Alcance de este documento: **qué se construye y en qué orden**. Hasta que cada
 | 7 | C1 se mantiene **desactivado** hasta comprobar compatibilidad con la app móvil y su flujo de solicitudes. |
 | 8 | Los invariantes se aplicarán de forma centralizada, **pero primero se comprueba su compatibilidad** con datos y flujos existentes (inventario del doc 12). F0 **no** impone «una bodega por viticultor» ni «una D.O. por bodega». |
 | 9 | Una D.O. debe **aceptar** la adscripción de una bodega que la selecciona en el registro. |
+| 10 | Excepción a la decisión 8 solo para C1 (2026-11-19): con el interruptor activo, una solicitud C1 **no puede conceder un segundo vínculo con otra bodega**. `LinkRequestService` lo comprueba al solicitar y lo **revalida al aceptar**, con la misma regla que la web: cuenta cualquier vínculo con otra bodega, sea cual sea su origen, y no cuentan las filas sin bodega. Con el interruptor apagado, la API conserva su comportamiento heredado (lo permite). |
 
 Principios (aprobados): ninguna solicitud pendiente concede acceso; consiente el titular o responsable autorizado; no se modifican ni eliminan automáticamente los vínculos existentes; las cuentas fantasma se revisan al reclamarse; las diferencias web/API se analizan antes de tocarse; ningún vínculo nuevo amplía permisos de supervisor, bodega o viticultor por efecto indirecto.
 
