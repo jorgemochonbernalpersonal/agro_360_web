@@ -105,7 +105,7 @@
                                                 $status = $member->license_status;
                                                 $licColor = match($status) {
                                                     'Vigente'            => 'green',
-                                                    'Proximo a caducar'  => 'yellow',
+                                                    'Próximo a caducar'  => 'yellow',
                                                     'Caducado'           => 'red',
                                                     default              => null,
                                                 };
