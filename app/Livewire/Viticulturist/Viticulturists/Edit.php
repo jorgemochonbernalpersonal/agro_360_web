@@ -29,6 +29,7 @@ class Edit extends Component
             ->exists();
 
         abort_unless($owned, 403);
+        abort_if($viticulturist->can_login, 403);
 
         $this->viticulturist = $viticulturist;
         $this->name = $viticulturist->name;
@@ -37,6 +38,8 @@ class Edit extends Component
 
     public function save(): void
     {
+        abort_if($this->viticulturist->can_login, 403);
+
         $this->validate();
 
         $this->viticulturist->update([
