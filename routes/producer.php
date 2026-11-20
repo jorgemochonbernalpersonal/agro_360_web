@@ -304,7 +304,7 @@ Route::middleware(['role:producer'])
             // ── Lotes de etiquetas ────────────────────────────────────────────
             Route::get('/label-batches', \App\Livewire\Winery\LabelBatches\Index::class)->name('label-batches.index');
             Route::get('/label-batches/create', \App\Livewire\Winery\LabelBatches\Create::class)->name('label-batches.create');
-            Route::get('/label-batches/{labelBatch}/edit', \App\Livewire\Winery\LabelBatches\Edit::class)->name('label-batches.edit');
+            Route::get('/label-batches/{batch}/edit', \App\Livewire\Winery\LabelBatches\Edit::class)->name('label-batches.edit');
             Route::get('/label-batches/{labelBatch}/waste', \App\Livewire\Winery\LabelBatches\Waste\Index::class)->name('label-batches.waste.index');
             Route::get('/label-batches/{labelBatch}/waste/create', \App\Livewire\Winery\LabelBatches\Waste\Create::class)->name('label-batches.waste.create');
 
@@ -328,7 +328,7 @@ Route::middleware(['role:producer'])
             Route::prefix('external-grape')->name('external-grape.')->group(function () {
                 Route::get('/', \App\Livewire\Winery\ExternalGrape\Index::class)->name('index');
                 Route::get('/create', \App\Livewire\Winery\ExternalGrape\Create::class)->name('create');
-                Route::get('/{externalGrape}/edit', \App\Livewire\Winery\ExternalGrape\Edit::class)->name('edit');
+                Route::get('/{grape}/edit', \App\Livewire\Winery\ExternalGrape\Edit::class)->name('edit');
             });
 
             // ── Salas de bodega ───────────────────────────────────────────────
@@ -476,7 +476,7 @@ Route::middleware(['role:producer'])
             Route::get('/harvest/create', CreateHarvest::class)->name('harvest.create');
             Route::get('/harvest/{harvest}', ShowHarvest::class)->name('harvest.show');
             Route::get('/harvest/{harvest}/edit', EditHarvest::class)->name('harvest.edit');
-            Route::get('/harvest/{harvest}/promote', \App\Livewire\Producer\Harvest\PromoteToReception::class)->name('harvest.promote');
+            Route::get('/harvest/{notebookHarvest}/promote', \App\Livewire\Producer\Harvest\PromoteToReception::class)->name('harvest.promote');
         });
 
         // ── Fenología ─────────────────────────────────────────────────────

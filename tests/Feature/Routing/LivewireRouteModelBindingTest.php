@@ -19,16 +19,9 @@ use Tests\TestCase;
 class LivewireRouteModelBindingTest extends TestCase
 {
     /**
-     * Mismo defecto fuera del alcance de BUG-24, pendiente de autorización.
-     * Al corregir una ruta, se quita de esta lista.
+     * Debe permanecer vacía: una ruta con este defecto se corrige, no se registra aquí.
      */
-    private const KNOWN_PENDING = [
-        'producer.digital-notebook.harvest.promote $notebookHarvest',
-        'producer.external-grape.edit $grape',
-        'producer.label-batches.edit $batch',
-        'winery.external-grape.edit $grape',
-        'winery.label-batches.edit $batch',
-    ];
+    private const KNOWN_PENDING = [];
 
     public function test_every_model_argument_of_a_livewire_page_has_a_route_parameter_with_its_name(): void
     {

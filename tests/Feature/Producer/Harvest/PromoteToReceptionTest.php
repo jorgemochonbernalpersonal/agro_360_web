@@ -194,6 +194,28 @@ class PromoteToReceptionTest extends ProducerTestCase
             ->get(route('producer.digital-notebook.harvest.promote', $notebookHarvest));
     }
 
+    public function test_owner_opens_the_promotion_from_the_real_route(): void
+    {
+        $this->actingAs($this->producer)
+            ->get(route('producer.digital-notebook.harvest.promote', $this->makeNotebookHarvest()))
+            ->assertOk()
+            ->assertSee('Parcela PromoteTest');
+    }
+
+    public function test_another_producer_cannot_promote_from_the_real_route(): void
+    {
+        $this->actingAs($this->makeOtherProducer())
+            ->get(route('producer.digital-notebook.harvest.promote', $this->makeNotebookHarvest()))
+            ->assertForbidden();
+    }
+
+    public function test_unknown_harvest_is_not_found_from_the_real_route(): void
+    {
+        $this->actingAs($this->producer)
+            ->get(route('producer.digital-notebook.harvest.promote', 999999))
+            ->assertNotFound();
+    }
+
     // ── Helper ────────────────────────────────────────────────────────────────
 
     private function makeNotebookHarvest(float $weight = 500): Harvest

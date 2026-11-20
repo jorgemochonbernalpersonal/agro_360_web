@@ -128,7 +128,7 @@ Route::middleware(['role:winery,producer'])
         // ── Uva / mosto / vino externo (en construcción) ─────────────
         Route::get('/external-grape', \App\Livewire\Winery\ExternalGrape\Index::class)->name('external-grape.index');
         Route::get('/external-grape/create', \App\Livewire\Winery\ExternalGrape\Create::class)->name('external-grape.create');
-        Route::get('/external-grape/{externalGrape}/edit', \App\Livewire\Winery\ExternalGrape\Edit::class)->name('external-grape.edit');
+        Route::get('/external-grape/{grape}/edit', \App\Livewire\Winery\ExternalGrape\Edit::class)->name('external-grape.edit');
 
         // ── Lotes de producto ─────────────────────────────────────────
         Route::middleware('winery.ability:product_sales')->group(function () {
@@ -252,7 +252,7 @@ Route::middleware(['role:winery,producer'])
         Route::middleware('winery.ability:label_batches')->group(function () {
             Route::get('/label-batches', \App\Livewire\Winery\LabelBatches\Index::class)->name('label-batches.index');
             Route::get('/label-batches/create', \App\Livewire\Winery\LabelBatches\Create::class)->name('label-batches.create');
-            Route::get('/label-batches/{labelBatch}/edit', \App\Livewire\Winery\LabelBatches\Edit::class)->name('label-batches.edit');
+            Route::get('/label-batches/{batch}/edit', \App\Livewire\Winery\LabelBatches\Edit::class)->name('label-batches.edit');
             Route::get('/label-batches/{labelBatch}/waste', \App\Livewire\Winery\LabelBatches\Waste\Index::class)->name('label-batches.waste.index');
             Route::get('/label-batches/{labelBatch}/waste/create', \App\Livewire\Winery\LabelBatches\Waste\Create::class)->name('label-batches.waste.create');
         });
