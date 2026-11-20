@@ -247,7 +247,7 @@
                         <div>
                             <p class="font-medium text-zinc-900 dark:text-zinc-100">{{ $doc->title }}</p>
                             <p class="text-sm text-yellow-600 dark:text-yellow-400">
-                                Caduca en {{ now()->diffInDays($doc->expiry_date) }} días
+                                Caduca en {{ (int) today()->diffInDays($doc->expiry_date) }} días
                                 ({{ $doc->expiry_date->format('d/m/Y') }})
                             </p>
                         </div>
