@@ -1,6 +1,6 @@
 # 13 · Diseño técnico del sistema de vinculaciones con consentimiento
 
-Estado: **decisiones aprobadas por el propietario; F0 (infraestructura) en implementación**. Este documento es la fuente de verdad técnica del sistema de vinculaciones; amplía el doc 11 (diseño funcional) y el doc 12 (inventario y regularización), que no se duplican aquí.
+Estado: **decisiones aprobadas por el propietario; F0 (infraestructura), F1-0 (caracterización de C1), F1-1 (solicitud desde la web) y F1-2 (regla de «otra bodega» y solicitud desde la API) completadas y commiteadas, con C1 apagado**. Todos los interruptores nacen apagados y C1 no se activa mientras quede abierto algún bloqueante de §13.4. Este documento es la fuente de verdad técnica del diseño del sistema de vinculaciones y de los criterios para activarlo; amplía el doc 11 (diseño funcional) y el doc 12 (inventario y regularización), que no se duplican aquí.
 
 Alcance de este documento: **qué se construye y en qué orden**. Hasta que cada fase se apruebe, **ningún comportamiento funcional cambia**: los interruptores nacen apagados y ningún punto de escritura existente se migra en F0.
 
@@ -87,7 +87,7 @@ D (`NotebookAccessRequest`) no cambia: sigue siendo el único consentimiento que
 
 ### Concurrencia
 - Cada transición va en `DB::transaction`. Aceptar, rechazar, cancelar, revocar y expirar leen la solicitud con `lockForUpdate` y **revalidan** estado, caducidad, roles vigentes y existencia previa del vínculo; no se fían de lo comprobado al solicitar.
-- Dos aceptaciones simultáneas: la segunda ve el estado ya cambiado y falla. Los índices únicos de las tablas de vínculo son la segunda barrera.
+- Dos aceptaciones simultáneas: la segunda ve el estado ya cambiado y falla. Los índices únicos de las tablas de vínculo son la segunda barrera. En `winery_viticulturist` el índice único solo cubre el mismo par `(winery_id, viticulturist_id)`: no impide que dos bodegas distintas acepten a la vez solicitudes C1 para el mismo viticultor (ver §13.3).
 - **Verificación y limitación.** Los tests automáticos son secuenciales: no ejercen concurrencia real, porque `RefreshDatabase` envuelve cada test en una única transacción. El 2026-11-19 se comprobó a mano con dos procesos PHP sincronizados por reloj sobre la BD de test: 6 rondas de aceptación de la misma solicitud (siempre un único vínculo y una única entrada de auditoría) y 6 rondas de solicitud del mismo par (siempre una única solicitud pendiente). No se puede distinguir en esa prueba si el proceso rechazado lo paró la comprobación previa o el índice único; el índice tiene su propio test. Esta comprobación **no forma parte de la suite**; debe repetirse si cambian `accept` o `request`.
 
 ### Duplicados
@@ -207,3 +207,23 @@ Comprobado en código (sin ejecutar nada):
 - **Lo que este apartado no decide:** no elige la técnica de bloqueo y **no impone ninguna restricción única de base de datos**. Antes de plantearla habría que medir los datos heredados (decisión 8; inventario del doc 12 sin ejecutar): con el interruptor apagado la API permite varias bodegas por viticultor, así que pueden existir ya, y las filas sin bodega no cuentan para la regla.
 - **Compatibilidad con vínculos heredados:** la solución no puede modificar ni eliminar automáticamente vínculos existentes (principios aprobados, §1); los heredados (`link_request_id` `NULL`) conservan su funcionamiento (decisión 1) y con el interruptor apagado el comportamiento sigue siendo el actual (§4). La regla solo impide **crear** un segundo vínculo con C1; no repara los que ya existan.
 - **Alcance:** este apartado trata de dos aceptaciones C1 entre sí. Otros puntos de la web, la API y el registro crean filas de `winery_viticulturist` sin pasar por `LinkRequestService` (búsqueda de `WineryViticulturist::create` en `app/`); la revisión específica decidirá si la garantía debe alcanzarlos.
+
+### 13.4 Bloqueantes de activación de C1 (lista consolidada)
+
+- **Estado: C1 apagado.** `links.enabled.winery_viticulturist_own` y los demás interruptores nacen apagados y solo se encienden dentro de los tests. C1 no se activa mientras quede abierto cualquiera de estos nueve bloqueantes. **Ninguno está resuelto.**
+- **Origen y fuente de verdad.** El propietario los fijó el 2026-11-20: el primero, con la orden expresa de no descartarlo por improbable (§13.3), y los otros ocho como «otros bloqueantes de activación» que se mantienen pendientes. Esta es la única lista y aquí se mantiene el estado de cada uno. El roadmap de consolidación del viticultor ([doc 10](../viticultor-consolidacion/10-roadmap-consolidacion.md), §7) la resume y remite a este apartado.
+- **Niveles.** **L** = comprobado leyendo el código en `HEAD`, sin reproducción. **H** = hipótesis o dato sin medir. **R** = reproducido con una prueba ejecutada: solo el 9, con el test de caracterización de §13.1 (suite `Api`, que CI no ejecuta).
+
+| # | Bloqueante | Situación comprobada | Dónde se trata | Estado |
+|---|---|---|---|---|
+| 1 | Carrera al aceptar a la vez solicitudes C1 de bodegas distintas | Riesgo deducido del código, no reproducido (**L**) | §13.3 | Abierto |
+| 2 | Compatibilidad con la app móvil | Sin verificar: versión de la app en producción, si envía su versión y si gestiona un 202 (**H**) | Decisión 7; §10; §12 | Abierto |
+| 3 | Pantalla y endpoints para que el viticultor responda | Solo `request()` tiene llamadores (`Livewire/Winery/Viticulturists/Invite.php:148`, `Api/Winery/ViticulturistController.php:331`). Ninguna ruta, vista o clase de `app/` llama a `accept`, `reject`, `cancel`, `revoke` ni `expire` fuera de los tests (**L**) | §10 | Abierto |
+| 4 | Notificaciones, recordatorios y caducidad | `expire()` existe (`LinkRequestService.php:109`), pero ningún comando programado ni notificación usa `LinkRequest`. El §5 preveía ambos para la fase que migrase el primer punto de escritura (**L**) | §5; F5 en §9 | Abierto |
+| 5 | Gestión segura de las filas antiguas con `winery_id` NULL | La vía heredada reutiliza la fila sin bodega (`Api/Winery/ViticulturistController.php:135-145`, `Livewire/Winery/Viticulturists/Invite.php:109-118`); aceptar crea siempre una fila nueva (`LinkRecordStore.php:110-118`) y la regla de la decisión 10 no cuenta las filas sin bodega. Falta definir qué ocurre con la fila antigua (**L**) | Decisión 10; §13.1 | Abierto |
+| 6 | Herencia de beta según origen | `inheritBeta` se aplica al crear la cuenta (`ViticulturistOnboardingService.php:47`) y en la vía heredada de la web (`Invite.php:128`), no en la de la API ni en `LinkRequestService::accept` (**L**). Falta definir la herencia según el origen del vínculo | — | Abierto |
+| 7 | Solicitud explícita del consentimiento del cuaderno | Con C1 activo el 202 no crea ninguna `NotebookAccessRequest` y la API no tiene otro endpoint para pedirla; el 201 heredado la crea sin que la respuesta lo indique (`Api/Winery/ViticulturistController.php:157-169`). La web sí puede pedirla (`Livewire/Winery/Viticulturists/Show.php:122`) (**L**) | Decisión 6; §3 | Abierto |
+| 8 | Revocación coherente con el historial | `LinkRequestService::revoke` (`:81`) no tiene llamadores; la desvinculación web (`Livewire/Winery/Viticulturists/Index.php:102`) borra la fila del vínculo sin marcar la solicitud como revocada (**L**) | §7 | Abierto |
+| 9 | 500 heredado de `POST /link` | Defecto heredado, reproducido por el test de caracterización y sin corregir (**R**) | §13.1 | Abierto |
+
+- **Lo que este apartado no decide:** no resuelve ni prioriza ningún bloqueante, no cambia ninguna decisión funcional y no asigna fases. Cada uno exige su propia revisión antes de activar C1.
