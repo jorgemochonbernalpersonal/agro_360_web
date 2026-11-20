@@ -34,7 +34,7 @@ trait WithCalendarEvents
                         'type' => 'alert_ropo',
                         'label' => __('ROPO vence'),
                         'description' => $item->name ?? '',
-                        'urgency' => $expires->diffInDays($today, false) >= 0 ? 'danger' : ($expires->diffInDays($today) <= 30 ? 'warning' : 'normal'),
+                        'urgency' => $expires->diffInDays($today, false) >= 0 ? 'danger' : ($today->diffInDays($expires) <= 30 ? 'warning' : 'normal'),
                     ]);
                 });
         } catch (\Exception $e) {
@@ -52,7 +52,7 @@ trait WithCalendarEvents
                         'type' => 'alert_itb',
                         'label' => __('Inspección ITB'),
                         'description' => $item->name ?? '',
-                        'urgency' => $due->diffInDays($today, false) >= 0 ? 'danger' : ($due->diffInDays($today) <= 30 ? 'warning' : 'normal'),
+                        'urgency' => $due->diffInDays($today, false) >= 0 ? 'danger' : ($today->diffInDays($due) <= 30 ? 'warning' : 'normal'),
                     ]);
                 });
         } catch (\Exception $e) {
@@ -70,7 +70,7 @@ trait WithCalendarEvents
                         'type' => 'alert_authorization',
                         'label' => __('Autorización vence'),
                         'description' => $item->name ?? $item->authorization_code ?? '',
-                        'urgency' => $expires->diffInDays($today, false) >= 0 ? 'danger' : ($expires->diffInDays($today) <= 30 ? 'warning' : 'normal'),
+                        'urgency' => $expires->diffInDays($today, false) >= 0 ? 'danger' : ($today->diffInDays($expires) <= 30 ? 'warning' : 'normal'),
                     ]);
                 });
         } catch (\Exception $e) {
