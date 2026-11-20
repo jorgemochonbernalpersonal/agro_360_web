@@ -132,7 +132,7 @@ class DashboardAlertsService
             return;
         }
 
-        $daysSince = (int) now()->diffInDays(Carbon::parse($lastSnapshot));
+        $daysSince = (int) Carbon::parse($lastSnapshot)->diffInDays(now());
         if ($daysSince > 30) {
             $alerts->push([
                 'id' => 'silicie_stale_snapshot',
