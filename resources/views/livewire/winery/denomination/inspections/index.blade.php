@@ -62,7 +62,7 @@
                         <p class="text-xs text-zinc-500 mt-0.5 line-clamp-2">{{ $inspection->findings }}</p>
                     @endif
                 </div>
-                <x-agro.status-badge :status="$inspection->status" />
+                <x-agro.status-badge :status="$inspection->status" :label="$statusLabels[$inspection->status] ?? $inspection->status" :color="$statusColors[$inspection->status] ?? 'zinc'" />
             </x-agro.list-row>
         @empty
             <x-agro.empty-state

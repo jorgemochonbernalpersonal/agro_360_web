@@ -63,7 +63,7 @@
                         <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ $label->notes }}</p>
                     @endif
                 </div>
-                <x-agro.status-badge :status="$label->status" />
+                <x-agro.status-badge :status="$label->status" :label="$statusLabels[$label->status] ?? $label->status" :color="$statusColors[$label->status] ?? 'zinc'" />
             </x-agro.list-row>
         @empty
             <x-agro.empty-state

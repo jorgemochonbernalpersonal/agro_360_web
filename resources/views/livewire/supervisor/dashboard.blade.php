@@ -119,7 +119,11 @@
                                 @endif
                             </p>
                         </div>
-                        <x-agro.status-badge :status="$insp->status" />
+                        <x-agro.status-badge
+                            :status="$insp->status"
+                            :label="__(\App\Models\DoInspection::STATUS_LABELS[$insp->status] ?? $insp->status)"
+                            :color="\App\Models\DoInspection::STATUS_COLORS[$insp->status] ?? 'zinc'"
+                        />
                     </x-agro.list-row>
                 @empty
                     <div class="py-6 text-center text-sm text-zinc-400">
@@ -156,7 +160,7 @@
                                     @endif
                                 </p>
                             </div>
-                            <x-agro.status-badge :status="$req->status" />
+                            <x-agro.status-badge :status="$req->status" :label="$req->statusLabel()" :color="$req->statusColor()" />
                         </x-agro.list-row>
                     @endforeach
                 </x-agro.card>

@@ -98,12 +98,6 @@
                     @foreach($qualifications as $q)
                         @php
                             $delay = min($loop->index * 50, 300);
-                            $resultColor = match($q->result) {
-                                'qualified'    => 'green',
-                                'disqualified' => 'red',
-                                'pending'      => 'yellow',
-                                default        => 'zinc',
-                            };
                             $colorIcon = match($q->color) {
                                 'red'   => ['bg' => 'bg-red-100',   'text' => 'text-red-600'],
                                 'white' => ['bg' => 'bg-amber-100', 'text' => 'text-amber-600'],
@@ -126,7 +120,7 @@
                                     size="md"
                                     radius="xl"
                                 >
-                                    <x-agro.status-badge :status="$q->result" :labels="$resultLabels" />
+                                    <x-agro.status-badge :status="$q->result" :label="$resultLabels[$q->result] ?? $q->result" :color="$resultColors[$q->result] ?? 'zinc'" />
                                 </x-agro.card-item-header>
                             </x-slot:header>
 

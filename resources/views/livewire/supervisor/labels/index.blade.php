@@ -93,7 +93,11 @@
                                     size="md"
                                     radius="xl"
                                 >
-                                    <x-agro.status-badge :status="$label->status" :labels="\App\Models\DoLabel::STATUS_LABELS" />
+                                    <x-agro.status-badge
+                                        :status="$label->status"
+                                        :label="__(\App\Models\DoLabel::STATUS_LABELS[$label->status] ?? $label->status)"
+                                        :color="\App\Models\DoLabel::STATUS_COLORS[$label->status] ?? 'zinc'"
+                                    />
                                 </x-agro.card-item-header>
                             </x-slot:header>
 

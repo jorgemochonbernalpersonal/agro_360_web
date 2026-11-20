@@ -28,6 +28,13 @@ class DoInspection extends Model
         'cancelled' => 'Cancelada',
     ];
 
+    public const STATUS_COLORS = [
+        'scheduled' => 'blue',
+        'in_progress' => 'yellow',
+        'completed' => 'green',
+        'cancelled' => 'red',
+    ];
+
     public const RESULT_LABELS = [
         'compliant' => 'Conforme',
         'non_compliant' => 'No conforme',

@@ -138,6 +138,10 @@
         {{-- ══════════════════════════════════════════════════════════════ --}}
         @if($currentTab === 'entries')
             @php $recepciones = $tabData['recepciones']; $externas = $tabData['externas']; $totals = $tabData['totals']; @endphp
+            @php
+                $healthLabels = ['sano' => __('Sano'), 'daño_leve' => __('Daño leve'), 'daño_moderado' => __('Daño moderado'), 'daño_grave' => __('Daño grave')];
+                $healthColors = ['sano' => 'green', 'daño_leve' => 'amber', 'daño_moderado' => 'orange', 'daño_grave' => 'red'];
+            @endphp
 
             <div class="px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-zinc-100 bg-zinc-50/50">
                 <div class="text-sm text-zinc-500">
@@ -179,7 +183,7 @@
                             </x-agro.table-cell>
                             <x-agro.table-cell>
                                 @if($r->health_status)
-                                    <x-agro.status-badge :status="$r->health_status" />
+                                    <x-agro.status-badge :status="$r->health_status" :label="$healthLabels[$r->health_status] ?? $r->health_status" :color="$healthColors[$r->health_status] ?? 'zinc'" />
                                 @else
                                     <span class="text-zinc-300">—</span>
                                 @endif
@@ -391,6 +395,8 @@
                 $perdidas     = $tabData['perdidas'];
                 $subproductos = $tabData['subproductos'];
                 $totals       = $tabData['totals'];
+                $invoiceLabels = ['sent' => __('Enviada'), 'paid' => __('Pagada')];
+                $invoiceColors = ['sent' => 'blue', 'paid' => 'green'];
             @endphp
 
             {{-- Resumen salidas --}}
@@ -432,7 +438,7 @@
                                 <span class="text-zinc-400 text-xs">€</span>
                             </x-agro.table-cell>
                             <x-agro.table-cell>
-                                <x-agro.status-badge :status="$v->status" />
+                                <x-agro.status-badge :status="$v->status" :label="$invoiceLabels[$v->status] ?? $v->status" :color="$invoiceColors[$v->status] ?? 'zinc'" />
                             </x-agro.table-cell>
                         </x-agro.table-row>
                     @endforeach

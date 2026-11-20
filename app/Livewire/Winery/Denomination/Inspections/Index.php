@@ -50,6 +50,7 @@ class Index extends Component
             'inspections' => $inspections,
             'counts' => $counts,
             'statusLabels' => DoInspection::statusLabelOptions(),
+            'statusColors' => DoInspection::STATUS_COLORS,
             'resultLabels' => DoInspection::resultLabelOptions(),
             'resultColors' => DoInspection::RESULT_COLORS,
         ]);
