@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\PhenologyObservationResource;
 use App\Models\Campaign;
 use App\Models\PhenologyObservation;
+use App\Models\PlotPlanting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -61,10 +62,15 @@ class PhenologyObservationController extends BaseApiController
             'notes' => 'nullable|string|max:2000',
         ]);
 
+        PlotPlanting::whereHas('plot', fn ($q) => $q->where('viticulturist_id', $user->id))
+            ->findOrFail($validated['plot_planting_id']);
+
         if (empty($validated['campaign_id'])) {
             $validated['campaign_id'] = Campaign::where('viticulturist_id', $user->id)
                 ->where('active', true)
                 ->value('id');
+        } else {
+            Campaign::forViticulturist($user->id)->findOrFail($validated['campaign_id']);
         }
 
         $record = PhenologyObservation::updateOrCreate(
