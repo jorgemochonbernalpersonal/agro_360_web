@@ -141,7 +141,7 @@
                                 <flux:icon icon="wrench-screwdriver" class="w-3.5 h-3.5" />
                                 Mantenimiento pendiente
                             </div>
-                        @elseif($container->next_maintenance_date && $container->next_maintenance_date->diffInDays(now()) <= 7)
+                        @elseif($container->next_maintenance_date && now()->diffInDays($container->next_maintenance_date) <= 7)
                             <div class="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
                                 <flux:icon icon="wrench-screwdriver" class="w-3.5 h-3.5" />
                                 Mant. el {{ $container->next_maintenance_date->format('d/m') }}
