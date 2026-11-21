@@ -196,7 +196,6 @@
         <x-agro.form-actions
             :cancel-url="roleRoute('viticulturist.digital-notebook.post-harvest.index')"
             :submit-label="__('Actualizar Tratamiento')"
-            submit-method="update"
         />
     </form>
 </x-agro.form-card>

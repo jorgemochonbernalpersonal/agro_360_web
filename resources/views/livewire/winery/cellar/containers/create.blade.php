@@ -80,7 +80,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('containers.index')"
-            submit-:label="__('Crear Contenedor')"
+            :submit-label="__('Crear Contenedor')"
         />
     </form>
 </x-agro.form-card>

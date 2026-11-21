@@ -105,7 +105,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('viticulturist.marketed-harvests.index')"
-            submit-:label="__('Actualizar Entrega')"
+            :submit-label="__('Actualizar Entrega')"
         />
     </form>
 </x-agro.form-card>

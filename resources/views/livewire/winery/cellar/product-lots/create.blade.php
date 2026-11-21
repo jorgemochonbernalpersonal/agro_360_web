@@ -437,7 +437,7 @@
                     </x-agro.form-section>
                 </div>
 
-                <x-agro.form-actions :cancel-url="roleRoute('product-lots.index')" submit-:label="__('Crear Producto')" />
+                <x-agro.form-actions :cancel-url="roleRoute('product-lots.index')" :submit-label="__('Crear Producto')" />
 
             </form>
         </div>

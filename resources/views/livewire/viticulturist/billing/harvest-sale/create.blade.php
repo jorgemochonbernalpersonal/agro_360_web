@@ -211,7 +211,7 @@
                 </flux:field>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('viticulturist.invoices.harvest-sale.index')" submit-:label="__('Crear Factura')" />
+            <x-agro.form-actions :cancel-url="roleRoute('viticulturist.invoices.harvest-sale.index')" :submit-label="__('Crear Factura')" />
         </form>
     </x-agro.form-card>
 </div>

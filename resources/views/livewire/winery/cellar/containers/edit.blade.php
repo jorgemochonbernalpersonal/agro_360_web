@@ -111,7 +111,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('containers.index')"
-            submit-:label="__('Guardar Cambios')"
+            :submit-label="__('Guardar Cambios')"
         />
     </form>
 </div>

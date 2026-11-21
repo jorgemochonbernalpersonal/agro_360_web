@@ -275,7 +275,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('viticulturist.machinery.index')"
-            submit-:label="__('Actualizar Maquinaria')"
+            :submit-label="__('Actualizar Maquinaria')"
         />
     </form>
 </x-agro.form-card>

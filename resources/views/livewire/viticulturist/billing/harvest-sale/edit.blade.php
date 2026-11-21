@@ -234,7 +234,7 @@
                 </flux:field>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('viticulturist.invoices.harvest-sale.index')" submit-:label="__('Guardar Cambios')" />
+            <x-agro.form-actions :cancel-url="roleRoute('viticulturist.invoices.harvest-sale.index')" :submit-label="__('Guardar Cambios')" />
         </form>
 
         @endif

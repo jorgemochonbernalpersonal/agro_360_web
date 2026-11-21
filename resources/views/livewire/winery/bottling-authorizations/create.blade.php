@@ -91,6 +91,6 @@
             </div>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('bottling-authorizations.index')" submit-:label="__('Guardar autorización')" />
+        <x-agro.form-actions :cancel-url="roleRoute('bottling-authorizations.index')" :submit-label="__('Guardar autorización')" />
     </form>
 </x-agro.form-card>

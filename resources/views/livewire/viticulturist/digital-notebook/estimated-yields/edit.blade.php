@@ -249,7 +249,7 @@
             </flux:field>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('viticulturist.digital-notebook.estimated-yields.index')" :submit-label="__('Actualizar Estimación')" />
+        <x-agro.form-actions :cancel-url="roleRoute('viticulturist.digital-notebook.estimated-yields.index')" :submit-label="__('Actualizar Estimación')" />
     </form>
 </x-agro.form-card>
 </div>

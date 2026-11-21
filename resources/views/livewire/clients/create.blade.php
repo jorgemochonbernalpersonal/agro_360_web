@@ -222,7 +222,7 @@
                 </flux:field>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('clients.index')" submit-:label="__('Crear Cliente')" />
+            <x-agro.form-actions :cancel-url="roleRoute('clients.index')" :submit-label="__('Crear Cliente')" />
         </form>
     </x-agro.form-card>
 </div>

@@ -154,6 +154,6 @@
             <flux:button type="button" variant="ghost" icon="plus" size="sm" wire:click="addWaste">{{ __('Añadir residuo') }}</flux:button>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('containers.maintenance.index', $container)" submit-:label="__('Actualizar mantenimiento')" />
+        <x-agro.form-actions :cancel-url="roleRoute('containers.maintenance.index', $container)" :submit-label="__('Actualizar mantenimiento')" />
     </form>
 </x-agro.form-card>

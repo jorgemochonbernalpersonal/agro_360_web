@@ -85,6 +85,6 @@
             </div>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('cellar-operations.index')" submit-:label="__('Actualizar operación')" />
+        <x-agro.form-actions :cancel-url="roleRoute('cellar-operations.index')" :submit-label="__('Actualizar operación')" />
     </form>
 </x-agro.form-card>

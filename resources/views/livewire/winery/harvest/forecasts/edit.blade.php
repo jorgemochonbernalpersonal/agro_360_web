@@ -111,7 +111,7 @@
 
             <x-agro.form-actions
                 :cancel-url="roleRoute('harvest-forecasts.index')"
-                submit-:label="__('Guardar cambios')"
+                :submit-label="__('Guardar cambios')"
             />
 
         </form>

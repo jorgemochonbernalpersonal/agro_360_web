@@ -194,7 +194,6 @@
         <x-agro.form-actions
             :cancel-url="roleRoute('viticulturist.digital-notebook.pruning.index')"
             :submit-label="__('Actualizar Poda')"
-            submit-method="update"
         />
     </form>
 </x-agro.form-card>

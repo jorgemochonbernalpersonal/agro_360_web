@@ -134,21 +134,9 @@
         </x-agro.form-section>
         @endif
 
-        <x-agro.form-actions>
-            <x-slot:submit>
-                <flux:button type="submit" variant="primary" icon="arrow-right-circle" data-cy="submit-button">
-                    {{ __('Registrar en bodega') }}
-                </flux:button>
-            </x-slot:submit>
-            <x-slot:cancel>
-                <flux:button
-                    :href="route('producer.digital-notebook.harvest.show', $notebookHarvest->id)"
-                    variant="ghost"
-                    wire:navigate
-                >
-                    {{ __('Cancelar') }}
-                </flux:button>
-            </x-slot:cancel>
-        </x-agro.form-actions>
+        <x-agro.form-actions
+            :cancel-url="route('producer.digital-notebook.harvest.show', $notebookHarvest->id)"
+            :submit-label="__('Registrar en bodega')"
+        />
     </form>
 </div>

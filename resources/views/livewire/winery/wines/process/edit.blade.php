@@ -101,6 +101,6 @@
             </flux:field>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('wines.edit', $wine)" submit-:label="__('Guardar cambios')" />
+        <x-agro.form-actions :cancel-url="roleRoute('wines.edit', $wine)" :submit-label="__('Guardar cambios')" />
     </form>
 </x-agro.form-card>

@@ -382,7 +382,7 @@
                 </div>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('invoices.products.index')" submit-:label="__('Crear Factura')" />
+            <x-agro.form-actions :cancel-url="roleRoute('invoices.products.index')" :submit-label="__('Crear Factura')" />
         </form>
     </x-agro.card>
 </div>

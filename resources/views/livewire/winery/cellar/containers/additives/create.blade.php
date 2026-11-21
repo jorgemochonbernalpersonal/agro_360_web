@@ -59,6 +59,6 @@
             </flux:field>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('containers.additives.index', $container)" submit-:label="__('Registrar aditivo')" />
+        <x-agro.form-actions :cancel-url="roleRoute('containers.additives.index', $container)" :submit-label="__('Registrar aditivo')" />
     </form>
 </x-agro.form-card>

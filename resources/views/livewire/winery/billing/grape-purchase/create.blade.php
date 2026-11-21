@@ -164,7 +164,7 @@
                 </flux:field>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('invoices.grape-purchase.index')" submit-:label="__('Crear Liquidación')" />
+            <x-agro.form-actions :cancel-url="roleRoute('invoices.grape-purchase.index')" :submit-label="__('Crear Liquidación')" />
         </form>
     </x-agro.form-card>
 </div>

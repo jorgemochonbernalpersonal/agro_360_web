@@ -91,7 +91,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('viticulturist.warehouse.index', ['tab' => 'insumos'])"
-            submit-:label="__('Save Changes')"
+            :submit-label="__('Save Changes')"
         />
     </form>
 </x-agro.form-card>

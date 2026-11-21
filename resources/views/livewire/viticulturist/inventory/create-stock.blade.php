@@ -102,6 +102,6 @@
             </div>
         </x-agro.form-section>
 
-        <x-agro.form-actions :back-url="roleRoute('viticulturist.warehouse.index', ['tab' => 'fitosanitarios'])" submit-:label="__('Guardar Stock')" />
+        <x-agro.form-actions :cancel-url="roleRoute('viticulturist.warehouse.index', ['tab' => 'fitosanitarios'])" :submit-label="__('Guardar Stock')" />
     </form>
 </x-agro.form-card>

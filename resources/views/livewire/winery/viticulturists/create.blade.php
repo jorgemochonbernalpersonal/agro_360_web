@@ -69,7 +69,7 @@
                 </p>
             </div>
 
-            <x-agro.form-actions :cancel-url="roleRoute('viticulturists.index')" submit-:label="__('Crear Viticultor')" />
+            <x-agro.form-actions :cancel-url="roleRoute('viticulturists.index')" :submit-label="__('Crear Viticultor')" />
         </form>
     </x-agro.form-card>
 </div>

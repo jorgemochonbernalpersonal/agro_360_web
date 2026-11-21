@@ -212,9 +212,7 @@
         </flux:callout>
 
         {{-- Guardar --}}
-        <x-agro.form-actions>
-            <flux:button type="submit" variant="primary">{{ __('Guardar configuración') }}</flux:button>
-        </x-agro.form-actions>
+        <x-agro.form-actions :submit-label="__('Guardar configuración')" />
 
     </form>
 </div>

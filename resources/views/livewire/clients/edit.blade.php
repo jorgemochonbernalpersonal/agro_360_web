@@ -219,7 +219,7 @@
                 </flux:field>
             </x-agro.form-section>
 
-            <x-agro.form-actions :cancel-url="roleRoute('clients.index')" submit-:label="__('Guardar Cambios')" />
+            <x-agro.form-actions :cancel-url="roleRoute('clients.index')" :submit-label="__('Guardar Cambios')" />
         </form>
     </x-agro.form-card>
 </div>

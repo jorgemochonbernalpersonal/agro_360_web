@@ -42,7 +42,7 @@
 
             <x-agro.form-actions
                 :cancel-url="roleRoute('viticulturists.show', $viticulturistId)"
-                submit-:label="__('Guardar cambios')"
+                :submit-label="__('Guardar cambios')"
             />
         </form>
     </x-agro.form-card>

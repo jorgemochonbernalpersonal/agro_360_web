@@ -301,7 +301,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('grape-reception.index')"
-            submit-:label="__('Registrar Recepción')"
+            :submit-label="__('Registrar Recepción')"
         />
 
         </form>

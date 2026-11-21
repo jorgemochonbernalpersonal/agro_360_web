@@ -40,7 +40,7 @@
 
         <x-agro.form-actions
             :cancel-url="roleRoute('campaigns.index')"
-            submit-:label="__('Crear Campaña')"
+            :submit-label="__('Crear Campaña')"
         />
     </form>
 </x-agro.form-card>

@@ -95,7 +95,7 @@
                 <flux:error name="notes" />
             </flux:field>
 
-            <x-agro.form-actions :back-url="roleRoute('viticulturist.warehouse.index', ['tab' => 'fitosanitarios'])" submit-:label="__('Guardar Cambios')" />
+            <x-agro.form-actions :cancel-url="roleRoute('viticulturist.warehouse.index', ['tab' => 'fitosanitarios'])" :submit-label="__('Guardar Cambios')" />
         </form>
     </x-agro.form-card>
 </div>
