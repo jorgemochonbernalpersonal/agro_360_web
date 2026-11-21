@@ -106,28 +106,26 @@
             </flux:field>
         </x-agro.form-section>
 
-        <x-agro.form-actions :cancel-url="roleRoute('wines.index')" :submit-label="__('Actualizar vino')">
-            <x-slot:extra>
-                <flux:button variant="ghost" icon="plus"
-                    href="{{ roleRoute('wines.process.create', $wine) }}" wire:navigate>
-                    Añadir operación
-                </flux:button>
-            </x-slot:extra>
-        </x-agro.form-actions>
+        <x-agro.form-actions :cancel-url="roleRoute('wines.index')" :submit-label="__('Actualizar vino')" />
     </form>
 
     {{-- Historial de operaciones --}}
     @php $processes = $wine->processDetails()->with(['container', 'unitOfMeasurement'])->get(); @endphp
-    @if($processes->count())
-        <x-agro.card class="mt-6">
-            <x-slot:header>
+    <x-agro.card class="mt-6">
+        <x-slot:header>
+            <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 bg-zinc-100 rounded-lg flex items-center justify-center">
                         <flux:icon icon="list-bullet" class="size-4 text-zinc-500" />
                     </div>
                     <h3 class="text-sm font-semibold text-zinc-700">{{ __('Historial de operaciones') }}</h3>
                 </div>
-            </x-slot:header>
+                <flux:button :href="roleRoute('wines.process.create', $wine)" variant="ghost" size="sm" icon="plus" wire:navigate>
+                    {{ __('Añadir operación') }}
+                </flux:button>
+            </div>
+        </x-slot:header>
+        @if($processes->count())
             <div class="space-y-2">
                 @foreach($processes as $p)
                     <div class="flex items-start gap-4 p-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 transition-colors">
@@ -156,6 +154,8 @@
                     </div>
                 @endforeach
             </div>
-        </x-agro.card>
-    @endif
+        @else
+            <x-agro.empty-state icon="list-bullet" :title="__('Sin operaciones registradas')" />
+        @endif
+    </x-agro.card>
 </x-agro.form-card>

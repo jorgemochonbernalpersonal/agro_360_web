@@ -23,15 +23,6 @@ class FormActionsContractTest extends TestCase
 {
     private const COMPONENT = 'resources/views/components/agro/form-actions.blade.php';
 
-    /**
-     * Vistas con contenido dentro de la etiqueta que se mantienen a propósito.
-     *
-     * @var array<string, string>
-     */
-    private const CONTENT_PENDING = [
-        'resources/views/livewire/winery/wines/edit.blade.php' => 'slot «extra» con «Añadir operación», que nunca se ha pintado: decisión de producto pendiente',
-    ];
-
     public function test_the_component_declares_the_props_and_renders_no_slot_that_this_guard_assumes(): void
     {
         $component = $this->read(self::COMPONENT);
@@ -71,27 +62,13 @@ class FormActionsContractTest extends TestCase
 
         foreach (self::views() as $path => $blade) {
             foreach (self::scan($blade, $props) as $problem) {
-                if ($problem['problem'] === 'contenido' && ! array_key_exists($path, self::CONTENT_PENDING)) {
+                if ($problem['problem'] === 'contenido') {
                     $found[] = "{$path}:{$problem['line']}  el contenido de la etiqueta (cuerpo o <x-slot>) no se pinta";
                 }
             }
         }
 
         $this->assertEmpty($found, "x-agro.form-actions no tiene slots: se ignora todo lo que se escriba dentro.\n".implode("\n", $found));
-    }
-
-    public function test_the_pending_exceptions_are_still_needed(): void
-    {
-        $props = self::declaredProps($this->read(self::COMPONENT));
-
-        foreach (self::CONTENT_PENDING as $path => $reason) {
-            $stillHasContent = array_filter(
-                self::scan($this->read($path), $props),
-                fn (array $problem) => $problem['problem'] === 'contenido'
-            );
-
-            $this->assertNotEmpty($stillHasContent, "{$path} ya no pasa contenido ({$reason}): quítala de CONTENT_PENDING.");
-        }
     }
 
     public function test_the_scan_sees_every_use_of_the_component(): void
