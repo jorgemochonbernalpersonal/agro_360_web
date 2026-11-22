@@ -2,7 +2,6 @@
     <x-agro.page-header
         :title="__('Trazabilidad Cepa a Botella')"
         :description="__('Flujo completo desde la parcela hasta el producto final embotellado')"
-        icon="arrow-trending-up"
     />
 
     {{-- Filtros --}}

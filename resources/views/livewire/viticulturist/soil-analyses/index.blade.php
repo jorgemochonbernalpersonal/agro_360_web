@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Análisis de Suelo')"
         :description="__('Registro de análisis edafológicos: pH, materia orgánica, nutrientes y textura de tus parcelas')"
-        icon="beaker"
     />
 
     {{-- Stats (colapsables) --}}

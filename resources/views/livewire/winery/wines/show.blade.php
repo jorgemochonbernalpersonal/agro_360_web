@@ -5,7 +5,6 @@
     <x-agro.page-header
         :title="$wine->name"
         :description="$wine->variety ?? $wine->type_label . ' · Añada ' . ($wine->vintage ?? 'S/A')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button variant="ghost" icon="pencil"

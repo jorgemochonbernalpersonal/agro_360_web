@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Solicitudes DO') }}"
         :description="__('Gestiona las comunicaciones con tu Denominación de Origen.')"
-        icon="document-text"
     >
         <x-slot:actions>
             <flux:button wire:click="openCreate" icon="plus" variant="primary" size="sm">{{ __('Nueva solicitud') }}</flux:button>

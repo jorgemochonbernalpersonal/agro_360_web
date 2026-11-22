@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Gestión de Cuadrillas')"
         :description="__('Administra tus equipos de trabajo y personal')"
-        icon="user-group"
     >
         <x-slot:actions>
             @can('create', \App\Models\Crew::class)

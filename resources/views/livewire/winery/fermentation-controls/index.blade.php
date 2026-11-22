@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Controles de Fermentación') }}"
         :description="__('Seguimiento periódico de parámetros de fermentación por vino y depósito')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('fermentation-controls.create') }}" wire:navigate>

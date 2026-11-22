@@ -3,7 +3,6 @@
 <x-agro.page-header
     title="{{ __('Estadísticas Financieras de Bodega') }}"
     :description="__('KPIs, tendencias y comparativas económicas de tu bodega.')"
-    icon="presentation-chart-line"
 >
     <x-slot:actions>
         <flux:select wire:model.live="year" class="w-28">

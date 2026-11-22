@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Editar coste de producción') }}"
         :description="__('Modifica o elimina este registro de coste.')"
-        icon="currency-euro"
     />
 
     <x-agro.card>

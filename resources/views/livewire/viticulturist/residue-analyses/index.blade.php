@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Análisis de Residuos Fitosanitarios')"
         :description="__('Control de LMR (Límites Máximos de Residuos)')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.residue-analyses.create') }}" variant="primary" icon="plus">

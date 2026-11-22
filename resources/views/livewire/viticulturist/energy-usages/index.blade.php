@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Consumo Energético')"
         :description="__('Huella de carbono y costes energéticos de la explotación')"
-        icon="bolt"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.energy-usages.create') }}" variant="primary" icon="plus">

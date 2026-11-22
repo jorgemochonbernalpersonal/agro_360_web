@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Gestión de Envases Fitosanitarios')"
         :description="__('Registro de entregas de envases vacíos en puntos SIGFITO / FIELD (RD 1311/2012)')"
-        icon="archive-box-x-mark"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.container-returns.create') }}" variant="primary" icon="plus">

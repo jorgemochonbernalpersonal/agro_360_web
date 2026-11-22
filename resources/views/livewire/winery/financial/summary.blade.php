@@ -3,7 +3,6 @@
 <x-agro.page-header
     title="{{ __('Resumen Económico') }}"
     :description="__('Vista consolidada de ingresos, gastos y márgenes de tu bodega.')"
-    icon="chart-bar-square"
 >
     <x-slot:actions>
         <div class="flex items-center gap-2">

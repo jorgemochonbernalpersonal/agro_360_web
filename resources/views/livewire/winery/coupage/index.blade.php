@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Coupage / Mezclas') }}"
         :description="__('Registro de mezclas y ensamblajes de vinos entre depósitos')"
-        icon="funnel"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('coupage.create') }}" wire:navigate>

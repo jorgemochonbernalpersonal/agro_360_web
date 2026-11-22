@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Asesores Técnicos')"
         :description="__('Registro de asesores fitosanitarios y técnicos (obligatorio RD 1311/2012)')"
-        icon="user-group"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.advisory-memberships.create') }}" variant="primary" icon="plus">

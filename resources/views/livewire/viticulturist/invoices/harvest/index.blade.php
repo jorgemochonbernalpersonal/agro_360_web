@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Facturar Cosechas')"
         :description="__('Gestiona la facturación de tus cosechas y análisis')"
-        icon="document-text"
     />
 
     {{-- Tabs --}}

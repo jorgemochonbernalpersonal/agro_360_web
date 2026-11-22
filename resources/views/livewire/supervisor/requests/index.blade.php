@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Solicitudes y actas') }}"
         :description="__('Gestiona solicitudes enviadas a bodegas adscritas.')"
-        icon="document-text"
     />
 
     {{-- Stats --}}

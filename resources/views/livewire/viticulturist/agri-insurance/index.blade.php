@@ -3,7 +3,6 @@
 <x-agro.page-header
     :title="__('Seguros Agrarios')"
     :description="__('Gestión de pólizas de seguro de tu explotación')"
-    icon="shield-exclamation"
 >
     <x-slot:actions>
         <flux:button href="{{ roleRoute('viticulturist.agri-insurance.create') }}" variant="primary" icon="plus">

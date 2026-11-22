@@ -2,7 +2,6 @@
 <x-agro.page-header
     title="{{ __('Proveedores') }}"
     :description="__('Gestiona los proveedores de tu bodega.')"
-    icon="truck"
 >
     <x-slot:actions>
         <flux:button variant="primary" icon="plus" href="{{ roleRoute('suppliers.create') }}" wire:navigate>

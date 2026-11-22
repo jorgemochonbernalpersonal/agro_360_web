@@ -3,7 +3,6 @@
 <x-agro.page-header
     :title="__('Notificaciones')"
     :description="__('Centro de notificaciones del sistema')"
-    icon="bell"
 >
     <x-slot:actions>
         <div class="flex items-center gap-2">

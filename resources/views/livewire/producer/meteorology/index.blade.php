@@ -3,7 +3,6 @@
 <x-agro.page-header
     :title="__('Meteorología')"
     :description="__('Datos meteorológicos en tiempo real de tus parcelas: temperatura, humedad, suelo, radiación y pronóstico.')"
-    icon="cloud"
 >
     <x-slot:actions>
         <div class="flex items-center gap-2">

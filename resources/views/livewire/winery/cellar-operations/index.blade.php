@@ -2,7 +2,6 @@
 <x-agro.page-header
     title="{{ __('Operaciones de Bodega') }}"
     :description="__('Trasiegos, clarificaciones, filtraciones, estabilizaciones y otras operaciones enológicas.')"
-    icon="calendar-days"
 >
     <x-slot:actions>
         <flux:button variant="primary" icon="plus" href="{{ roleRoute('cellar-operations.create') }}" wire:navigate>

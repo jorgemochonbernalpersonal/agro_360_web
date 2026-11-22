@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Gestión de Residuos Agrícolas')"
         :description="__('Registro de gestión de podas, orujos y subproductos vitícolas')"
-        icon="trash"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.residue-managements.create') }}" variant="primary" icon="plus">

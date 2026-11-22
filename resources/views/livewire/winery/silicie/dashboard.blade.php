@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('SILICIE — Libro de Registro') }}"
         description="Registro oficial de entradas, elaboración, existencias y salidas. Campaña {{ $vintage }}."
-        icon="document-chart-bar"
     >
         <x-slot:actions>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200"

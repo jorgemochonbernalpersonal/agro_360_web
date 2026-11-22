@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Entorno de Parcelas')"
         :description="__('Zonas protegidas, captaciones de agua y condiciones ambientales')"
-        icon="map"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.plot-environments.create') }}" variant="primary" icon="plus">

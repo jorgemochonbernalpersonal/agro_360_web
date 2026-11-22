@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Plan de Fertilización')"
         :description="__('Gestión de planes de fertilización y nitrógenos por campaña')"
-        icon="funnel"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.fertilization-plans.create') }}" variant="primary" icon="plus">

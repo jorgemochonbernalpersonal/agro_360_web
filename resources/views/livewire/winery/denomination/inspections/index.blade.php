@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Inspecciones DO') }}"
         :description="__('Inspecciones realizadas por tu Denominación de Origen sobre esta bodega.')"
-        icon="shield-check"
     />
     @endif
 

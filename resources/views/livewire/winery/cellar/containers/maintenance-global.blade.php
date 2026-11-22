@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Mantenimientos de Contenedores') }}"
         :description="__('Todos los mantenimientos programados y realizados en depósitos y barricas')"
-        icon="wrench-screwdriver"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('containers.index') }}" wire:navigate variant="ghost" icon="arrow-left">

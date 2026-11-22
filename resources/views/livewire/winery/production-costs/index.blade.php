@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Costes de Producción') }}"
         :description="__('Seguimiento del coste por vino y margen de producción.')"
-        icon="currency-euro"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('production-costs.create') }}" wire:navigate>

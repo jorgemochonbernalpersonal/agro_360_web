@@ -2,7 +2,6 @@
 <x-agro.page-header
     title="{{ __('Documentos de Bodega') }}"
     :description="__('Gestión de licencias, permisos, certificados y otros documentos oficiales.')"
-    icon="folder-open"
 >
     <x-slot:actions>
         <flux:button variant="primary" icon="plus" href="{{ roleRoute('documents.create') }}" wire:navigate>

@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Documentos de Campaña') }}"
         :description="__('Facturas, certificados, informes y autorizaciones del cuaderno de campo')"
-        icon="document-text"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="arrow-up-tray" wire:click="openCreate">{{ __('Subir Documento') }}</flux:button>

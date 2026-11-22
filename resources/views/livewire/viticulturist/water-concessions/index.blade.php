@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Concesiones de Riego')"
         :description="__('Registro de concesiones y derechos de agua para riego')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.water-concessions.create') }}" variant="primary" icon="plus">

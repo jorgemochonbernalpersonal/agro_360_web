@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Mi Denominación de Origen')"
         :description="__('Información sobre tu denominación de origen y tus asignaciones.')"
-        icon="building-office-2"
     />
 
     @if(! $supervisor)

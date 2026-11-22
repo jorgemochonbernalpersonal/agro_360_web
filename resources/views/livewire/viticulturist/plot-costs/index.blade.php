@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Costes por Parcela')"
         :description="__('Registro y análisis de costes por parcela y campaña')"
-        icon="banknotes"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.plot-costs.create') }}" variant="primary" icon="plus">

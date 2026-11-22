@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Trasvases y Coupage') }}"
         :description="__('Registro de trasiegos, mezclas y movimientos de vino entre depósitos')"
-        icon="arrows-right-left"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('wine-transfers.create') }}" wire:navigate>

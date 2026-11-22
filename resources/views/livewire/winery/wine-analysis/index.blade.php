@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Análisis de Laboratorio') }}"
         :description="__('Registro y seguimiento de análisis fisicoquímicos de vinos')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('wine-analysis.create') }}" wire:navigate>

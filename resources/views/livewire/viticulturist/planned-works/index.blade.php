@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Plan de Trabajos')"
         :description="__('Planifica y haz seguimiento de las tareas de tu explotación. Vincula cada trabajo con el cuaderno de campo cuando lo ejecutes.')"
-        icon="clipboard-document-list"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.planned-works.create') }}" variant="primary" icon="plus">

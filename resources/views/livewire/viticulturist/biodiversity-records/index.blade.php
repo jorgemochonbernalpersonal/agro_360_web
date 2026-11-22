@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Biodiversidad y Cubiertas')"
         :description="__('Registro de elementos de biodiversidad, cubiertas vegetales y estructuras ecológicas para eco-esquemas PAC')"
-        icon="sparkles"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.biodiversity-records.create') }}" variant="primary" icon="plus">

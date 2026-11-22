@@ -2,7 +2,6 @@
 <x-agro.page-header
     title="{{ __('Centro de Alertas') }}"
     :description="__('Resumen de incidencias activas en tu bodega.')"
-    icon="bell-alert"
 >
 </x-agro.page-header>
 

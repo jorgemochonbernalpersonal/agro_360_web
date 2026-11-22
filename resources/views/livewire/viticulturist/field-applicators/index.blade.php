@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Aplicadores Fitosanitarios')"
         :description="__('Registro oficial de aplicadores con número ROPO (obligatorio PAC)')"
-        icon="user-group"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.field-applicators.create') }}" variant="primary" icon="plus">

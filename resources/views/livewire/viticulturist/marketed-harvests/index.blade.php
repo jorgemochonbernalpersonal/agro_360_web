@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Cosecha Comercializada') }}"
         :description="__('Registro de entregas y ventas por campaña')"
-        icon="truck"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.marketed-harvests.create') }}" variant="primary" icon="plus">

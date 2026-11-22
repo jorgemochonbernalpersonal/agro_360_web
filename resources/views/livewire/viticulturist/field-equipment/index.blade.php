@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Equipos de Aplicación')"
         :description="__('Registro de maquinaria y equipos de aplicación (ITB pulverizadores)')"
-        icon="wrench-screwdriver"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.field-equipment.create') }}" variant="primary" icon="plus">

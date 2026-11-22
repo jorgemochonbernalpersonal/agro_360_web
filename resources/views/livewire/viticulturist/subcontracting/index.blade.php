@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Subcontratación')"
         :description="__('Gestión de servicios subcontratados a empresas externas')"
-        icon="user-plus"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.subcontracting.create') }}" variant="primary" icon="plus">

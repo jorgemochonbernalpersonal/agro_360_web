@@ -1,13 +1,8 @@
 <div class="space-y-6 animate-fade-in">
-    @php
-        $icon = '<svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>';
-    @endphp
 
     <x-agro.page-header
-        :icon="$icon"
         title="{{ __('Configuración de Impuestos') }}"
         :description="__('Activa los impuestos que usas y define cuál se aplica por defecto en tus facturas')"
-        icon-color="from-agro-500 to-agro-700"
     />
 
     {{-- Resumen del estado actual --}}

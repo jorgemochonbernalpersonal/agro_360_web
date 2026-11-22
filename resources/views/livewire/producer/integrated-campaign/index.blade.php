@@ -2,7 +2,6 @@
     <x-agro.page-header
         :title="__('Dashboard Integrado de Campaña')"
         :description="__('Visión completa viñedo + bodega: del esfuerzo en campo al resultado en bodega')"
-        icon="chart-bar-square"
     />
 
     {{-- Filtro --}}

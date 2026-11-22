@@ -2,7 +2,6 @@
 <x-agro.page-header
     :title="__('Aditivos') . ' — ' . $container->name"
     :description="__('Registro de aditivos enológicos aplicados al contenido de este depósito.')"
-    icon="beaker"
 >
     <x-slot:actions>
         <flux:button variant="ghost" icon="arrow-left"

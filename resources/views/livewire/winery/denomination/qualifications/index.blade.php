@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Calificaciones DO') }}"
         :description="__('Calificaciones registradas por tu Denominación de Origen para los vinos de esta bodega.')"
-        icon="star"
     />
     @endif
 

@@ -2,7 +2,6 @@
 <x-agro.page-header
     title="{{ __('Insumos de Bodega') }}"
     :description="__('Catálogo de productos usados en mantenimiento y elaboración.')"
-    icon="beaker"
 >
     <x-slot:actions>
         <flux:button variant="primary" icon="plus" href="{{ roleRoute('winery-supplies.create') }}" wire:navigate>

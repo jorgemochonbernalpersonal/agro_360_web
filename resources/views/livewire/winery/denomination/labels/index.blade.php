@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Contraetiquetas DO') }}"
         :description="__('Solicitudes de contraetiquetas emitidas por tu Denominación de Origen.')"
-        icon="tag"
     />
     @endif
 

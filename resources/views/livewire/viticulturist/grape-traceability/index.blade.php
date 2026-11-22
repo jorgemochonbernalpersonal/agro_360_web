@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Trazabilidad de Uva')"
         :description="__('Seguimiento de la uva desde la parcela hasta el destino final. Cumple con la normativa EU de trazabilidad alimentaria.')"
-        icon="arrow-trending-up"
     />
 
     {{-- Stats --}}

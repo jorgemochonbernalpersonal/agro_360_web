@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('Añadir coste de producción') }}"
         :description="__('Registra un coste asociado a un vino para calcular su coste total por litro.')"
-        icon="currency-euro"
     />
 
     <x-agro.card>

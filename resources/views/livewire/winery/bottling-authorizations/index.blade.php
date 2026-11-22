@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Autorizaciones de Embotellado') }}"
         :description="__('Gestión de autorizaciones oficiales para el embotellado de vinos')"
-        icon="identification"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('bottling-authorizations.create') }}" wire:navigate>

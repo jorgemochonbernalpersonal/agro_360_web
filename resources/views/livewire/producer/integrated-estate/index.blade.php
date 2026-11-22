@@ -2,7 +2,6 @@
     <x-agro.page-header
         :title="__('Panel de Finca Integral')"
         :description="__('Vista unificada de parcelas, plantaciones, fenología y actividades de campo')"
-        icon="map"
     />
 
     {{-- Filtros --}}

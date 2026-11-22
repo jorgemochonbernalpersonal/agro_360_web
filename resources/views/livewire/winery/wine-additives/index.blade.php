@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Aditivos Enológicos') }}"
         :description="__('Registro de aditivos y tratamientos aplicados a los vinos')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('wines.index') }}" variant="ghost" icon="arrow-left" wire:navigate>

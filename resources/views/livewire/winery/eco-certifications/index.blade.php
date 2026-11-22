@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Certificaciones Ecológicas') }}"
         :description="__('Gestión de certificaciones de producción ecológica, biodinámica y sostenible')"
-        icon="sparkles"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('eco-certifications.create') }}" wire:navigate>

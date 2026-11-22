@@ -3,7 +3,6 @@
     <x-agro.page-header
         title="{{ __('INFOVI — Declaración de Mercados Vitivinícolas') }}"
         :description="__('Cuadros de existencias, producción y ventas para la declaración obligatoria AICA (Real Decreto 739/2015). Datos en hectolitros (HL).')"
-        icon="chart-bar"
     >
         <x-slot:actions>
             <flux:button

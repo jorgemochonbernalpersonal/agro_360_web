@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Fenología')"
         :description="__('Registro de estadios fenológicos por plantación y campaña')"
-        icon="sun"
     >
         <x-slot:actions>
             <flux:button

@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Comparativa entre Campañas')"
         :description="__('Compara rendimientos, calidad, actividades y costes entre campañas para tomar mejores decisiones.')"
-        icon="chart-bar-square"
     />
 
     {{-- Selectores de campaña --}}

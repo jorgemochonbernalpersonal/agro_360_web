@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Subproductos de Vendimia')"
         :description="__('Registro de salida de orujos, raspones y lías (Reglamento UE 2018/273)')"
-        icon="beaker"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.harvest-byproducts.create') }}" variant="primary" icon="plus">

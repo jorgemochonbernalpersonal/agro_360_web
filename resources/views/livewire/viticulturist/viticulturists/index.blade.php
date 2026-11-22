@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Gestión de Viticultores')"
         :description="__('Administra los viticultores que has creado para tus cuadrillas y parcelas')"
-        icon="users"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.viticulturists.create') }}" variant="primary" icon="plus" wire:navigate>

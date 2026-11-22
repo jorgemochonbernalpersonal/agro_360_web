@@ -4,7 +4,6 @@
     <x-agro.page-header
         title="{{ __('Registros Sanitarios') }}"
         :description="__('Gestión de registros RGSEAA, RESA, RPO y otros registros sanitarios oficiales')"
-        icon="shield-check"
     >
         <x-slot:actions>
             <flux:button variant="primary" icon="plus" href="{{ roleRoute('sanitary-registrations.create') }}" wire:navigate>

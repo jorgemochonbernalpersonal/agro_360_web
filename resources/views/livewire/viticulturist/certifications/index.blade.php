@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Certificaciones y Sellos')"
         :description="__('Registro de certificaciones oficiales: ecológico, PI, GlobalG.A.P., DO/IGP (Reglamento UE 2018/848)')"
-        icon="shield-check"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.certifications.create') }}" variant="primary" icon="plus">

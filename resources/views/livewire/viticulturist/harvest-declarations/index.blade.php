@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Declaraciones de Vendimia')"
         :description="__('Declaraciones oficiales de cosecha ante CCAA / DO (Reglamento UE 2018/273)')"
-        icon="document-arrow-up"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.harvest-declarations.create') }}" variant="primary" icon="plus">

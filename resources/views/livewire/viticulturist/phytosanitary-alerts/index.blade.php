@@ -4,7 +4,6 @@
     <x-agro.page-header
         :title="__('Alertas Fitosanitarias')"
         :description="__('Gestiona las alertas fitosanitarias oficiales: plagas, enfermedades, clima y normativa')"
-        icon="bell-alert"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.phytosanitary-alerts.create') }}" variant="primary" icon="plus">
