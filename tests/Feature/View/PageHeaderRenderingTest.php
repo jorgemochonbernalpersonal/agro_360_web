@@ -11,7 +11,9 @@ use App\Livewire\Viticulturist\CueExports\Index as CueExports;
 use App\Livewire\Viticulturist\Exploitations\Index as Exploitations;
 use App\Livewire\Viticulturist\Harvests\Show as HarvestSummary;
 use App\Livewire\Viticulturist\Pac\Declarations\Show as PacDeclarationDetail;
+use App\Livewire\Winery\Cellar\Containers\Map as ContainerMap;
 use App\Livewire\Winery\Cellar\Containers\Show as ContainerDetail;
+use App\Livewire\Winery\Wines\Timeline as WineTimeline;
 use App\Models\Campaign;
 use App\Models\Container;
 use App\Models\GrapeVariety;
@@ -19,6 +21,7 @@ use App\Models\PacDeclaration;
 use App\Models\Plot;
 use App\Models\PlotPlanting;
 use App\Models\User;
+use App\Models\Wine;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\ProducerTestCase;
@@ -261,6 +264,164 @@ class PageHeaderRenderingTest extends ProducerTestCase
         $this->assertHeaderHasAction($header, 'Volver', route("{$role}.containers.index"));
     }
 
+    /**
+     * Antes, «Ver lista» y la acción de crear eran el cuerpo de la etiqueta y page-header no lo pinta.
+     * Cada fila: página, acciones que debe mostrar (etiqueta, ruta sin el prefijo del rol).
+     *
+     * @return iterable<string, array{0: string, 1: class-string, 2: string, 3: list<array{0: string, 1: string}>}>
+     */
+    public static function listingsWithAListAndACreateAction(): iterable
+    {
+        $pages = [
+            'mapa de depósitos' => [ContainerMap::class, 'Mapa de Bodega', [['Ver lista', 'containers.index'], ['Nuevo depósito', 'containers.create']]],
+            'cronología de vinos' => [WineTimeline::class, 'Línea de tiempo de vinos', [['Ver lista', 'wines.index'], ['Nuevo vino', 'wines.create']]],
+        ];
+
+        foreach (['bodega' => 'winery', 'productor' => 'producer'] as $roleName => $role) {
+            foreach ($pages as $pageName => [$component, $title, $actions]) {
+                yield "{$roleName} · {$pageName}" => [$role, $component, $title, $actions];
+            }
+        }
+    }
+
+    /**
+     * @param class-string                      $component
+     * @param list<array{0: string, 1: string}> $actions
+     */
+    #[DataProvider('listingsWithAListAndACreateAction')]
+    public function test_the_header_links_to_the_list_and_to_the_creation_form_of_the_role(string $role, string $component, string $title, array $actions): void
+    {
+        $user = $this->userWithRole($role);
+        $this->createContentFor($component, $user);
+        $this->actingAs($user);
+
+        $header = $this->pageHeader(Livewire::test($component)->html());
+
+        $this->assertSame($title, $header['title']);
+        $this->assertSame($this->expectedActions($role, $actions), $header['actions']);
+    }
+
+    /**
+     * @param class-string                      $component
+     * @param list<array{0: string, 1: string}> $actions
+     */
+    #[DataProvider('listingsWithAListAndACreateAction')]
+    public function test_the_header_actions_do_not_depend_on_having_content(string $role, string $component, string $title, array $actions): void
+    {
+        $this->actingAs($this->userWithRole($role));
+
+        $header = $this->pageHeader(Livewire::test($component)->html());
+
+        $this->assertSame($this->expectedActions($role, $actions), $header['actions']);
+    }
+
+    #[DataProvider('wineryRoles')]
+    public function test_the_empty_container_map_keeps_its_message_and_offers_a_single_way_to_create(string $role): void
+    {
+        $this->actingAs($this->userWithRole($role));
+        $create = route("{$role}.containers.create");
+
+        $map = Livewire::test(ContainerMap::class)
+            ->assertSee('No hay depósitos')
+            ->assertSee('No se encontraron depósitos con los filtros actuales.');
+        $html = $map->html();
+
+        $this->assertHeaderHasAction($this->pageHeader($html), 'Nuevo depósito', $create);
+        $this->assertSame(1, substr_count($html, 'href="'.$create.'"'), 'La acción de crear debe aparecer una sola vez.');
+        $this->assertStringNotContainsString('Crear depósito', $html);
+    }
+
+    #[DataProvider('wineryRoles')]
+    public function test_the_container_map_without_matches_for_the_filters_keeps_the_header_actions(string $role): void
+    {
+        $user = $this->userWithRole($role);
+        Container::factory()->create(['user_id' => $user->id, 'name' => 'Depósito del mapa']);
+        $this->actingAs($user);
+
+        $map = Livewire::test(ContainerMap::class)->set('search', 'sin coincidencias')->assertSee('No hay depósitos');
+        $html = $map->html();
+
+        $this->assertHeaderHasAction($this->pageHeader($html), 'Nuevo depósito', route("{$role}.containers.create"));
+        $this->assertSame(1, substr_count($html, 'href="'.route("{$role}.containers.create").'"'));
+    }
+
+    #[DataProvider('wineryRoles')]
+    public function test_the_container_map_with_containers_keeps_the_edit_link_of_every_card(string $role): void
+    {
+        $user = $this->userWithRole($role);
+        $containers = Container::factory()->count(2)->create(['user_id' => $user->id]);
+        $this->actingAs($user);
+
+        $html = Livewire::test(ContainerMap::class)->html();
+
+        foreach ($containers as $container) {
+            $this->assertSame(1, substr_count($html, 'href="'.route("{$role}.containers.edit", $container).'"'), "Falta el enlace para editar el depósito {$container->id}.");
+        }
+        $this->assertSame(1, substr_count($html, 'href="'.route("{$role}.containers.create").'"'));
+    }
+
+    /**
+     * Las etiquetas de estas acciones salen de lang/*.json: sin clave, el idioma cae al texto en español.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function locales(): array
+    {
+        return array_combine(['es', 'en', 'ca', 'eu', 'gl'], array_map(fn (string $locale) => [$locale], ['es', 'en', 'ca', 'eu', 'gl']));
+    }
+
+    #[DataProvider('locales')]
+    public function test_the_header_actions_of_the_container_map_and_the_wine_timeline_are_translated(string $locale): void
+    {
+        $translations = json_decode((string) file_get_contents(lang_path("{$locale}.json")), true);
+        $texts = ['Ver lista', 'Nuevo depósito', 'Nuevo vino'];
+
+        $this->assertSame([], array_values(array_diff($texts, array_keys($translations))), "Faltan claves en {$locale}.json.");
+
+        $this->actingAs($this->userWithRole('winery'));
+        $this->app->setLocale($locale);
+        $labels = fn (string $component): array => array_column($this->pageHeader(Livewire::test($component)->html())['actions'] ?? [], 'text');
+
+        $this->assertSame([$translations['Ver lista'], $translations['Nuevo depósito']], $labels(ContainerMap::class));
+        $this->assertSame([$translations['Ver lista'], $translations['Nuevo vino']], $labels(WineTimeline::class));
+    }
+
+    /**
+     * @param class-string $component
+     */
+    #[DataProvider('listingsWithAListAndACreateAction')]
+    public function test_the_whole_page_shows_the_header_actions_to_its_role(string $role, string $component, string $title, array $actions): void
+    {
+        $user = $this->userWithRole($role, withFullPlan: true);
+        $this->actingAs($user);
+        $path = $component === ContainerMap::class ? 'containers/map' : 'wines/timeline';
+
+        $response = $this->get('/'.$role.'/'.$path)->assertOk();
+
+        $this->assertSame($this->expectedActions($role, $actions), $this->pageHeader($response->getContent())['actions']);
+    }
+
+    /**
+     * Control: la página sigue protegida por el rol y los botones nuevos no la abren a otros.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function pagesOfTheWineryArea(): array
+    {
+        return [
+            'mapa de depósitos' => ['/winery/containers/map', 'viticulturist'],
+            'cronología de vinos' => ['/winery/wines/timeline', 'viticulturist'],
+        ];
+    }
+
+    #[DataProvider('pagesOfTheWineryArea')]
+    public function test_other_roles_still_cannot_open_the_winery_pages(string $url, string $role): void
+    {
+        $this->actingAs($this->userWithRole($role));
+
+        $this->get($url)->assertForbidden();
+    }
+
     public function test_a_page_without_actions_has_no_actions_container(): void
     {
         $this->actingAs($this->userWithRole('supervisor'));
@@ -282,11 +443,37 @@ class PageHeaderRenderingTest extends ProducerTestCase
         $this->assertSame('Datos meteorológicos en tiempo real de tus parcelas: temperatura, humedad, suelo, radiación y pronóstico.', $header['description']);
     }
 
-    private function userWithRole(string $role): User
+    /**
+     * @param list<array{0: string, 1: string}> $actions etiqueta y ruta sin el prefijo del rol
+     *
+     * @return list<array{text: string, href: string}>
+     */
+    private function expectedActions(string $role, array $actions): array
+    {
+        return array_map(fn (array $action) => ['text' => $action[0], 'href' => route("{$role}.{$action[1]}")], $actions);
+    }
+
+    /**
+     * @param class-string $component
+     */
+    private function createContentFor(string $component, User $owner): void
+    {
+        if ($component === ContainerMap::class) {
+            Container::factory()->create(['user_id' => $owner->id, 'name' => 'Depósito del mapa']);
+
+            return;
+        }
+
+        Wine::create(['user_id' => $owner->id, 'name' => 'Tinto de la cronología', 'vintage' => 2025, 'wine_type' => 'red', 'status' => 'in_progress']);
+    }
+
+    private function userWithRole(string $role, bool $withFullPlan = false): User
     {
         return match ($role) {
             'viticulturist' => $this->makeViticulturist(),
-            'winery' => $this->makeWinery(),
+            'winery' => $withFullPlan
+                ? User::factory()->create(['role' => 'winery', 'email_verified_at' => now(), 'is_beta_user' => true, 'beta_ends_at' => null, 'beta_access_granted' => true])
+                : $this->makeWinery(),
             'producer' => $this->makeProducer(),
             'supervisor' => User::factory()->create(['role' => 'supervisor', 'email_verified_at' => now(), 'can_login' => true]),
         };

@@ -3,12 +3,14 @@
         title="{{ __('Mapa de Bodega') }}"
         :description="__('Vista general de todos los depósitos y su estado actual.')"
     >
-        <flux:button icon="list-bullet" href="{{ roleRoute('containers.index') }}" wire:navigate variant="ghost" size="sm">
-            Ver lista
-        </flux:button>
-        <flux:button icon="plus" href="{{ roleRoute('containers.create') }}" wire:navigate variant="primary" size="sm">
-            Nuevo depósito
-        </flux:button>
+        <x-slot:actions>
+            <flux:button icon="list-bullet" href="{{ roleRoute('containers.index') }}" wire:navigate variant="ghost" size="sm">
+                {{ __('Ver lista') }}
+            </flux:button>
+            <flux:button icon="plus" href="{{ roleRoute('containers.create') }}" wire:navigate variant="primary" size="sm">
+                {{ __('Nuevo depósito') }}
+            </flux:button>
+        </x-slot:actions>
     </x-agro.page-header>
 
     {{-- Stats globales --}}
@@ -156,10 +158,6 @@
             icon="archive-box"
             title="{{ __('No hay depósitos') }}"
             :description="__('No se encontraron depósitos con los filtros actuales.')"
-        >
-            <flux:button icon="plus" href="{{ roleRoute('containers.create') }}" wire:navigate variant="primary" size="sm">
-                Crear depósito
-            </flux:button>
-        </x-agro.empty-state>
+        />
     @endforelse
 </div>

@@ -23,17 +23,6 @@ class PageHeaderContractTest extends TestCase
 
     private const COMPONENT = 'resources/views/components/agro/page-header.blade.php';
 
-    /**
-     * Vistas con botones sueltos en la etiqueta que se mantienen a propósito mientras se decide si
-     * se muestran en la cabecera y con qué textos (hoy no tienen traducción).
-     *
-     * @var array<string, string>
-     */
-    private const CONTENT_PENDING = [
-        'resources/views/livewire/winery/cellar/containers/map.blade.php' => '«Ver lista» y «Nuevo depósito» nunca se han pintado: decisión de producto pendiente',
-        'resources/views/livewire/winery/wines/timeline.blade.php' => '«Ver lista» y «Nuevo vino» nunca se han pintado: decisión de producto pendiente',
-    ];
-
     public function test_the_component_declares_the_contract_this_guard_assumes(): void
     {
         $component = $this->read(self::COMPONENT);
@@ -73,21 +62,9 @@ class PageHeaderContractTest extends TestCase
 
     public function test_page_header_is_never_given_loose_content(): void
     {
-        $found = $this->problems(fn (string $problem) => $problem === 'contenido', self::CONTENT_PENDING);
+        $found = $this->problems(fn (string $problem) => $problem === 'contenido');
 
         $this->assertEmpty($found, "x-agro.page-header no pinta el cuerpo de la etiqueta: lo que no va en <x-slot:actions> se ignora.\n".implode("\n", $found));
-    }
-
-    public function test_the_pending_exceptions_are_still_needed(): void
-    {
-        foreach (self::CONTENT_PENDING as $path => $reason) {
-            $stillLoose = array_filter(
-                self::scan($this->read($path), self::declaredProps($this->read(self::COMPONENT))),
-                fn (array $problem) => $problem['problem'] === 'contenido'
-            );
-
-            $this->assertNotEmpty($stillLoose, "{$path} ya no deja contenido suelto ({$reason}): quítala de CONTENT_PENDING.");
-        }
     }
 
     public function test_the_scan_sees_every_use_of_the_component(): void
@@ -211,22 +188,20 @@ class PageHeaderContractTest extends TestCase
     }
 
     /**
-     * «ruta:línea  problema» de cada uso de las vistas cuyo problema cumple el filtro, salvo en las
-     * rutas exceptuadas.
+     * «ruta:línea  problema» de cada uso de las vistas cuyo problema cumple el filtro.
      *
      * @param callable(string): bool $filter
-     * @param array<string, string>  $exceptions ruta => motivo
      *
      * @return list<string>
      */
-    private function problems(callable $filter, array $exceptions = []): array
+    private function problems(callable $filter): array
     {
         $props = self::declaredProps($this->read(self::COMPONENT));
         $found = [];
 
         foreach (self::bladeViews() as $path => $blade) {
             foreach (self::scan($blade, $props) as $problem) {
-                if ($filter($problem['problem']) && ! array_key_exists($path, $exceptions)) {
+                if ($filter($problem['problem'])) {
                     $found[] = "{$path}:{$problem['line']}  {$problem['problem']}";
                 }
             }

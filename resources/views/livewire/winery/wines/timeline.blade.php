@@ -3,12 +3,14 @@
         title="{{ __('Línea de tiempo de vinos') }}"
         :description="__('Estado actual de todos los vinos en proceso, crianza y embotellados.')"
     >
-        <flux:button icon="list-bullet" href="{{ roleRoute('wines.index') }}" wire:navigate variant="ghost" size="sm">
-            Ver lista
-        </flux:button>
-        <flux:button icon="plus" href="{{ roleRoute('wines.create') }}" wire:navigate variant="primary" size="sm">
-            Nuevo vino
-        </flux:button>
+        <x-slot:actions>
+            <flux:button icon="list-bullet" href="{{ roleRoute('wines.index') }}" wire:navigate variant="ghost" size="sm">
+                {{ __('Ver lista') }}
+            </flux:button>
+            <flux:button icon="plus" href="{{ roleRoute('wines.create') }}" wire:navigate variant="primary" size="sm">
+                {{ __('Nuevo vino') }}
+            </flux:button>
+        </x-slot:actions>
     </x-agro.page-header>
 
     {{-- Filtros --}}
