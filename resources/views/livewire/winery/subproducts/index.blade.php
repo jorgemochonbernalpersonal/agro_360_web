@@ -100,7 +100,7 @@
                                 <p class="text-2xl font-bold text-zinc-700 leading-none">
                                     {{ number_format($sp->quantity, 3) }}
                                     @if($sp->unit)
-                                        <span class="text-sm font-normal text-zinc-400 ml-1">{{ $sp->unit->abbreviation ?? $sp->unit->name }}</span>
+                                        <span class="text-sm font-normal text-zinc-400 ml-1">{{ $sp->unit->symbol ?? $sp->unit->name }}</span>
                                     @endif
                                 </p>
                             </div>

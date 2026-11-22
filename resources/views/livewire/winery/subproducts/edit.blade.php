@@ -60,7 +60,7 @@
                         <flux:select.option value="">{{ __('Sin unidad') }}</flux:select.option>
                         @foreach($units as $unit)
                             <flux:select.option value="{{ $unit->id }}">
-                                {{ __($unit->name) }}{{ $unit->abbreviation ? ' (' . $unit->abbreviation . ')' : '' }}
+                                {{ __($unit->name) }}{{ $unit->symbol ? ' (' . $unit->symbol . ')' : '' }}
                             </flux:select.option>
                         @endforeach
                     </flux:select>
