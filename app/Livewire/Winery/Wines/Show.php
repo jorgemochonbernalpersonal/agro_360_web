@@ -57,7 +57,7 @@ class Show extends Component
             ->get(['id', 'name', 'capacity', 'used_capacity']);
 
         $units = UnitOfMeasurement::whereIn('name', ['Litros', 'Kilogramos', 'Hectolitros'])
-            ->orWhereIn('abbreviation', ['L', 'kg', 'hl'])
+            ->orWhereIn('symbol', ['L', 'kg', 'hl'])
             ->get();
 
         $fermentationControls = $this->wine->fermentationControls()
@@ -65,11 +65,11 @@ class Show extends Component
             ->get();
 
         $transfers = $this->wine->transfers()
-            ->with(['fromContainer:id,name', 'toContainer:id,name', 'unitOfMeasurement:id,abbreviation', 'oenologist:id,name,surname'])
+            ->with(['fromContainer:id,name', 'toContainer:id,name', 'unitOfMeasurement:id,symbol', 'oenologist:id,name,surname'])
             ->get();
 
         $losses = $this->wine->losses()
-            ->with(['container:id,name', 'unitOfMeasurement:id,abbreviation'])
+            ->with(['container:id,name', 'unitOfMeasurement:id,symbol'])
             ->get();
 
         $analyses = $this->wine->analyses()
@@ -79,7 +79,7 @@ class Show extends Component
         $timeline = $this->buildTimeline($fermentationControls, $transfers, $losses, $analyses);
 
         $additives = $this->wine->additives()
-            ->with(['supply', 'processDetail', 'oenologist', 'unitOfMeasurement:id,abbreviation'])
+            ->with(['supply', 'processDetail', 'oenologist', 'unitOfMeasurement:id,symbol'])
             ->get();
 
         $supplies = WinerySupply::where('user_id', Auth::id())->active()->orderBy('name')->get();

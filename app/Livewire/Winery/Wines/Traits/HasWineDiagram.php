@@ -86,7 +86,7 @@ trait HasWineDiagram
         foreach ($losses as $i => $lo) {
             $nodeId = 'loss_'.$i;
             $qty = number_format($lo->quantity ?? 0, 1);
-            $unit = $lo->unitOfMeasurement->abbreviation ?? '';
+            $unit = $lo->unitOfMeasurement->symbol ?? '';
             $label = addslashes("Merma\n{$qty} {$unit}");
             $lines[] = "    {$nodeId}([\"⚠️ {$label}\"])";
             $lines[] = "    style {$nodeId} fill:#fee2e2,stroke:#dc2626,color:#7f1d1d";

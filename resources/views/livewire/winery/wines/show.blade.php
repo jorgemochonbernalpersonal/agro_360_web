@@ -195,7 +195,7 @@
                             <div class="flex flex-wrap gap-3 mt-1 text-xs text-zinc-500">
                                 <span>{{ $ad->application_date->format('d/m/Y') }}</span>
                                 <span class="font-medium text-zinc-700">
-                                    {{ number_format($ad->quantity, 3) }} {{ $ad->unitOfMeasurement?->abbreviation }}
+                                    {{ number_format($ad->quantity, 3) }} {{ $ad->unitOfMeasurement?->symbol }}
                                 </span>
                                 @if($ad->oenologist)
                                     <span>{{ $ad->oenologist->full_name }}</span>
@@ -294,7 +294,7 @@
                                         <div class="flex items-start justify-between gap-2">
                                             <div>
                                                 <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $m->transfer_type_label }}</span>
-                                                <span class="ml-2 text-xs text-zinc-400">{{ number_format($m->quantity, 1) }} {{ $m->unitOfMeasurement?->abbreviation }}</span>
+                                                <span class="ml-2 text-xs text-zinc-400">{{ number_format($m->quantity, 1) }} {{ $m->unitOfMeasurement?->symbol }}</span>
                                             </div>
                                             <flux:button size="xs" variant="ghost" icon="trash"
                                                 wire:click="deleteTransfer({{ $m->id }})"
@@ -327,7 +327,7 @@
                                                 @if($m->container)
                                                     <span class="ml-2 text-xs text-zinc-500">{{ $m->container->name }}</span>
                                                 @endif
-                                                <span class="ml-2 text-xs font-medium text-red-600">−{{ number_format($m->quantity, 1) }} {{ $m->unitOfMeasurement?->abbreviation }}</span>
+                                                <span class="ml-2 text-xs font-medium text-red-600">−{{ number_format($m->quantity, 1) }} {{ $m->unitOfMeasurement?->symbol }}</span>
                                             </div>
                                             <flux:button size="xs" variant="ghost" icon="trash"
                                                 wire:click="deleteLoss({{ $m->id }})"
@@ -439,7 +439,7 @@
                         </x-agro.table-cell>
                         <x-agro.table-cell>{{ $tr->fromContainer?->name ?? 'Externo' }}</x-agro.table-cell>
                         <x-agro.table-cell>{{ $tr->toContainer?->name ?? '—' }}</x-agro.table-cell>
-                        <x-agro.table-cell>{{ number_format($tr->quantity, 1) }} {{ $tr->unitOfMeasurement?->abbreviation }}</x-agro.table-cell>
+                        <x-agro.table-cell>{{ number_format($tr->quantity, 1) }} {{ $tr->unitOfMeasurement?->symbol }}</x-agro.table-cell>
                         <x-agro.table-cell>{{ $tr->oenologist?->full_name ?? '—' }}</x-agro.table-cell>
                         <x-agro.table-cell>{{ $tr->notes ? \Str::limit($tr->notes, 40) : '—' }}</x-agro.table-cell>
                         <x-agro.table-cell align="right">
@@ -471,7 +471,7 @@
                         </x-agro.table-cell>
                         <x-agro.table-cell>{{ $lo->container?->name ?? '—' }}</x-agro.table-cell>
                         <x-agro.table-cell class="text-red-600 font-medium">
-                            −{{ number_format($lo->quantity, 1) }} {{ $lo->unitOfMeasurement?->abbreviation }}
+                            −{{ number_format($lo->quantity, 1) }} {{ $lo->unitOfMeasurement?->symbol }}
                         </x-agro.table-cell>
                         <x-agro.table-cell>{{ $lo->notes ? \Str::limit($lo->notes, 40) : '—' }}</x-agro.table-cell>
                         <x-agro.table-cell align="right">
@@ -893,7 +893,7 @@
                         <flux:select.option value="{{ $supply->id }}">
                             {{ $supply->name }}
                             @if($supply->commercial_name) ({{ $supply->commercial_name }})@endif
-                            · Stock: {{ number_format($supply->current_stock, 2) }} {{ $supply->unitOfMeasurement?->abbreviation }}
+                            · Stock: {{ number_format($supply->current_stock, 2) }} {{ $supply->unitOfMeasurement?->symbol }}
                         </flux:select.option>
                     @endforeach
                 </flux:select>
@@ -918,7 +918,7 @@
                     <flux:select wire:model="ad_unit_id">
                         <flux:select.option value="">{{ __('Seleccionar...') }}</flux:select.option>
                         @foreach($units as $unit)
-                            <flux:select.option value="{{ $unit->id }}">{{ $unit->abbreviation }} — {{ __($unit->name) }}</flux:select.option>
+                            <flux:select.option value="{{ $unit->id }}">{{ $unit->symbol }} — {{ __($unit->name) }}</flux:select.option>
                         @endforeach
                     </flux:select>
                     <flux:error name="ad_unit_id" />
