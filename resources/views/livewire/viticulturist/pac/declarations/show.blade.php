@@ -3,7 +3,6 @@
     <x-agro.page-header
         :title="__('Declaración PAC') . ' ' . $declaration->year"
         :description="__('Solicitud Única — ') . $declaration->statusLabel()"
-        :back-url="roleRoute('viticulturist.pac.declarations.index')"
     >
         <x-slot:actions>
             @if($declaration->isDraft())
@@ -20,6 +19,9 @@
             <a href="{{ roleRoute('viticulturist.pac.declarations.pdf', $declaration) }}" target="_blank">
                 <flux:button variant="ghost" icon="document-arrow-down">{{ __('PDF') }}</flux:button>
             </a>
+            <flux:button href="{{ roleRoute('viticulturist.pac.declarations.index') }}" variant="outline" icon="arrow-left">
+                {{ __('Volver') }}
+            </flux:button>
         </x-slot:actions>
     </x-agro.page-header>
 

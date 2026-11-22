@@ -1,8 +1,7 @@
 <div class="space-y-6 animate-fade-in">
     <x-agro.page-header
         :title="__('Exportaciones CUE / SIEX')"
-        :subtitle="__('Historial de envíos del Cuaderno de Explotación Único al MAPA')"
-        icon="arrow-up-tray"
+        :description="__('Historial de envíos del Cuaderno de Explotación Único al MAPA')"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.cue-exports.create') }}" variant="primary" icon="plus">

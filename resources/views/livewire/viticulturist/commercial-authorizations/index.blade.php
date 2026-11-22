@@ -1,8 +1,7 @@
 <div class="space-y-6 animate-fade-in">
     <x-agro.page-header
         :title="__('Autorizaciones Comerciales')"
-        :subtitle="__('DO, certificaciones ecológicas, derechos de plantación y replantación')"
-        icon="shield-check"
+        :description="__('DO, certificaciones ecológicas, derechos de plantación y replantación')"
     >
         <x-slot:actions>
             <flux:button href="{{ roleRoute('viticulturist.commercial-authorizations.create') }}" variant="primary" icon="plus">

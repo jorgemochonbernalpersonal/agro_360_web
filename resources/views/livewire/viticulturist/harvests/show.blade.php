@@ -3,8 +3,13 @@
     <x-agro.page-header
         :title="($planting->grapeVariety?->name ?? $planting->name) . ' · ' . $vintageYear"
         :description="__('Parcela: :plot · :area ha', ['plot' => $planting->plot?->name ?? '—', 'area' => number_format($planting->area_planted, 2)])"
-        :back="roleRoute('viticulturist.harvests.index')"
-    />
+    >
+        <x-slot:actions>
+            <flux:button href="{{ roleRoute('viticulturist.harvests.index') }}" variant="outline" icon="arrow-left">
+                {{ __('Volver') }}
+            </flux:button>
+        </x-slot:actions>
+    </x-agro.page-header>
 
     {{-- Resumen global --}}
     <div class="{{ $cupoKg ? 'grid-cols-4' : 'grid-cols-3' }} grid gap-4">

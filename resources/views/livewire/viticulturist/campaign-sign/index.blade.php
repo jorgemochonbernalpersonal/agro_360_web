@@ -1,8 +1,7 @@
 <div class="space-y-6 animate-fade-in">
     <x-agro.page-header
         :title="__('Firma y Cierre de Campaña')"
-        :subtitle="__('Validación intermedia y cierre definitivo del cuaderno de campo')"
-        icon="shield-check"
+        :description="__('Validación intermedia y cierre definitivo del cuaderno de campo')"
     />
 
     {{-- Selector de campaña --}}
