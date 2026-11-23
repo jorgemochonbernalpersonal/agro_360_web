@@ -303,7 +303,7 @@ Tampoco se aplica `require.winery` en la API (`grape-traceability` 782, `grape-p
 |---|---|---|---|
 | `PlotPolicy` | Plot | viewAny, view, create, update, delete | admin todo; supervisor/winery por `WineryViticulturist`; **viticulturist/producer**: view = propias **+ `Plot::forViticulturist`** (propias, de viticultores creados por él, de **pares del mismo supervisor y de pares de sus bodegas**, `PlotQueryBuilder.php:71-115`); update = propias o viticultores creados por él (`PlotPolicy.php:134-148`) |
 | `PlotPlantingPolicy` | PlotPlanting | viewAny, view, create(?Plot), update, delete, viewHarvestSummary | derivada de Plot; `viewHarvestSummary` = admin o dueño de parcela |
-| `CampaignPolicy` | Campaign | viewAny, view, create, update, delete, activate | solo `viticulturist_id === user.id`; update/delete exigen `!locked_at`. **No tiene `lock`** (la API lo hace inline) |
+| `CampaignPolicy` | Campaign | viewAny, view, create, update, delete, activate, sign | solo `viticulturist_id === user.id`; update/delete/activate exigen `!locked_at`; `sign` (23/11/2026) solo exige propiedad, porque las firmas pendientes se completan tras un cierre por API (DV-10). **No tiene `lock`** (la API lo hace inline, bajo `lockForUpdate`) |
 | `AgriculturalActivityPolicy` | AgriculturalActivity | viewAny, view, create(?Plot), update, delete | dueño; update/delete exigen `!is_locked` |
 | `CrewPolicy` | Crew | viewAny, view, create, update, delete | líder (`viticulturist_id`); delete solo sin actividades |
 | `MachineryPolicy` | Machinery | viewAny, view, create, update, delete | dueño viticultor |

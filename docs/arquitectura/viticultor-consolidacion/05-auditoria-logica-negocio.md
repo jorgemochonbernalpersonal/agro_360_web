@@ -77,7 +77,7 @@ Documentos previos (no se repiten aquí, se enlazan): [01 radiografía](../01-ra
 | Aprobar/revocar acceso | pivote + solicitud(es) + notificación | `WineryAccess/Index.php:43-72,96-140`; `Denomination/Index.php:33-45` | Acceso concedido con solicitud pendiente | L |
 | `CrewMember` de trabajo individual | `firstOrCreate` fuera de la transacción del servicio | `AbstractActivityForm.php:253-256,274` | Fila de cuadrilla huérfana | L |
 | Documento de campaña | fichero + fila | `CampaignDocuments/Index.php:79-97,104-111` | Fichero huérfano o perdido | L |
-| Firma de campaña | comprobación + update sin bloqueo | `CampaignSign/Index.php:100-117` | Doble firma con doble clic | H |
+| Firma de campaña | comprobación + update sin bloqueo | `CampaignSign/Index.php:100-117` | Doble firma con doble clic. Estado actualizado el 23/11/2026: reproducida con dos procesos (dos firmas, firma y cierre API, dos cierres API) y corregida con transacción y `lockForUpdate` (DV-10), aplicado en `409487bc`; la línea citada es la del estado anterior, hoy `signMidValidation`, `signFinalValidation` y `sign()` de `CampaignSign/Index.php` | R |
 
 Bien resueltos (referencia): `HarvestNotebookService`, `PacDeclarationService`, `HarvestSale` (`DB::transaction` en Create/Edit/Index), emisión de facturas y `Shared\Abstract*::save()`.
 
