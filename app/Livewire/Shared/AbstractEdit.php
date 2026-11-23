@@ -78,13 +78,14 @@ abstract class AbstractEdit extends Component
 
     /**
      * Resolve the index route respecting the producer role prefix.
+     * The suffix goes through producerRouteSuffix() so aliased modules resolve too.
      */
     protected function resolveIndexRoute(): string
     {
         $route = $this->indexRoute();
 
         if (Auth::user()?->isProducer() && str_starts_with($route, 'winery.')) {
-            $producerRoute = Str::replaceFirst('winery.', 'producer.', $route);
+            $producerRoute = 'producer.'.producerRouteSuffix(Str::after($route, 'winery.'));
             if (\Illuminate\Support\Facades\Route::has($producerRoute)) {
                 return $producerRoute;
             }

@@ -67,13 +67,14 @@ abstract class AbstractCreate extends Component
      * Resolve the index route respecting the producer role prefix.
      * Winery components return 'winery.foo.index' — if the user is a producer
      * and a matching 'producer.foo.index' route exists, redirect there instead.
+     * The suffix goes through producerRouteSuffix() so aliased modules resolve too.
      */
     protected function resolveIndexRoute(): string
     {
         $route = $this->indexRoute();
 
         if (Auth::user()?->isProducer() && str_starts_with($route, 'winery.')) {
-            $producerRoute = Str::replaceFirst('winery.', 'producer.', $route);
+            $producerRoute = 'producer.'.producerRouteSuffix(Str::after($route, 'winery.'));
             if (\Illuminate\Support\Facades\Route::has($producerRoute)) {
                 return $producerRoute;
             }
