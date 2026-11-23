@@ -7,6 +7,7 @@ use App\Models\Campaign;
 use App\Models\WineryViticulturist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WineryCampaignController extends BaseApiController
 {
@@ -87,18 +88,25 @@ class WineryCampaignController extends BaseApiController
             ->where('notebook_access', true)
             ->pluck('viticulturist_id');
 
-        $campaign = Campaign::whereIn('viticulturist_id', $viticulturistIds)->findOrFail($id);
+        $campaign = DB::transaction(function () use ($request, $viticulturistIds, $id) {
+            $campaign = Campaign::whereIn('viticulturist_id', $viticulturistIds)->lockForUpdate()->findOrFail($id);
 
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'year' => 'sometimes|integer|min:2000|max:'.(now()->year + 2),
-            'start_date' => 'sometimes|nullable|date',
-            'end_date' => 'sometimes|nullable|date|after_or_equal:start_date',
-            'active' => 'sometimes|boolean',
-            'description' => 'sometimes|nullable|string|max:2000',
-        ]);
+            $validated = $request->validate([
+                'name' => 'sometimes|string|max:255',
+                'year' => 'sometimes|integer|min:2000|max:'.(now()->year + 2),
+                'start_date' => 'sometimes|nullable|date',
+                'end_date' => 'sometimes|nullable|date|after_or_equal:start_date',
+                'active' => 'sometimes|boolean',
+                'description' => 'sometimes|nullable|string|max:2000',
+            ]);
 
-        $campaign->update($validated);
+            abort_if($campaign->locked_at !== null, 422, 'No se puede modificar una campaña bloqueada.');
+
+            $campaign->update($validated);
+
+            return $campaign;
+        });
+
         $campaign->load('viticulturist');
 
         return $this->success($this->format($campaign));
