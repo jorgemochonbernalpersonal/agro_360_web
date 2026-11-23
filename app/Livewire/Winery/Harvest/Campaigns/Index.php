@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Winery\Harvest\Campaigns;
 
+use App\Livewire\Concerns\WithHarvestCampaignAuthorization;
 use App\Livewire\Winery\AbstractIndex;
 use App\Models\Campaign;
 use App\Models\GrapeReceptionBatch;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class Index extends AbstractIndex
 {
+    use WithHarvestCampaignAuthorization;
+
     public string $search = '';
 
     public string $yearFilter = '';
@@ -30,39 +33,42 @@ class Index extends AbstractIndex
 
     public function toggleActive(int $campaignId): void
     {
-        $campaign = Campaign::forViticulturist($this->wineryId())->findOrFail($campaignId);
+        $campaign = $this->withLockedCampaign('update', $campaignId, function (Campaign $campaign) {
+            $campaign->active ? $campaign->update(['active' => false]) : $campaign->activate();
+
+            return $campaign;
+        });
 
         if ($campaign->active) {
-            $campaign->update(['active' => false]);
-            $this->toastSuccess("Campaña {$campaign->year} cerrada.");
-        } else {
-            $campaign->activate();
             $this->toastSuccess("Campaña {$campaign->year} activada como campaña actual.");
+        } else {
+            $this->toastSuccess("Campaña {$campaign->year} cerrada.");
         }
     }
 
     public function delete(int $campaignId): void
     {
-        $campaign = Campaign::withCount('activities')
-            ->forViticulturist($this->wineryId())
-            ->findOrFail($campaignId);
+        $deleted = $this->withLockedCampaign('delete', $campaignId, function (Campaign $campaign) {
+            // Las recepciones de bodega (grape_reception_batches) no llevan activity_id
+            // — se crean directamente desde la API de recepción, sin agricultural_activity
+            // asociada — así que activities() no las ve. Sin esta comprobación,
+            // una campaña con recepciones pero sin actividades pasaba el guard y el
+            // cascade de campaign_id borraba en bloque sus lotes de recepción (registros
+            // INFOVI/SICILIE).
+            $hasBatches = GrapeReceptionBatch::where('campaign_id', $campaign->id)->exists();
 
-        // Las recepciones de bodega (grape_reception_batches) no llevan activity_id
-        // — se crean directamente desde la API de recepción, sin agricultural_activity
-        // asociada — así que withCount('activities') no las ve. Sin esta comprobación,
-        // una campaña con recepciones pero sin actividades pasaba el guard y el
-        // cascade de campaign_id borraba en bloque sus lotes de recepción (registros
-        // INFOVI/SICILIE).
-        $hasBatches = GrapeReceptionBatch::where('campaign_id', $campaign->id)->exists();
+            if ($campaign->activities()->exists() || $hasBatches) {
+                return false;
+            }
 
-        if ($campaign->activities_count > 0 || $hasBatches) {
+            return $campaign->delete();
+        });
+
+        if ($deleted) {
+            $this->toastSuccess(__('Campaña eliminada correctamente.'));
+        } else {
             $this->toastError(__('No se puede eliminar una campaña con recepciones registradas.'));
-
-            return;
         }
-
-        $campaign->delete();
-        $this->toastSuccess(__('Campaña eliminada correctamente.'));
     }
 
     protected function filterDefaults(): array

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Winery\Harvest\Campaigns;
 
+use App\Livewire\Concerns\WithHarvestCampaignAuthorization;
 use App\Livewire\Winery\AbstractEdit;
 use App\Models\Campaign;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 class Edit extends AbstractEdit
 {
+    use WithHarvestCampaignAuthorization;
+
     public Campaign $campaign;
 
     public string $name = '';
@@ -52,24 +55,28 @@ class Edit extends AbstractEdit
 
     protected function performUpdate(): void
     {
-        if (
-            Campaign::forViticulturist(Auth::id())
-                ->forYear((int) $this->year)
-                ->where('id', '!=', $this->campaign->id)
-                ->exists()
-        ) {
-            throw ValidationException::withMessages([
-                'year' => __('Ya existe otra campaña para el año :year.', ['year' => $this->year]),
-            ]);
-        }
+        $this->campaign = $this->withLockedCampaign('update', $this->campaign->id, function (Campaign $campaign) {
+            if (
+                Campaign::forViticulturist(Auth::id())
+                    ->forYear((int) $this->year)
+                    ->where('id', '!=', $campaign->id)
+                    ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'year' => __('Ya existe otra campaña para el año :year.', ['year' => $this->year]),
+                ]);
+            }
 
-        $this->campaign->update([
-            'name' => $this->name,
-            'year' => (int) $this->year,
-            'start_date' => $this->start_date,
-            'end_date' => $this->end_date,
-            'description' => $this->description ?: null,
-        ]);
+            $campaign->update([
+                'name' => $this->name,
+                'year' => (int) $this->year,
+                'start_date' => $this->start_date,
+                'end_date' => $this->end_date,
+                'description' => $this->description ?: null,
+            ]);
+
+            return $campaign;
+        });
     }
 
     protected function successMessage(): string

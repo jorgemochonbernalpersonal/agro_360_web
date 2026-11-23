@@ -153,23 +153,23 @@
                                     <x-agro.action-button icon="archive-box-arrow-down" variant="primary" href="{{ roleRoute('grape-reception.index', ['campaignFilter' => $campaign->id]) }}" wire:navigate title="{{ __('Ver recepciones') }}" />
                                 </div>
 
-                                <div class="w-px h-5 bg-zinc-200 mx-1"></div>
+                                @unless($isLocked)
+                                    <div class="w-px h-5 bg-zinc-200 mx-1"></div>
 
-                                <div class="flex items-center gap-0.5">
-                                    @if(!$isLocked)
+                                    <div class="flex items-center gap-0.5">
                                         <x-agro.action-button variant="edit" href="{{ roleRoute('campaigns.edit', $campaign) }}" wire:navigate title="{{ __('Editar campaña') }}" />
-                                    @endif
 
-                                    @if($isActive)
-                                        <x-agro.action-button icon="lock-closed" variant="warning" wire:click="toggleActive({{ $campaign->id }})" wire:loading.attr="disabled" title="{{ __('Cerrar campaña') }}" />
-                                    @else
-                                        <x-agro.action-button icon="lock-open" variant="primary" wire:click="toggleActive({{ $campaign->id }})" wire:loading.attr="disabled" title="{{ __('Activar campaña') }}" />
-                                    @endif
+                                        @if($isActive)
+                                            <x-agro.action-button icon="lock-closed" variant="warning" wire:click="toggleActive({{ $campaign->id }})" wire:loading.attr="disabled" title="{{ __('Cerrar campaña') }}" />
+                                        @else
+                                            <x-agro.action-button icon="lock-open" variant="primary" wire:click="toggleActive({{ $campaign->id }})" wire:loading.attr="disabled" title="{{ __('Activar campaña') }}" />
+                                        @endif
 
-                                    @if($campaign->activities_count === 0)
-                                        <x-agro.action-button variant="delete" wire:click="delete({{ $campaign->id }})" wire:loading.attr="disabled" wire:confirm="{{ __('¿Eliminar esta campaña permanentemente?') }}" title="{{ __('Eliminar campaña') }}" />
-                                    @endif
-                                </div>
+                                        @if($campaign->activities_count === 0)
+                                            <x-agro.action-button variant="delete" wire:click="delete({{ $campaign->id }})" wire:loading.attr="disabled" wire:confirm="{{ __('¿Eliminar esta campaña permanentemente?') }}" title="{{ __('Eliminar campaña') }}" />
+                                        @endif
+                                    </div>
+                                @endunless
                             </div>
                         </x-slot:footer>
                     </x-agro.card>

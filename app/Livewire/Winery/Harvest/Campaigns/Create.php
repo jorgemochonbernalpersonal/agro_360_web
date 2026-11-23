@@ -2,12 +2,15 @@
 
 namespace App\Livewire\Winery\Harvest\Campaigns;
 
+use App\Livewire\Concerns\WithHarvestCampaignAuthorization;
 use App\Livewire\Winery\AbstractCreate;
 use App\Models\Campaign;
 use Illuminate\Validation\ValidationException;
 
 class Create extends AbstractCreate
 {
+    use WithHarvestCampaignAuthorization;
+
     public string $name = '';
 
     public string $year = '';
@@ -39,6 +42,8 @@ class Create extends AbstractCreate
 
     protected function performCreate(): void
     {
+        $this->authorizeHarvestCampaignRole();
+
         $wineryId = $this->ownerId();
 
         if (Campaign::forViticulturist($wineryId)->forYear((int) $this->year)->exists()) {
