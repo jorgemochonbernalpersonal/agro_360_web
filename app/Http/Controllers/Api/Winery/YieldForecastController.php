@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Winery;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\WineryYieldForecast;
+use App\Services\YieldForecastReferences;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,8 +30,9 @@ class YieldForecastController extends BaseApiController
 
         $perPage = $this->resolvePerPage($request, 20, 100);
         $items = $query->paginate($perPage);
+        $references = new YieldForecastReferences($user);
 
-        return $this->paginated($items, $items->map(fn ($f) => $this->format($f)));
+        return $this->paginated($items, $items->map(fn ($f) => $this->format($f, $references)));
     }
 
     public function show(Request $request, int $id): JsonResponse
@@ -41,17 +43,15 @@ class YieldForecastController extends BaseApiController
             ->with(['viticulturist', 'plotPlanting', 'campaign'])
             ->findOrFail($id);
 
-        return $this->success($this->format($forecast));
+        return $this->success($this->format($forecast, new YieldForecastReferences($user)));
     }
 
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
+        $references = new YieldForecastReferences($user);
 
-        $validated = $request->validate([
-            'viticulturist_id' => 'required|integer|exists:users,id',
-            'plot_planting_id' => 'required|integer|exists:plot_plantings,id',
-            'campaign_id' => 'required|integer|exists:campaigns,id',
+        $validated = $request->validate($references->rules($request->input('viticulturist_id')) + [
             'vintage_year' => 'required|integer|min:1900|max:2100',
             'estimated_kg' => 'required|numeric|min:0',
             'estimation_date' => 'required|date',
@@ -65,7 +65,7 @@ class YieldForecastController extends BaseApiController
         $forecast = WineryYieldForecast::create($validated);
         $forecast->load(['viticulturist', 'plotPlanting', 'campaign']);
 
-        return $this->created($this->format($forecast));
+        return $this->created($this->format($forecast, $references));
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -73,11 +73,9 @@ class YieldForecastController extends BaseApiController
         $user = $request->user();
 
         $forecast = WineryYieldForecast::forWinery($user->id)->findOrFail($id);
+        $references = new YieldForecastReferences($user);
 
-        $validated = $request->validate([
-            'viticulturist_id' => 'sometimes|nullable|integer|exists:users,id',
-            'plot_planting_id' => 'sometimes|nullable|integer|exists:plot_plantings,id',
-            'campaign_id' => 'sometimes|nullable|integer|exists:campaigns,id',
+        $validated = $request->validate($references->updateRules($request, $forecast) + [
             'vintage_year' => 'sometimes|integer|min:1900|max:2100',
             'estimated_kg' => 'sometimes|numeric|min:0',
             'estimation_date' => 'sometimes|date',
@@ -88,7 +86,7 @@ class YieldForecastController extends BaseApiController
         $forecast->update($validated);
         $forecast->load(['viticulturist', 'plotPlanting', 'campaign']);
 
-        return $this->success($this->format($forecast));
+        return $this->success($this->format($forecast, $references));
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -101,15 +99,19 @@ class YieldForecastController extends BaseApiController
         return $this->deleted(__('Previsión eliminada correctamente.'));
     }
 
-    private function format(WineryYieldForecast $f): array
+    /**
+     * Los nombres solo se devuelven si el viticultor sigue dentro del ámbito de la bodega: una previsión antigua con
+     * referencias ajenas o con el vínculo ya retirado conserva sus identificadores, pero no expone datos de terceros.
+     */
+    private function format(WineryYieldForecast $f, YieldForecastReferences $references): array
     {
         return [
             'id' => $f->id,
             'viticulturist_id' => $f->viticulturist_id,
-            'viticulturist_name' => $f->viticulturist?->name,
+            'viticulturist_name' => $references->canReference($f->viticulturist_id) ? $f->viticulturist?->name : null,
             'plot_planting_id' => $f->plot_planting_id,
             'campaign_id' => $f->campaign_id,
-            'campaign_name' => $f->campaign?->name,
+            'campaign_name' => $references->canReference($f->campaign?->viticulturist_id) ? $f->campaign?->name : null,
             'vintage_year' => $f->vintage_year,
             'estimated_kg' => (float) $f->estimated_kg,
             'estimation_date' => $f->estimation_date->toDateString(),
