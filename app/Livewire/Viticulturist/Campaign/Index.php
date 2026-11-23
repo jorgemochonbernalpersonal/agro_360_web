@@ -2,18 +2,20 @@
 
 namespace App\Livewire\Viticulturist\Campaign;
 
+use App\Livewire\Concerns\WithFieldCampaignAuthorization;
 use App\Livewire\Concerns\WithListing;
 use App\Livewire\Concerns\WithRoleAwareRedirect;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Campaign;
 use App\Models\EstimatedYield;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 class Index extends Component
 {
-    use WithListing, WithRoleAwareRedirect, WithToastNotifications;
+    use WithFieldCampaignAuthorization, WithListing, WithRoleAwareRedirect, WithToastNotifications;
 
     public $yearFilter = '';
 
@@ -42,23 +44,27 @@ class Index extends Component
 
     public function toggleActive($campaignId)
     {
-        $campaign = Campaign::forViticulturist(Auth::id())->findOrFail($campaignId);
+        try {
+            $campaign = $this->withLockedCampaign('update', (int) $campaignId, function (Campaign $campaign) {
+                $campaign->active ? $campaign->update(['active' => false]) : $campaign->activate();
 
-        if (! Auth::user()->can('update', $campaign)) {
+                return $campaign;
+            });
+        } catch (AuthorizationException) {
             $this->toastError(__('No tienes permiso para modificar esta campaña.'));
 
             return;
         }
 
-        if ($campaign->active) {
-            $campaign->update(['active' => false]);
+        if (! $campaign->active) {
             $this->toastSuccess("Campaña {$campaign->year} desactivada.");
-        } else {
-            $campaign->activate();
-            session()->flash('campaign_activated', __('Campaña :year activada. Ya puedes registrar actividades.', ['year' => $campaign->year]));
 
-            return $this->viticulturistRoleRedirect('digital-notebook');
+            return;
         }
+
+        session()->flash('campaign_activated', __('Campaña :year activada. Ya puedes registrar actividades.', ['year' => $campaign->year]));
+
+        return $this->viticulturistRoleRedirect('digital-notebook');
     }
 
     public function delete($campaignId): void

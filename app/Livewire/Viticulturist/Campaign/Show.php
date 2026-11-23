@@ -2,15 +2,19 @@
 
 namespace App\Livewire\Viticulturist\Campaign;
 
+use App\Livewire\Concerns\WithFieldCampaignAuthorization;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\AgriculturalActivity;
 use App\Models\Campaign;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class Show extends Component
 {
-    use WithToastNotifications;
+    use WithFieldCampaignAuthorization, WithToastNotifications;
 
     public Campaign $campaign;
 
@@ -46,16 +50,15 @@ class Show extends Component
 
     public function activate()
     {
-        if (! Auth::user()->can('activate', $this->campaign)) {
+        try {
+            $this->withLockedCampaign('activate', $this->campaign->id, fn (Campaign $campaign) => $campaign->activate());
+        } catch (AuthorizationException) {
+            $this->campaign->refresh();
             $this->toastError(__('No tienes permiso para activar esta campaña.'));
 
             return;
-        }
-
-        try {
-            $this->campaign->activate();
-            $this->campaign->refresh();
-            $this->toastSuccess(__('Campaña activada correctamente.'));
+        } catch (ModelNotFoundException|HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Exception $e) {
             \Log::error('Error al activar campaña', [
                 'error' => $e->getMessage(),
@@ -64,7 +67,12 @@ class Show extends Component
             ]);
 
             $this->toastError(__('Error al activar la campaña. Por favor, intenta de nuevo.'));
+
+            return;
         }
+
+        $this->campaign->refresh();
+        $this->toastSuccess(__('Campaña activada correctamente.'));
     }
 
     public function render()

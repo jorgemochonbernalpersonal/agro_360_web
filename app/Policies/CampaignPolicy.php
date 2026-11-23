@@ -54,10 +54,10 @@ class CampaignPolicy
 
     /**
      * Determinar si el usuario puede activar la campaña.
+     * Las campañas bloqueadas no se activan directamente.
      */
     public function activate(User $user, Campaign $campaign): bool
     {
-        // Solo el viticultor dueño puede activar
-        return $campaign->viticulturist_id === $user->id;
+        return $campaign->viticulturist_id === $user->id && ! $campaign->locked_at;
     }
 }

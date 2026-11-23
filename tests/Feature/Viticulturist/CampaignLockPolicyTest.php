@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Verifica que CampaignPolicy bloquea update/delete en campañas cerradas (locked_at).
+ * Verifica que CampaignPolicy bloquea update/delete/activate en campañas cerradas (locked_at).
  */
 class CampaignLockPolicyTest extends TestCase
 {
@@ -72,5 +72,21 @@ class CampaignLockPolicyTest extends TestCase
     {
         $this->assertFalse($this->other->can('delete', $this->unlocked));
         $this->assertFalse($this->other->can('delete', $this->locked));
+    }
+
+    public function test_owner_can_activate_unlocked_campaign(): void
+    {
+        $this->assertTrue($this->owner->can('activate', $this->unlocked));
+    }
+
+    public function test_owner_cannot_activate_locked_campaign(): void
+    {
+        $this->assertFalse($this->owner->can('activate', $this->locked));
+    }
+
+    public function test_other_viticulturist_cannot_activate_any_campaign(): void
+    {
+        $this->assertFalse($this->other->can('activate', $this->unlocked));
+        $this->assertFalse($this->other->can('activate', $this->locked));
     }
 }

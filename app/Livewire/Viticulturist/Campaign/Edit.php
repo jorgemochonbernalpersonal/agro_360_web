@@ -2,15 +2,20 @@
 
 namespace App\Livewire\Viticulturist\Campaign;
 
+use App\Livewire\Concerns\WithFieldCampaignAuthorization;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Campaign;
 use App\Services\CampaignService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class Edit extends Component
 {
-    use WithToastNotifications;
+    use WithFieldCampaignAuthorization, WithToastNotifications;
 
     public Campaign $campaign;
 
@@ -48,14 +53,15 @@ class Edit extends Component
         $user = Auth::user();
 
         try {
-            $justActivated = app(CampaignService::class)->update($this->campaign, $user, [
+            $justActivated = $this->withLockedCampaign('update', $this->campaign->id, fn (Campaign $campaign) => app(CampaignService::class)->update($campaign, $user, [
                 'name' => $this->name,
                 'year' => $this->year,
                 'start_date' => $this->start_date,
                 'end_date' => $this->end_date,
                 'description' => $this->description,
                 'active' => $this->active,
-            ]);
+            ]));
+            $this->campaign->refresh();
 
             if ($justActivated) {
                 session()->flash('campaign_activated', __('Campaña :year activada. Ya puedes registrar actividades.', ['year' => $this->campaign->year]));
@@ -68,8 +74,10 @@ class Edit extends Component
             $route = $user->isProducer() ? route('producer.campaign.index') : route('viticulturist.campaign.index');
 
             return $this->redirect($route, navigate: true);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException|ModelNotFoundException|HttpExceptionInterface $e) {
             throw $e;
+        } catch (AuthorizationException) {
+            $this->toastError(__('No tienes permiso para editar esta campaña.'));
         } catch (\Exception $e) {
             \Log::error('Error al actualizar campaña', [
                 'error' => $e->getMessage(),
