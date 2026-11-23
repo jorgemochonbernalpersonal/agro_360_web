@@ -26,9 +26,9 @@ trait WithFieldCampaignAuthorization
 
     /**
      * Relee la campaña del usuario bajo bloqueo de fila y ejecuta la operación solo si la Policy la permite sobre su
-     * estado persistido actual (propietario y no bloqueada). El bloqueo serializa la escritura con quien cierra la
-     * campaña (firma de cierre, API), que actualiza esa misma fila sin transacción propia. Una campaña ajena no se
-     * encuentra (404) y una denegada no escribe nada, tampoco en las demás campañas del usuario.
+     * estado persistido actual (propietario y no bloqueada). El bloqueo serializa la escritura con quien cierra o firma
+     * la campaña (CampaignSign, API), que bloquean esa misma fila. Una campaña ajena no se encuentra (404) y una
+     * denegada no escribe nada, tampoco en las demás campañas del usuario.
      *
      * @param callable(Campaign): mixed $operation
      */

@@ -8,6 +8,7 @@ use App\Models\AgriculturalActivity;
 use App\Models\Campaign;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CampaignController extends BaseApiController
 {
@@ -104,16 +105,26 @@ class CampaignController extends BaseApiController
     {
         $user = $request->user();
 
-        $campaign = Campaign::forViticulturist($user->id)->findOrFail($id);
+        // Se comprueba `locked_at` sobre la fila bloqueada: de dos cierres (o de un cierre y la firma final)
+        // simultáneos solo el primero escribe, y `locked_at` conserva la fecha del primer cierre.
+        $campaign = DB::transaction(function () use ($user, $id) {
+            $campaign = Campaign::forViticulturist($user->id)->lockForUpdate()->findOrFail($id);
 
-        if ($campaign->locked_at) {
+            if ($campaign->locked_at) {
+                return null;
+            }
+
+            $campaign->update([
+                'locked_at' => now(),
+                'active' => false,
+            ]);
+
+            return $campaign;
+        });
+
+        if (! $campaign) {
             return response()->json(['message' => __('La campaña ya está cerrada.')], 422);
         }
-
-        $campaign->update([
-            'locked_at' => now(),
-            'active' => false,
-        ]);
 
         return $this->success(new CampaignResource($campaign->fresh()));
     }

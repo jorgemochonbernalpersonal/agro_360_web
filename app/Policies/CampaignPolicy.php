@@ -60,4 +60,15 @@ class CampaignPolicy
     {
         return $campaign->viticulturist_id === $user->id && ! $campaign->locked_at;
     }
+
+    /**
+     * Determinar si el usuario puede firmar la campaña (validación intermedia y final).
+     * No exige `! locked_at`: el cierre operativo (API) y las firmas pueden ocurrir en momentos distintos, así que las
+     * firmas pendientes de una campaña cerrada se completan después. La inmutabilidad de cada firma ya registrada la
+     * comprueba la acción de firma sobre la fila bloqueada.
+     */
+    public function sign(User $user, Campaign $campaign): bool
+    {
+        return $campaign->viticulturist_id === $user->id;
+    }
 }

@@ -8,7 +8,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Verifica que CampaignPolicy bloquea update/delete/activate en campañas cerradas (locked_at).
+ * Verifica que CampaignPolicy bloquea update/delete/activate en campañas cerradas (locked_at) y que `sign` solo exige
+ * propiedad: las firmas pendientes de una campaña cerrada se completan después (DV-10).
  */
 class CampaignLockPolicyTest extends TestCase
 {
@@ -88,5 +89,17 @@ class CampaignLockPolicyTest extends TestCase
     {
         $this->assertFalse($this->other->can('activate', $this->unlocked));
         $this->assertFalse($this->other->can('activate', $this->locked));
+    }
+
+    public function test_owner_can_sign_open_and_locked_campaigns(): void
+    {
+        $this->assertTrue($this->owner->can('sign', $this->unlocked));
+        $this->assertTrue($this->owner->can('sign', $this->locked), 'El cierre operativo y la firma pueden ocurrir en momentos distintos.');
+    }
+
+    public function test_other_viticulturist_cannot_sign_any_campaign(): void
+    {
+        $this->assertFalse($this->other->can('sign', $this->unlocked));
+        $this->assertFalse($this->other->can('sign', $this->locked));
     }
 }
