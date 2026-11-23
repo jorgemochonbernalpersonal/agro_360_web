@@ -724,18 +724,21 @@ Route::middleware(['role:producer'])
         // ── Entrada rápida de actividades (viticulturist) ────────────────
         Route::get('/quick-entry', \App\Livewire\Viticulturist\QuickEntry::class)->name('quick-entry');
 
-        // Notificaciones (completo en el viticultor) + bodega → plan Completo.
+        // Notificaciones (completo en el viticultor) → plan Completo.
         Route::middleware('require.ability:financial_stats')->group(function () {
             // ── Página completa de notificaciones (viticulturist) ────────────
             Route::get('/notifications', \App\Livewire\Viticulturist\Notifications\Index::class)->name('notifications.index');
+        }); // end require.ability:financial_stats (notificaciones)
 
-            // ── Campañas bodega (winery — CRUD completo) ─────────────────────
-            Route::prefix('winery-campaigns')->name('winery-campaigns.')->group(function () {
-                Route::get('/', \App\Livewire\Winery\Harvest\Campaigns\Index::class)->name('index');
-                Route::get('/create', \App\Livewire\Winery\Harvest\Campaigns\Create::class)->name('create');
-                Route::get('/{campaign}/edit', \App\Livewire\Winery\Harvest\Campaigns\Edit::class)->name('edit');
-            });
-        }); // end require.ability:financial_stats (dashboard visual + campañas de bodega)
+        // ── Campañas de vendimia (winery — CRUD completo) ────────────────
+        // Sin require.ability:financial_stats por decisión del propietario (2026-11-23, SEG-CAMPAÑAS): el Productor
+        // sin plan o con la beta caducada las gestiona igual que con plan, como ya hacía por winery.campaigns.*.
+        // No son las campañas de campo (producer.campaign.*), aunque compartan la tabla.
+        Route::prefix('winery-campaigns')->name('winery-campaigns.')->group(function () {
+            Route::get('/', \App\Livewire\Winery\Harvest\Campaigns\Index::class)->name('index');
+            Route::get('/create', \App\Livewire\Winery\Harvest\Campaigns\Create::class)->name('create');
+            Route::get('/{campaign}/edit', \App\Livewire\Winery\Harvest\Campaigns\Edit::class)->name('edit');
+        });
 
         // ── Inventario (redirect a winery-supplies) ──────────────────────
         Route::get('/inventory', fn () => redirect()->route('producer.winery-supplies.index'))->name('inventory.index');
