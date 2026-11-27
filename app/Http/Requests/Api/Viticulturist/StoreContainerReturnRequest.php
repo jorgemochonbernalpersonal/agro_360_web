@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\Viticulturist;
 
+use App\Models\PhytosanitaryProduct;
 use Illuminate\Validation\Rule;
 
 class StoreContainerReturnRequest extends ViticulturistApiRequest
@@ -10,7 +11,7 @@ class StoreContainerReturnRequest extends ViticulturistApiRequest
     {
         return [
             'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $this->user()->id)],
-            'phytosanitary_product_id' => 'nullable|integer|exists:phytosanitary_products,id',
+            'phytosanitary_product_id' => ['nullable', 'integer', PhytosanitaryProduct::availableExistsRule($this->user()->id)],
             'date' => 'required|date',
             'product_name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:100',

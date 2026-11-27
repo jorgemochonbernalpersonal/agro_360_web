@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 /** @property int|null $withdrawal_period_days */
 class PhytosanitaryProduct extends Model
@@ -38,6 +40,28 @@ class PhytosanitaryProduct extends Model
     public function scopeForUser($query, int $userId)
     {
         return $query->where('user_id', $userId);
+    }
+
+    /**
+     * Productos que un usuario puede referenciar: los propios y el catálogo global (user_id NULL).
+     * Un producto de un usuario eliminado queda también con user_id NULL y no se distingue del catálogo.
+     *
+     * @param mixed $query
+     */
+    public function scopeAvailableTo($query, int $userId)
+    {
+        return $query->where(fn ($owner) => $owner->whereNull('user_id')->orWhere('user_id', $userId));
+    }
+
+    public function isAvailableTo(int $userId): bool
+    {
+        return $this->user_id === null || $this->user_id === $userId;
+    }
+
+    public static function availableExistsRule(int $userId): Exists
+    {
+        return Rule::exists('phytosanitary_products', 'id')
+            ->where(fn ($query) => (new self)->scopeAvailableTo($query, $userId));
     }
 
     /**

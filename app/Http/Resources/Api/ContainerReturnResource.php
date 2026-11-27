@@ -25,10 +25,13 @@ class ContainerReturnResource extends JsonResource
             'collection_point' => $this->collection_point,
             'transport_document' => $this->transport_document,
             'notes' => $this->notes,
-            'phytosanitary_product' => $this->whenLoaded('phytosanitaryProduct', fn () => [
-                'id' => $this->phytosanitaryProduct->id,
-                'name' => $this->phytosanitaryProduct->commercial_name ?? $this->phytosanitaryProduct->name ?? null,
-            ]),
+            // Hay referencias históricas a productos de otro usuario: no se publican.
+            'phytosanitary_product' => $this->whenLoaded('phytosanitaryProduct', fn () => $this->phytosanitaryProduct->isAvailableTo($this->viticulturist_id)
+                ? [
+                    'id' => $this->phytosanitaryProduct->id,
+                    'name' => $this->phytosanitaryProduct->commercial_name ?? $this->phytosanitaryProduct->name ?? null,
+                ]
+                : null),
         ];
     }
 }

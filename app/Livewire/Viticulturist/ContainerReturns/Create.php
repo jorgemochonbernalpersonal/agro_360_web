@@ -6,6 +6,7 @@ use App\Livewire\Viticulturist\AbstractCreate;
 use App\Models\Campaign;
 use App\Models\PhytosanitaryContainerReturn;
 use App\Models\PhytosanitaryProduct;
+use Illuminate\Support\Facades\Auth;
 
 class Create extends AbstractCreate
 {
@@ -45,12 +46,20 @@ class Create extends AbstractCreate
     public function updatedPhytosanitaryProductId(string $v): void
     {
         if ($v) {
-            $product = PhytosanitaryProduct::find($v);
+            $product = PhytosanitaryProduct::availableTo($this->viticulturistId())->where('id', $v)->first();
             if ($product) {
                 $this->product_name = $product->name;
                 $this->registration_number = $product->registration_number ?? '';
             }
         }
+    }
+
+    public function save(): mixed
+    {
+        // El middleware de rol de la ruta no se repite en /livewire/update.
+        abort_unless(Auth::user()?->hasViticulturistAccess(), 403);
+
+        return parent::save();
     }
 
     protected function rules(): array
@@ -60,7 +69,7 @@ class Create extends AbstractCreate
             'date' => 'required|date',
             'product_name' => 'required|string|max:255',
             'registration_number' => 'nullable|string|max:50',
-            'phytosanitary_product_id' => 'nullable|exists:phytosanitary_products,id',
+            'phytosanitary_product_id' => ['nullable', PhytosanitaryProduct::availableExistsRule($this->viticulturistId())],
             'container_type' => 'required|in:'.implode(',', array_keys(PhytosanitaryContainerReturn::CONTAINER_TYPES)),
             'container_size_liters' => 'nullable|numeric|min:0.001',
             'containers_quantity' => 'required|integer|min:1',

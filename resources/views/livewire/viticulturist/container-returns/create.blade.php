@@ -33,6 +33,7 @@
                         @endforeach
                     </flux:select>
                     <flux:description>{{ __('Seleccionar rellena automáticamente nombre y nº registro') }}</flux:description>
+                    <flux:error name="phytosanitary_product_id" />
                 </flux:field>
 
                 <flux:field>

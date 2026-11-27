@@ -32,6 +32,7 @@
                             <flux:select.option value="{{ $p->id }}">{{ $p->name }}</flux:select.option>
                         @endforeach
                     </flux:select>
+                    <flux:error name="phytosanitary_product_id" />
                 </flux:field>
 
                 <flux:field>
