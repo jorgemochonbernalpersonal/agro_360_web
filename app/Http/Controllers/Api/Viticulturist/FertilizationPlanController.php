@@ -7,6 +7,7 @@ use App\Http\Resources\Api\FertilizationPlanResource;
 use App\Models\FertilizationPlan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FertilizationPlanController extends BaseApiController
 {
@@ -45,7 +46,7 @@ class FertilizationPlanController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'plan_year' => 'required|integer|min:2000|max:2100',
             'nitrate_zone' => 'nullable|boolean',
             'total_surface_ha' => 'nullable|numeric|min:0',

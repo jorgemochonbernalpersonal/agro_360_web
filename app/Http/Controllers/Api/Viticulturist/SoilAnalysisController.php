@@ -7,6 +7,7 @@ use App\Http\Resources\Api\SoilAnalysisResource;
 use App\Models\SoilAnalysis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SoilAnalysisController extends BaseApiController
 {
@@ -50,7 +51,7 @@ class SoilAnalysisController extends BaseApiController
 
         $validated = $request->validate([
             'plot_id' => 'required|integer|exists:plots,id',
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'analysis_date' => 'required|date',
             'laboratory' => 'required|string|max:255',
             'ph' => 'nullable|numeric|min:0|max:14',

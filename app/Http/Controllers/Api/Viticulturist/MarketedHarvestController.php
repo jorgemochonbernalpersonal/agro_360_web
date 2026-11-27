@@ -9,6 +9,7 @@ use App\Models\Harvest;
 use App\Models\MarketedHarvest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class MarketedHarvestController extends BaseApiController
 {
@@ -78,7 +79,7 @@ class MarketedHarvestController extends BaseApiController
 
         $validated = $request->validate([
             'harvest_id' => 'nullable|integer|exists:harvests,id',
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'delivery_date' => 'required|date',
             'quantity_kg' => 'required|numeric|min:0.001',
             'destination_type' => 'required|string|in:own_winery,cooperative,third_party,other',

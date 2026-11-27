@@ -7,6 +7,7 @@ use App\Http\Resources\Api\SubcontractingResource;
 use App\Models\Subcontracting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SubcontractingController extends BaseApiController
 {
@@ -59,7 +60,7 @@ class SubcontractingController extends BaseApiController
 
         $validated = $request->validate([
             'plot_id' => 'nullable|integer|exists:plots,id',
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'service_type' => 'required|in:harvesting,pruning,treatment,fertilization,irrigation,soil_work,transport,analysis,other',
             'company_name' => 'required|string|max:255',
             'service_date' => 'required|date',

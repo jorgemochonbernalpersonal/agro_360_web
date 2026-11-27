@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\HarvestByproduct;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class HarvestByproductController extends BaseApiController
 {
@@ -56,7 +57,7 @@ class HarvestByproductController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'date' => 'required|date',
             'byproduct_type' => 'required|string|in:pomace,stem,lees,other',
             'quantity_kg' => 'required|numeric|min:0.001',

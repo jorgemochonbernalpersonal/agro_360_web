@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\EnergyUsage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EnergyUsageController extends BaseApiController
 {
@@ -51,7 +52,7 @@ class EnergyUsageController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'machinery_id' => 'nullable|integer|exists:machinery,id',
             'date' => 'required|date',
             'energy_type' => 'required|in:diesel,gasoline,electricity,lpg,natural_gas,water_pump,other',

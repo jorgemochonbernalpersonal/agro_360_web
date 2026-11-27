@@ -7,6 +7,7 @@ use App\Http\Resources\Api\PlotCostResource;
 use App\Models\PlotCost;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PlotCostController extends BaseApiController
 {
@@ -59,7 +60,7 @@ class PlotCostController extends BaseApiController
 
         $validated = $request->validate([
             'plot_id' => 'nullable|integer|exists:plots,id',
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'category' => 'required|in:labor,machinery,materials,phytosanitary,fertilizer,water,insurance,transport,subcontracting,other',
             'description' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',

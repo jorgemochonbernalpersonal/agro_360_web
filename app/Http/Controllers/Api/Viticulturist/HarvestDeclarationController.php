@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\HarvestDeclaration;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class HarvestDeclarationController extends BaseApiController
 {
@@ -47,7 +48,7 @@ class HarvestDeclarationController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'declaration_year' => 'required|integer|min:2000|max:2100',
             'declaration_date' => 'required|date',
             'authority' => 'nullable|string|max:255',

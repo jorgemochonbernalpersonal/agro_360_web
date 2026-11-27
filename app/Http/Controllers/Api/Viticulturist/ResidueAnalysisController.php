@@ -7,6 +7,7 @@ use App\Http\Resources\Api\ResidueAnalysisResource;
 use App\Models\ResidueAnalysis;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ResidueAnalysisController extends BaseApiController
 {
@@ -45,7 +46,7 @@ class ResidueAnalysisController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'analysis_date' => 'required|date',
             'laboratory_name' => 'required|string|max:255',
             'sample_type' => 'nullable|string|max:100',

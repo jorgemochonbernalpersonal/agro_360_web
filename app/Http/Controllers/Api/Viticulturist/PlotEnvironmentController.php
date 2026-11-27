@@ -7,6 +7,7 @@ use App\Http\Resources\Api\PlotEnvironmentResource;
 use App\Models\PlotEnvironment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PlotEnvironmentController extends BaseApiController
 {
@@ -41,7 +42,7 @@ class PlotEnvironmentController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'plot_id' => 'required|integer|exists:plots,id',
             'water_intake_nearby' => 'nullable|boolean',
             'water_intake_distance_m' => 'nullable|numeric|min:0',

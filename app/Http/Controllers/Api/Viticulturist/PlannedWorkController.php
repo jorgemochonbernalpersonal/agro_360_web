@@ -7,6 +7,7 @@ use App\Http\Resources\Api\PlannedWorkResource;
 use App\Models\PlannedWork;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PlannedWorkController extends BaseApiController
 {
@@ -68,7 +69,7 @@ class PlannedWorkController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'plot_id' => 'nullable|integer|exists:plots,id',
             'category' => 'required|string|max:100',
             'title' => 'required|string|max:255',

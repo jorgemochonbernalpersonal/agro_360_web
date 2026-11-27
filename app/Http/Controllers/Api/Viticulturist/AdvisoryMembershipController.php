@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Models\AdvisoryMembership;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdvisoryMembershipController extends BaseApiController
 {
@@ -31,7 +32,7 @@ class AdvisoryMembershipController extends BaseApiController
             'company_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:100',
-            'campaign_id' => 'nullable|exists:campaigns,id',
+            'campaign_id' => ['nullable', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
         ]);
 
         $membership = AdvisoryMembership::create([

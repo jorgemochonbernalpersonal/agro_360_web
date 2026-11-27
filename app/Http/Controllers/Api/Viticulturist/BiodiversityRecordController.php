@@ -7,6 +7,7 @@ use App\Http\Resources\Api\BiodiversityRecordResource;
 use App\Models\BiodiversityRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class BiodiversityRecordController extends BaseApiController
 {
@@ -59,7 +60,7 @@ class BiodiversityRecordController extends BaseApiController
 
         $validated = $request->validate([
             'plot_id' => 'required|integer|exists:plots,id',
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'record_type' => 'required|string|max:100',
             'description' => 'required|string|max:500',
             'area_m2' => 'nullable|numeric|min:0',

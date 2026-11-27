@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\CampaignDocument;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CampaignDocumentController extends BaseApiController
 {
@@ -50,7 +51,7 @@ class CampaignDocumentController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'name' => 'required|string|max:255',
             'document_type' => 'required|in:invoice,certificate,lab_report,authorization,map,analysis,other',
             'notes' => 'nullable|string|max:2000',

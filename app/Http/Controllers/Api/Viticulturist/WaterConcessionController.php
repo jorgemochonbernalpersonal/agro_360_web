@@ -7,6 +7,7 @@ use App\Http\Resources\Api\WaterConcessionResource;
 use App\Models\WaterConcession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class WaterConcessionController extends BaseApiController
 {
@@ -45,7 +46,7 @@ class WaterConcessionController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'concession_type' => 'required|in:superficial,subterranea,comunidad_regantes,otro',
             'concession_number' => 'nullable|string|max:100',
             'water_body' => 'required|string|max:255',

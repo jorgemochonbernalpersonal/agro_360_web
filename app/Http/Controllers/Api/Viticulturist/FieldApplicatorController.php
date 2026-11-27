@@ -7,6 +7,7 @@ use App\Http\Resources\Api\FieldApplicatorResource;
 use App\Models\FieldApplicator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FieldApplicatorController extends BaseApiController
 {
@@ -50,7 +51,7 @@ class FieldApplicatorController extends BaseApiController
         $user = $request->user();
 
         $validated = $request->validate([
-            'campaign_id' => 'nullable|integer|exists:campaigns,id',
+            'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
             'name' => 'required|string|max:255',
             'ropo_number' => 'required|string|max:30',
             'ropo_category' => 'nullable|in:basic,qualified,fumigator,pilot',
