@@ -53,7 +53,7 @@ class EnergyUsageController extends BaseApiController
 
         $validated = $request->validate([
             'campaign_id' => ['nullable', 'integer', Rule::exists('campaigns', 'id')->where('viticulturist_id', $user->id)],
-            'machinery_id' => 'nullable|integer|exists:machinery,id',
+            'machinery_id' => ['nullable', 'integer', Rule::exists('machinery', 'id')->where('viticulturist_id', $user->id)],
             'date' => 'required|date',
             'energy_type' => 'required|in:diesel,gasoline,electricity,lpg,natural_gas,water_pump,other',
             'unit' => 'required|in:liters,kwh,m3,kg',

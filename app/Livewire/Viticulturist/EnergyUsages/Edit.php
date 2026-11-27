@@ -6,6 +6,8 @@ use App\Livewire\Viticulturist\AbstractEdit;
 use App\Models\Campaign;
 use App\Models\EnergyUsage;
 use App\Models\Machinery;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class Edit extends AbstractEdit
 {
@@ -71,6 +73,15 @@ class Edit extends AbstractEdit
         };
     }
 
+    public function save(): mixed
+    {
+        // Ni el middleware de rol ni mount() se repiten en /livewire/update.
+        abort_unless(Auth::user()?->hasViticulturistAccess(), 403);
+        $this->authorizeOwnership($this->energyUsage);
+
+        return parent::save();
+    }
+
     protected function recalculate(string $qty, string $cost, string $type): void
     {
         if ($qty) {
@@ -96,7 +107,7 @@ class Edit extends AbstractEdit
             'unit' => 'required|in:'.implode(',', array_keys(EnergyUsage::UNITS)),
             'quantity' => 'required|numeric|min:0.001',
             'cost_per_unit' => 'nullable|numeric|min:0',
-            'machinery_id' => 'nullable|exists:machinery,id',
+            'machinery_id' => ['nullable', Rule::exists('machinery', 'id')->where('viticulturist_id', $this->viticulturistId())],
             'usage_description' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
         ];

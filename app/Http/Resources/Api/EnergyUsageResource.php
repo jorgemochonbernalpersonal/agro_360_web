@@ -25,7 +25,10 @@ class EnergyUsageResource extends JsonResource
             'co2_kg_equivalent' => $this->co2_kg_equivalent !== null ? (float) $this->co2_kg_equivalent : null,
             'usage_description' => $this->usage_description,
             'notes' => $this->notes,
-            'machinery_name' => $this->whenLoaded('machinery', fn () => $this->machinery->name),
+            // Hay referencias históricas a maquinaria de otro usuario: su nombre no se publica.
+            'machinery_name' => $this->whenLoaded('machinery', fn () => $this->machinery->viticulturist_id === $this->viticulturist_id
+                ? $this->machinery->name
+                : null),
         ];
     }
 }

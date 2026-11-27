@@ -6,6 +6,8 @@ use App\Livewire\Viticulturist\AbstractCreate;
 use App\Models\Campaign;
 use App\Models\EnergyUsage;
 use App\Models\Machinery;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class Create extends AbstractCreate
 {
@@ -58,6 +60,14 @@ class Create extends AbstractCreate
         };
     }
 
+    public function save(): mixed
+    {
+        // El middleware de rol de la ruta no se repite en /livewire/update.
+        abort_unless(Auth::user()?->hasViticulturistAccess(), 403);
+
+        return parent::save();
+    }
+
     protected function recalculate(string $qty, string $cost, string $type): void
     {
         if ($qty) {
@@ -83,7 +93,7 @@ class Create extends AbstractCreate
             'unit' => 'required|in:'.implode(',', array_keys(EnergyUsage::UNITS)),
             'quantity' => 'required|numeric|min:0.001',
             'cost_per_unit' => 'nullable|numeric|min:0',
-            'machinery_id' => 'nullable|exists:machinery,id',
+            'machinery_id' => ['nullable', Rule::exists('machinery', 'id')->where('viticulturist_id', $this->viticulturistId())],
             'usage_description' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
         ];
