@@ -82,6 +82,19 @@ class PhytosanitaryTreatment extends Model
     }
 
     /**
+     * The product, only when the owner of the record may see its identity.
+     */
+    public function visibleProductFor(?int $ownerId): ?PhytosanitaryProduct
+    {
+        return $ownerId !== null && $this->product?->isAvailableTo($ownerId) ? $this->product : null;
+    }
+
+    public function productLabelFor(?int $ownerId): string
+    {
+        return $this->visibleProductFor($ownerId)->name ?? __('Producto no disponible');
+    }
+
+    /**
      * Plaga objetivo del tratamiento
      */
     /** @return BelongsTo<Pest, $this> */

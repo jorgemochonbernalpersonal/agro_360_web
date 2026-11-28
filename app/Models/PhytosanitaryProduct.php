@@ -55,7 +55,9 @@ class PhytosanitaryProduct extends Model
 
     public function isAvailableTo(int $userId): bool
     {
-        return $this->user_id === null || $this->user_id === $userId;
+        // A partial select without user_id must not read as a global product.
+        return array_key_exists('user_id', $this->attributes)
+            && ($this->user_id === null || $this->user_id === $userId);
     }
 
     public static function availableExistsRule(int $userId): Exists

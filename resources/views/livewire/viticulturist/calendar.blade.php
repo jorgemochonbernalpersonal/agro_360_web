@@ -322,7 +322,7 @@
 
                                 @if($activity->phytosanitaryTreatment)
                                     <div class="text-sm mt-1 space-y-0.5">
-                                        <p><strong>{{ __('Producto') }}:</strong> {{ $activity->phytosanitaryTreatment->product->name }}</p>
+                                        <p><strong>{{ __('Producto') }}:</strong> {{ $activity->phytosanitaryTreatment->productLabelFor($activity->viticulturist_id) }}</p>
                                         @if($activity->phytosanitaryTreatment->area_treated)
                                             <p><strong>{{ __('Área') }}:</strong> {{ number_format($activity->phytosanitaryTreatment->area_treated, 3) }} ha</p>
                                         @endif
