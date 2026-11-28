@@ -2,7 +2,8 @@
 
 namespace App\Http\Requests\Api\Viticulturist;
 
-use Illuminate\Validation\Rule;
+use App\Models\PhytosanitaryProduct;
+use Illuminate\Validation\Rules\Exists;
 
 class StoreNotebookRequest extends ViticulturistApiRequest
 {
@@ -63,7 +64,7 @@ class StoreNotebookRequest extends ViticulturistApiRequest
     {
         return match ($type) {
             'phytosanitary' => [
-                'product_id' => ['required', 'integer', Rule::exists('phytosanitary_products', 'id')->where(fn ($q) => $q->where(fn ($q2) => $q2->whereNull('user_id')->orWhere('user_id', $this->user()?->id)))],
+                'product_id' => ['required', 'integer', $this->availableProductRule()],
                 'pest_id' => 'nullable|integer|exists:pests,id',
                 'dose_per_hectare' => 'nullable|numeric|min:0',
                 'total_dose' => 'nullable|numeric|min:0',
@@ -118,7 +119,7 @@ class StoreNotebookRequest extends ViticulturistApiRequest
             ],
             'post_harvest' => [
                 'application_type' => 'required|string|in:copper_treatment,sulfur_treatment,wound_sealing,foliar_application,trunk_treatment,other',
-                'product_id' => 'nullable|integer|exists:phytosanitary_products,id',
+                'product_id' => ['nullable', 'integer', $this->availableProductRule()],
                 'treated_area_ha' => 'nullable|numeric|min:0',
                 'dose_per_hectare' => 'nullable|numeric|min:0',
                 'water_volume_liters' => 'nullable|numeric|min:0',
@@ -126,5 +127,10 @@ class StoreNotebookRequest extends ViticulturistApiRequest
             ],
             default => [],
         };
+    }
+
+    private function availableProductRule(): Exists
+    {
+        return PhytosanitaryProduct::availableExistsRule((int) $this->user()?->id);
     }
 }

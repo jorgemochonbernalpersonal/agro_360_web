@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api;
 
 use App\Models\AgriculturalActivity;
+use App\Models\PhytosanitaryProduct;
 use App\Models\PostHarvestTreatment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -49,13 +50,21 @@ class MobileNotebookResource extends JsonResource
         $t = $this->phytosanitaryTreatment;
 
         return array_merge($this->base(), [
-            'product' => $t?->product->name ?? '',
+            'product' => $this->visibleProductName($t?->product) ?? '',
             'dose' => (string) ($t->dose_per_hectare ?? '0'),
             'dose_unit' => 'kg/ha',
             'pest' => $t?->target_pest,
             'application_method' => $t?->application_method,
             'safety_period_days' => $t?->reentry_period_days,
         ]);
+    }
+
+    /**
+     * Historical records may point to another user's private product: its name must not be returned.
+     */
+    private function visibleProductName(?PhytosanitaryProduct $product): ?string
+    {
+        return $product?->isAvailableTo($this->viticulturist_id) ? $product->name : null;
     }
 
     private function irrigationArray(): array
@@ -137,7 +146,7 @@ class MobileNotebookResource extends JsonResource
     private function postHarvestArray(): array
     {
         $p = $this->postHarvestTreatment;
-        $productName = $p?->product->name
+        $productName = $this->visibleProductName($p?->product)
             ?? (isset($p->application_type)
                 ? PostHarvestTreatment::APPLICATION_TYPES[$p->application_type]
                 : '');
