@@ -43,7 +43,6 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $activity = $this->treatment->activity;
-        $product = $this->treatment->product;
 
         // No existe una ruta 'activities.show': el tratamiento se consulta desde
         // su ficha del cuaderno, cuyo prefijo depende del rol del destinatario.
@@ -56,7 +55,7 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
             ->subject(__('Recordatorio: Plazo de Seguridad Fitosanitario'))
             ->greeting('📅 Recordatorio de Plazo de Seguridad')
             ->line("El plazo de seguridad para el tratamiento realizado en **{$activity->plot->name}** finalizará pronto.")
-            ->line("**Producto:** {$product->name}")
+            ->line("**Producto:** {$this->productLabel()}")
             ->line("**Fecha de aplicación:** {$activity->activity_date->format('d/m/Y')}")
             ->line("**Fecha segura para cosecha:** {$this->safeDate->format('d/m/Y')}")
             ->line("**Días restantes:** {$this->daysRemaining}")
@@ -74,9 +73,14 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
         return [
             'treatment_id' => $this->treatment->id,
             'activity_id' => $this->treatment->agricultural_activity_id,
-            'product_name' => $this->treatment->product->name,
+            'product_name' => $this->productLabel(),
             'safe_date' => $this->safeDate->toDateString(),
             'days_remaining' => $this->daysRemaining,
         ];
+    }
+
+    private function productLabel(): string
+    {
+        return $this->treatment->productLabelFor($this->treatment->activity?->viticulturist_id);
     }
 }

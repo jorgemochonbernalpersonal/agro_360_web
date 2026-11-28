@@ -76,12 +76,11 @@ trait WithHarvestControlPanel
             $this->hasActiveWithdrawal = true;
             $this->activeWithdrawalTreatments = $activeWithdrawals->map(function ($activity) {
                 $treatment = $activity->phytosanitaryTreatment;
-                $product = $treatment->product;
-                $withdrawalDays = $product->withdrawal_period_days;
+                $withdrawalDays = $treatment->product->withdrawal_period_days;
                 $safeDate = $activity->activity_date->copy()->addDays($withdrawalDays);
 
                 return [
-                    'product_name' => $product->name,
+                    'product_name' => $treatment->productLabelFor($activity->viticulturist_id),
                     'application_date' => $activity->activity_date->format('d/m/Y'),
                     'withdrawal_days' => $withdrawalDays,
                     'safe_date' => $safeDate->format('d/m/Y'),
