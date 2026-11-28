@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Viticulturist\DigitalNotebook;
 
+use App\Livewire\Concerns\WithPhytosanitaryProductAuthorization;
 use App\Models\PhytosanitaryProduct;
 use App\Models\PostHarvestTreatment;
 use App\Models\WineryViticulturist;
@@ -14,6 +15,8 @@ use Livewire\Attributes\Computed;
  */
 class CreatePostHarvest extends AbstractActivityForm
 {
+    use WithPhytosanitaryProductAuthorization;
+
     // ─── Type-specific properties ─────────────────────────────────────────────
 
     public $product_id = '';
@@ -106,7 +109,7 @@ class CreatePostHarvest extends AbstractActivityForm
     protected function rules(): array
     {
         return array_merge($this->commonRules(), [
-            'product_id' => 'nullable|exists:phytosanitary_products,id',
+            'product_id' => ['nullable', 'integer', $this->availableProductRule()],
             'application_type' => 'required|string|in:'.implode(',', array_keys(PostHarvestTreatment::APPLICATION_TYPES)),
             'treated_area_ha' => 'required|numeric|min:0.001',
             'dose_per_hectare' => 'nullable|numeric|min:0',

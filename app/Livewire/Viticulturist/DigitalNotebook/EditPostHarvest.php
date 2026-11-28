@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Viticulturist\DigitalNotebook;
 
+use App\Livewire\Concerns\WithPhytosanitaryProductAuthorization;
 use App\Models\AgriculturalActivity;
 use App\Models\PhytosanitaryProduct;
 use App\Models\PostHarvestTreatment;
 use App\Services\NotebookActivityService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 
 /**
@@ -14,6 +16,8 @@ use Livewire\Attributes\Computed;
  */
 class EditPostHarvest extends AbstractActivityForm
 {
+    use WithPhytosanitaryProductAuthorization;
+
     // ─── Model instances ──────────────────────────────────────────────────────
 
     public AgriculturalActivity $activity;
@@ -69,10 +73,16 @@ class EditPostHarvest extends AbstractActivityForm
         $this->reentry_interval_hours = $this->postHarvestTreatment->reentry_interval_hours ?? '';
     }
 
+    public function hydrate(): void
+    {
+        Gate::authorize('view', $this->activity);
+    }
+
     // ─── Update ───────────────────────────────────────────────────────────────
 
     public function update(): mixed
     {
+        Gate::authorize('update', $this->activity);
         $this->validate();
         $this->authorizeCreateActivityForPlot($this->plot_id);
 
@@ -118,7 +128,7 @@ class EditPostHarvest extends AbstractActivityForm
     protected function rules(): array
     {
         return array_merge($this->commonRules(), [
-            'product_id' => 'nullable|exists:phytosanitary_products,id',
+            'product_id' => ['nullable', 'integer', $this->availableProductRule()],
             'application_type' => 'required|string|in:'.implode(',', array_keys(PostHarvestTreatment::APPLICATION_TYPES)),
             'treated_area_ha' => 'required|numeric|min:0.001',
             'dose_per_hectare' => 'nullable|numeric|min:0',
@@ -126,5 +136,10 @@ class EditPostHarvest extends AbstractActivityForm
             'water_volume_liters' => 'nullable|numeric|min:0',
             'reentry_interval_hours' => 'nullable|integer|min:0|max:168',
         ]);
+    }
+
+    protected function messages(): array
+    {
+        return ['product_id.exists' => __('Selecciona un producto')];
     }
 }

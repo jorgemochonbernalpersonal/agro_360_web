@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Viticulturist\DigitalNotebook;
 
+use App\Livewire\Concerns\WithPhytosanitaryProductAuthorization;
 use App\Models\FieldApplicator;
 use App\Models\Pest;
 use App\Models\PhytosanitaryProduct;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Auth;
 
 class CreatePhytosanitaryTreatment extends AbstractActivityForm
 {
+    use WithPhytosanitaryProductAuthorization;
+
     // ─── Type-specific properties ─────────────────────────────────────────────
 
     public $product_id = '';
@@ -114,7 +117,7 @@ class CreatePhytosanitaryTreatment extends AbstractActivityForm
     #[\Livewire\Attributes\Computed]
     public function selectedProduct(): ?PhytosanitaryProduct
     {
-        return $this->product_id ? PhytosanitaryProduct::find($this->product_id) : null;
+        return $this->findAvailableProduct($this->product_id);
     }
 
     // ─── Save ─────────────────────────────────────────────────────────────────
@@ -184,7 +187,7 @@ class CreatePhytosanitaryTreatment extends AbstractActivityForm
     protected function rules(): array
     {
         return array_merge($this->commonRules(), [
-            'product_id' => 'required|exists:phytosanitary_products,id',
+            'product_id' => ['required', 'integer', $this->availableProductRule()],
             'dose_per_hectare' => 'required|numeric|min:0.01|max:100',
             'total_dose' => 'nullable|numeric|min:0',
             'area_treated' => 'required|numeric|min:0.01',

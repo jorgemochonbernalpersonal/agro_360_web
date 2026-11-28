@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Viticulturist\DigitalNotebook;
 
+use App\Livewire\Concerns\WithPhytosanitaryProductAuthorization;
 use App\Models\AgriculturalActivity;
 use App\Models\FieldApplicator;
 use App\Models\Pest;
@@ -10,9 +11,12 @@ use App\Models\PhytosanitaryTreatment;
 use App\Services\NotebookActivityService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class EditPhytosanitaryTreatment extends AbstractActivityForm
 {
+    use WithPhytosanitaryProductAuthorization;
+
     // ─── Model instances ──────────────────────────────────────────────────────
 
     public AgriculturalActivity $activity;
@@ -153,13 +157,19 @@ class EditPhytosanitaryTreatment extends AbstractActivityForm
     #[\Livewire\Attributes\Computed]
     public function selectedProduct(): ?PhytosanitaryProduct
     {
-        return $this->product_id ? PhytosanitaryProduct::find($this->product_id) : null;
+        return $this->findAvailableProduct($this->product_id);
+    }
+
+    public function hydrate(): void
+    {
+        Gate::authorize('view', $this->activity);
     }
 
     // ─── Update ───────────────────────────────────────────────────────────────
 
     public function update(): mixed
     {
+        Gate::authorize('update', $this->activity);
         $this->validate();
         $this->authorizeCreateActivityForPlot($this->plot_id);
 
@@ -223,7 +233,7 @@ class EditPhytosanitaryTreatment extends AbstractActivityForm
     protected function rules(): array
     {
         return array_merge($this->commonRules(), [
-            'product_id' => 'required|exists:phytosanitary_products,id',
+            'product_id' => ['required', 'integer', $this->availableProductRule()],
             'dose_per_hectare' => 'required|numeric|min:0.01|max:100',
             'total_dose' => 'nullable|numeric|min:0',
             'area_treated' => 'required|numeric|min:0.01',

@@ -217,16 +217,17 @@ abstract class AbstractActivityIndex extends Component
     protected function eagerLoadRelations(): array
     {
         $base = ['plot', 'plotPlanting.grapeVariety', 'crew', 'campaign'];
+        $availableProduct = fn ($query) => $query->availableTo((int) Auth::id());
 
         return array_merge($base, match ($this->activityType()) {
-            'phytosanitary' => ['phytosanitaryTreatment.product', 'phytosanitaryTreatment.pest'],
+            'phytosanitary' => ['phytosanitaryTreatment.product' => $availableProduct, 'phytosanitaryTreatment.pest'],
             'fertilization' => ['fertilization'],
             'irrigation' => ['irrigation'],
             'cultural' => ['culturalWork'],
             'observation' => ['observation'],
             'harvest' => ['harvest'],
             'pruning' => ['culturalWork'],
-            'post_harvest' => ['postHarvestTreatment.product'],
+            'post_harvest' => ['postHarvestTreatment.product' => $availableProduct],
             default => [],
         });
     }

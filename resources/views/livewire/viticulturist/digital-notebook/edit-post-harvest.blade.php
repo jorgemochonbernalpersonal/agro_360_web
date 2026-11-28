@@ -64,10 +64,14 @@
                     <flux:label>{{ __('Producto Fitosanitario') }}</flux:label>
                     <flux:select wire:model="product_id" data-cy="product-select">
                         <option value="">{{ __('Sin producto específico') }}</option>
+                        @if(is_numeric($product_id) && ! $products->contains('id', $product_id))
+                            <option value="{{ $product_id }}" disabled>{{ __('Selecciona un producto') }}</option>
+                        @endif
                         @foreach($products as $product)
                             <option value="{{ $product->id }}">{{ $product->name }}</option>
                         @endforeach
                     </flux:select>
+                    <flux:error name="product_id" />
                 </flux:field>
                 <flux:field>
                     <flux:label required>{{ __('Superficie Tratada') }}</flux:label>

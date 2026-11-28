@@ -116,7 +116,7 @@
 
                             @if($activityType === 'phytosanitary' && $activity->phytosanitaryTreatment)
                                 <p class="text-xs font-semibold text-zinc-700 truncate">
-                                    {{ $activity->phytosanitaryTreatment->product->name }}
+                                    {{ $activity->phytosanitaryTreatment->product?->name ?? '—' }}
                                 </p>
                                 @if($activity->phytosanitaryTreatment->area_treated)
                                     <p class="text-xs text-zinc-500">
