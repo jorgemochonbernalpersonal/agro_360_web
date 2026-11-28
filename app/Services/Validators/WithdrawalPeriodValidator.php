@@ -73,10 +73,12 @@ class WithdrawalPeriodValidator
         $product = $treatment->product;
         $withdrawalPeriod = $product->withdrawal_period_days;
         $daysSinceTreatment = $lastTreatment->activity_date->diffInDays($harvestDate);
+        $visibleProduct = $treatment->visibleProductFor($lastTreatment->viticulturist_id);
+        $productLabel = $treatment->productLabelFor($lastTreatment->viticulturist_id);
 
         $lastTreatmentInfo = [
             'treatment_date' => $lastTreatment->activity_date->format('d/m/Y'),
-            'product_name' => $product->name,
+            'product_name' => $productLabel,
             'withdrawal_period' => $withdrawalPeriod,
             'days_since_treatment' => $daysSinceTreatment,
             'days_remaining' => max(0, $withdrawalPeriod - $daysSinceTreatment),
@@ -87,10 +89,9 @@ class WithdrawalPeriodValidator
             $daysRemaining = $withdrawalPeriod - $daysSinceTreatment;
             $errors[] = sprintf(
                 'No se puede cosechar: faltan %d día(s) para cumplir el plazo de seguridad. '.
-                'Último tratamiento: %s (%s) el %s. Plazo de seguridad: %d días.',
+                'Último tratamiento: %s el %s. Plazo de seguridad: %d días.',
                 $daysRemaining,
-                $product->name,
-                $product->registration_number,
+                $visibleProduct ? "{$visibleProduct->name} ({$visibleProduct->registration_number})" : $productLabel,
                 $lastTreatment->activity_date->format('d/m/Y'),
                 $withdrawalPeriod
             );
@@ -167,15 +168,15 @@ class WithdrawalPeriodValidator
             ];
         }
 
-        $product = $lastTreatment->phytosanitaryTreatment->product;
-        $withdrawalPeriod = $product->withdrawal_period_days;
+        $treatment = $lastTreatment->phytosanitaryTreatment;
+        $withdrawalPeriod = $treatment->product->withdrawal_period_days;
         $minHarvestDate = $lastTreatment->activity_date->copy()->addDays($withdrawalPeriod);
 
         return [
             'min_harvest_date' => $minHarvestDate,
             'last_treatment' => [
                 'date' => $lastTreatment->activity_date,
-                'product' => $product->name,
+                'product' => $treatment->productLabelFor($lastTreatment->viticulturist_id),
                 'withdrawal_period' => $withdrawalPeriod,
             ],
         ];

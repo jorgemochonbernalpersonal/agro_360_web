@@ -346,10 +346,9 @@ class PacComplianceValidator
                 } elseif ($product->registration_status === 'expired') {
                     $errors[] = 'Producto con registro CADUCADO - No se puede usar';
                 } elseif ($product->registration_expiry_date && $product->registration_expiry_date->lessThan(now())) {
-                    $errors[] = sprintf(
-                        'Registro del producto caducado el %s',
-                        $product->registration_expiry_date->format('d/m/Y')
-                    );
+                    $errors[] = $treatment->visibleProductFor($activity->viticulturist_id)
+                        ? sprintf('Registro del producto caducado el %s', $product->registration_expiry_date->format('d/m/Y'))
+                        : 'Registro del producto caducado';
                 }
             }
 
