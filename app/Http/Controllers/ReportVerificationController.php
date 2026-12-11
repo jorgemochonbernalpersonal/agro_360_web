@@ -2,36 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AgriculturalActivity;
+use App\Enums\ReportVerificationState;
 use App\Models\OfficialReport;
-use Illuminate\Support\Facades\Log;
+use App\Services\Reports\ReportVerifier;
 
-/**
- * Report Verification Controller
- *
- * Handles public verification of official reports using verification codes.
- *
- * IMPORTANT FIX (2025-12-23):
- * The PDF integrity verification was failing because the path was being
- * constructed incorrectly using storage_path('app/' . $path) which duplicated
- * the path. This has been fixed to use Storage::disk('local')->get() instead.
- *
- * @see https://github.com/agro365/issues/verification-fix
- */
 class ReportVerificationController extends Controller
 {
-    /**
-     * Verificar autenticidad de un informe oficial
-     *
-     * @param string $code Código de verificación
-     *
-     * @return \Illuminate\View\View
-     */
-    public function verify(string $code)
+    public const PUBLIC_STATISTICS = [
+        'total_activities' => 'Total de actividades',
+        'phytosanitary_count' => 'Tratamientos fitosanitarios',
+        'fertilization_count' => 'Fertilizaciones',
+        'irrigation_count' => 'Riegos',
+        'cultural_count' => 'Labores culturales',
+        'observation_count' => 'Observaciones',
+        'harvest_count' => 'Cosechas',
+        'total_treatments' => 'Total de tratamientos',
+    ];
+
+    public function verify(string $code, ReportVerifier $verifier)
     {
-        // Buscar el informe por código de verificación
         $report = OfficialReport::where('verification_code', $code)
-            ->with(['user.profile.province'])
+            ->with('user')
             ->first();
 
         if (! $report) {
@@ -42,205 +33,68 @@ class ReportVerificationController extends Controller
             ]);
         }
 
-        // Incrementar contador de verificaciones
         $report->incrementVerificationCount();
 
-        // Verificar si el informe es válido
-        $isValid = $report->isValid();
-
-        // Verificar integridad del hash
-        $integrityValid = $this->verifyIntegrity($report);
-
-        $message = $isValid && $integrityValid
-            ? '✓ Este informe es válido y auténtico. La integridad del documento ha sido verificada.'
-            : '✗ Este informe ha sido invalidado o modificado.';
-
-        if (! $isValid && $report->invalidation_reason) {
-            $message .= ' Motivo: '.$report->invalidation_reason;
-        } elseif (! $integrityValid) {
-            $message .= ' El contenido del documento ha sido modificado después de la firma.';
-        }
+        $state = $verifier->verify($report);
 
         return view('reports.verification-result', [
             'found' => true,
-            'report' => $report,
-            'is_valid' => $isValid && $integrityValid,
-            'integrity_valid' => $integrityValid,
-            'message' => $message,
+            'info' => $this->publicInfo($report, $state),
+            'state' => $state,
+            'is_valid' => $state->isCryptographic(),
+            'integrity_valid' => in_array($state, [ReportVerificationState::Authenticated, ReportVerificationState::Limited], true),
+            'message' => $this->message($state),
             'code' => $code,
         ]);
     }
 
     /**
-     * Verificar la integridad del hash del informe
+     * Only what the public page prints; the model (signed_ip, holder NIF, signature metadata) never reaches the view.
+     *
+     * @return array<string, mixed>
      */
-    protected function verifyIntegrity(OfficialReport $report): bool
+    private function publicInfo(OfficialReport $report, ReportVerificationState $state): array
     {
-        try {
-            // MÉTODO 1 (PRIMARIO): Verificar hash del PDF real si existe
-            // Esto es más confiable que reconstruir datos que pueden cambiar de orden
+        return [
+            'type' => $report->report_icon.' '.$report->report_type_name,
+            'period' => $report->period_start->format('d/m/Y').' - '.$report->period_end->format('d/m/Y'),
+            'generated_at' => $report->created_at->format('d/m/Y H:i:s'),
+            'size' => $report->formatted_pdf_size,
+            'holder_name' => $report->user->name,
+            'signature_hash' => $report->signature_hash,
+            'signed_at' => $report->signed_at->format('d/m/Y H:i:s'),
+            'verification_count' => $report->verification_count,
+            'statistics' => $state->isCryptographic() ? $this->statistics($report) : [],
+        ];
+    }
 
-            // Verificar si el PDF existe usando Storage
-            if ($report->pdfExists()) {
-                $metadata = $report->signature_metadata ?? [];
-                $originalPdfHash = $metadata['pdf_hash'] ?? null;
+    /**
+     * Whitelisted aggregate counts only, keyed by their technical key (labels are resolved when rendering).
+     *
+     * @return array<string, int>
+     */
+    private function statistics(OfficialReport $report): array
+    {
+        $metadata = is_array($report->report_metadata) ? $report->report_metadata : [];
+        $statistics = [];
 
-                if ($originalPdfHash) {
-                    // Obtener el hash del PDF actual usando Storage
-                    $pdfContent = \Storage::disk('local')->get($report->pdf_path);
-                    $currentPdfHash = hash('sha256', $pdfContent);
-
-                    Log::info('Verificando PDF real', [
-                        'report_id' => $report->id,
-                        'pdf_path' => $report->pdf_path,
-                        'original_hash' => substr($originalPdfHash, 0, 16).'...',
-                        'current_hash' => substr($currentPdfHash, 0, 16).'...',
-                        'match' => $originalPdfHash === $currentPdfHash,
-                    ]);
-
-                    // Si el PDF coincide, el informe es íntegro
-                    if ($originalPdfHash === $currentPdfHash) {
-                        return true;
-                    }
-
-                    // Si no coincide, el PDF fue modificado
-                    Log::warning('PDF hash mismatch - archivo modificado', [
-                        'report_id' => $report->id,
-                        'expected' => $originalPdfHash,
-                        'actual' => $currentPdfHash,
-                    ]);
-
-                    return false;
-                }
+        foreach (array_keys(self::PUBLIC_STATISTICS) as $key) {
+            if (isset($metadata[$key]) && is_int($metadata[$key])) {
+                $statistics[$key] = $metadata[$key];
             }
-
-            // MÉTODO 2 (FALLBACK): Reconstruir signatureData y verificar
-            // Solo si PDF no existe o no tiene hash guardado
-            Log::info('PDF no disponible, verificando via signatureData', [
-                'report_id' => $report->id,
-            ]);
-
-            // Reconstruir los datos de firma según el tipo de informe
-            if ($report->report_type === 'phytosanitary_treatments') {
-                $treatments = AgriculturalActivity::ofType('phytosanitary')
-                    ->forUser($report->user_id)
-                    ->whereBetween('activity_date', [$report->period_start, $report->period_end])
-                    ->with(['plotPlanting', 'phytosanitaryTreatment.product', 'plot'])
-                    ->get();
-
-                $stats = [
-                    'total_treatments' => $treatments->count(),
-                    'total_area_treated' => $treatments->sum(function ($t) {
-                        return $t->phytosanitaryTreatment->area_treated ?? 0;
-                    }),
-                    'products_used' => $treatments
-                        ->pluck('phytosanitaryTreatment.product.name')
-                        ->unique()
-                        ->filter()
-                        ->values()
-                        ->toArray(),
-                    'plots_affected' => $treatments->pluck('plot.name')->unique()->count(),
-                ];
-
-                // Obtener hash del PDF original (almacenado en metadata)
-                $metadata = $report->signature_metadata ?? [];
-                $originalPdfHash = $metadata['pdf_hash'] ?? null;
-
-                // Si no hay hash guardado, el informe no puede verificarse
-                if (! $originalPdfHash) {
-                    \Log::warning('PDF hash no encontrado en signature_metadata', [
-                        'report_id' => $report->id,
-                    ]);
-
-                    return false;
-                }
-
-                $signatureData = [
-                    'type' => 'phytosanitary_treatments',
-                    'user_id' => $report->user_id,
-                    'period_start' => $report->period_start->toDateString(),
-                    'period_end' => $report->period_end->toDateString(),
-                    'treatment_ids' => $treatments->pluck('id')->toArray(),
-                    'stats' => $stats,
-                    'pdf_hash' => $originalPdfHash, // Hash del PDF original usado en la firma
-                    'timestamp' => $report->signed_at->toIso8601String(),
-                ];
-
-                // Recuperar nonce y versión del metadata (ya cargado arriba)
-                if (isset($metadata['nonce'])) {
-                    $signatureData['nonce'] = $metadata['nonce'];
-                }
-                if (isset($metadata['signature_version'])) {
-                    $signatureData['signature_version'] = $metadata['signature_version'];
-                }
-
-            } else {
-                $campaignId = $report->report_metadata['campaign_id'] ?? null;
-
-                if (! $campaignId) {
-                    return false;
-                }
-
-                $activities = AgriculturalActivity::forUser($report->user_id)
-                    ->forCampaign($campaignId)
-                    ->get();
-
-                $stats = [
-                    'total_activities' => $activities->count(),
-                    'phytosanitary_count' => $activities->where('activity_type', 'phytosanitary')->count(),
-                    'fertilization_count' => $activities->where('activity_type', 'fertilization')->count(),
-                    'irrigation_count' => $activities->where('activity_type', 'irrigation')->count(),
-                    'cultural_count' => $activities->where('activity_type', 'cultural')->count(),
-                    'observation_count' => $activities->where('activity_type', 'observation')->count(),
-                    'harvest_count' => $activities->where('activity_type', 'harvest')->count(),
-                ];
-
-                // Obtener hash del PDF original (almacenado en metadata)
-                $metadata = $report->signature_metadata ?? [];
-                $originalPdfHash = $metadata['pdf_hash'] ?? null;
-
-                // Si no hay hash guardado, el informe no puede verificarse
-                if (! $originalPdfHash) {
-                    \Log::warning('PDF hash no encontrado en signature_metadata', [
-                        'report_id' => $report->id,
-                    ]);
-
-                    return false;
-                }
-
-                $signatureData = [
-                    'type' => 'full_digital_notebook',
-                    'user_id' => $report->user_id,
-                    'campaign_id' => $campaignId,
-                    'campaign_name' => $report->report_metadata['campaign_name'] ?? '',
-                    'period_start' => $report->period_start->toDateString(),
-                    'period_end' => $report->period_end->toDateString(),
-                    'activity_ids' => $activities->pluck('id')->toArray(),
-                    'stats' => $stats,
-                    'pdf_hash' => $originalPdfHash, // Hash del PDF original usado en la firma
-                    'timestamp' => $report->signed_at->toIso8601String(),
-                ];
-
-                // Recuperar nonce y versión del metadata (ya cargado arriba)
-                if (isset($metadata['nonce'])) {
-                    $signatureData['nonce'] = $metadata['nonce'];
-                }
-                if (isset($metadata['signature_version'])) {
-                    $signatureData['signature_version'] = $metadata['signature_version'];
-                }
-            }
-
-            // Verificar el hash
-            return OfficialReport::verifySignatureHash($signatureData, $report->signature_hash);
-
-        } catch (\Exception $e) {
-            Log::error('Error verificando integridad del informe', [
-                'report_id' => $report->id,
-                'error' => $e->getMessage(),
-            ]);
-
-            // En caso de error, asumir que no es válido por seguridad
-            return false;
         }
+
+        return $statistics;
+    }
+
+    private function message(ReportVerificationState $state): string
+    {
+        return match ($state) {
+            ReportVerificationState::Authenticated => __('✓ Informe verificado. La firma técnica del sistema ha sido autenticada y la integridad del PDF comprobada.'),
+            ReportVerificationState::SignatureOnly => __('✓ Firma autenticada. El archivo PDF no está disponible, por lo que no se ha podido comprobar su integridad.'),
+            ReportVerificationState::Limited => __('⚠ Verificación limitada. El PDF coincide con el hash registrado en su emisión, pero este documento es anterior a la firma verificable y no se ha podido comprobar su firma. Este resultado no acredita la autenticidad del documento.'),
+            ReportVerificationState::Invalidated => __('✗ Este informe ha sido invalidado. Contacte con la entidad emisora si necesita más información.'),
+            ReportVerificationState::Unverifiable => __('✗ No se ha podido verificar este informe: el documento o sus datos de firma no coinciden con lo registrado.'),
+        };
     }
 }

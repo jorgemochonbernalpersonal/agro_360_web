@@ -458,7 +458,7 @@
                     <flux:callout variant="info" icon="information-circle">
                         <flux:callout.heading>{{ __('¿Qué es la Firma Digital?') }}</flux:callout.heading>
                         <flux:callout.text>
-                            {{ __('La firma digital en Agro365 utiliza una contraseña específica para firmar documentos (diferente a tu contraseña de usuario) para generar un hash SHA-256 único que garantiza la autenticidad e integridad de cada informe oficial. Esta firma es legalmente válida y cumple con los requisitos normativos para documentación agrícola.') }}
+                            {{ __('La firma digital en Agro365 utiliza una contraseña específica para firmar documentos (diferente a tu contraseña de usuario) para generar un hash SHA-256 único que permite comprobar la integridad de cada informe oficial. Es una firma técnica del sistema: permite comprobar que el documento no se ha modificado desde su emisión, pero no equivale a una firma electrónica cualificada.') }}
                         </flux:callout.text>
                     </flux:callout>
 
@@ -471,10 +471,10 @@
                                 </div>
                             </x-slot:header>
                             <ul class="text-sm text-zinc-600 space-y-1">
-                                <li>✓ {{ __('Autenticidad garantizada') }}</li>
+                                <li>✓ {{ __('Comprobación técnica de la firma') }}</li>
                                 <li>✓ {{ __('Integridad del documento') }}</li>
-                                <li>✓ {{ __('No repudio (no puedes negar la firma)') }}</li>
-                                <li>✓ {{ __('Cumplimiento normativo') }}</li>
+                                <li>✓ {{ __('Trazabilidad de la emisión e integridad técnica del documento') }}</li>
+                                <li>✓ {{ __('Estado de verificación consultable por QR') }}</li>
                             </ul>
                         </x-agro.card>
                         <x-agro.card>
@@ -698,7 +698,7 @@
                         <flux:callout.heading>{{ __('Seguridad de tu Firma') }}</flux:callout.heading>
                         <flux:callout.text>
                             <ul class="space-y-1 mt-1">
-                                <li>• {{ __('Tu contraseña de firma digital se verifica en cada firma para garantizar la autenticidad') }}</li>
+                                <li>• {{ __('Tu contraseña de firma digital se verifica en cada firma para confirmar que la firma la realiza su titular') }}</li>
                                 <li>• {{ __('Cada documento genera un hash SHA-256 único e irreversible') }}</li>
                                 <li>• {{ __('Registramos la IP y dispositivo de cada firma para auditoría') }}</li>
                                 <li>• {{ __('Los documentos firmados no pueden modificarse sin invalidar la firma') }}</li>

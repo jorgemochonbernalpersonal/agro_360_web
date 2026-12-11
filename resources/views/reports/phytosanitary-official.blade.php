@@ -384,7 +384,7 @@
                     @if(file_exists(public_path('images/logo.png')))
                         <img src="{{ public_path('images/logo.png') }}" style="max-height: 50px;" alt="Agro365">
                     @endif
-                    <div style="font-size: 7pt; color: #666; margin-top: 5px;">Sistema Certificado</div>
+                    <div style="font-size: 7pt; color: #666; margin-top: 5px;">Documento generado por Agro365</div>
                 </td>
             </tr>
         </table>
@@ -465,7 +465,7 @@
         </div>
 
         <div class="official-stamp">
-            ✓ DOCUMENTO OFICIAL FIRMADO ELECTRÓNICAMENTE
+            ✓ {{ __('DOCUMENTO GENERADO Y FIRMADO TÉCNICAMENTE POR AGRO365') }}
         </div>
 
         {{-- Tabla de Tratamientos --}}
@@ -538,7 +538,7 @@
 
         {{-- Sección de Firma y Verificación Mejorada --}}
         <div class="signature-section">
-            <h3>{{ __('🔐 Firma Electrónica y Verificación') }}</h3>
+            <h3>{{ __('🔐 Firma técnica y estado de verificación') }}</h3>
             <div class="info-grid mb-15">
                 <div class="info-row">
                     <span class="info-label">{{ __('Firmado por:') }}</span>
@@ -563,7 +563,7 @@
             </div>
 
             <div class="qr-container">
-                <p>{{ __('Escanea para verificar autenticidad') }}</p>
+                <p>{{ __('Escanea para consultar el estado de verificación') }}</p>
                 <img src="{{ $qr_code_url }}" alt="QR Code de Verificación" style="width: 150px; height: 150px;">
                 <small>
                     O accede manualmente a:<br>
@@ -575,11 +575,9 @@
         {{-- Pie de Página Legal Mejorado --}}
         <div class="legal-footer">
             <p style="margin-bottom: 8px;">
-                <strong>{{ __('⚠️ IMPORTANTE:') }}</strong> Este documento ha sido generado automáticamente por el sistema certificado Agro365 
-                y firmado electrónicamente conforme al Real Decreto 1311/2012 sobre uso sostenible de productos fitosanitarios.
+                <strong>{{ __('⚠️ IMPORTANTE:') }}</strong> {{ __('Este documento ha sido generado por Agro365 y lleva una firma técnica del sistema. La firma técnica no equivale a una firma electrónica cualificada ni certifica el cumplimiento fitosanitario del contenido.') }}
             </p>
-            <p>{{ __('La autenticidad de este documento puede ser verificada escaneando el código QR o accediendo al enlace de verificación proporcionado.
-                Cualquier modificación del contenido invalidará la firma electrónica.') }}</p>
+            <p>{{ __('El estado de verificación de este documento puede consultarse escaneando el código QR o accediendo al enlace de verificación. Cualquier modificación del contenido impedirá que la comprobación de integridad sea satisfactoria.') }}</p>
         </div>
     </div>
 

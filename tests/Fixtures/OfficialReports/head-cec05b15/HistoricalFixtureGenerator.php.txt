@@ -1,0 +1,149 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\GenerateOfficialReportJob;
+use App\Models\AgriculturalActivity;
+use App\Models\Campaign;
+use App\Models\OfficialReport;
+use App\Models\PhytosanitaryTreatment;
+use App\Services\OfficialReportService;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Viticulturist\PhytosanitaryProducts\Concerns\HistoricalForeignProductScenario;
+use Tests\TestCase;
+
+/** Throwaway generator, only ever run inside the isolated copy of HEAD. */
+class HistoricalFixtureGeneratorTest extends TestCase
+{
+    use HistoricalForeignProductScenario, RefreshDatabase;
+
+    private const OUT = '<output-directory>';
+
+    private const STATS_NOTEBOOK = ['total_activities', 'phytosanitary_count', 'fertilization_count', 'irrigation_count', 'cultural_count', 'observation_count', 'harvest_count'];
+
+    private const STATS_PHYTO = ['total_treatments', 'total_area_treated', 'products_used', 'plots_affected'];
+
+    public function test_generate_head_fixtures(): void
+    {
+        Model::preventLazyLoading(false);
+        Mail::fake();
+        Notification::fake();
+        Storage::fake('local');
+        $this->travelTo(Carbon::parse('2026-06-20 10:00:00'));
+        $this->scenario();
+        $this->plot->update(['area' => 5]);
+        @mkdir(self::OUT, 0777, true);
+
+        $this->treat('2026-05-10');
+        $this->treat('2026-06-15');
+
+        $this->export('notebook_whole_campaign', $this->issueNotebook(['start_date' => null, 'end_date' => null], $this->campaign->start_date, $this->campaign->end_date));
+        $this->export('notebook_batch_period', $this->issueNotebook(['start_date' => '2026-05-01', 'end_date' => '2026-05-31'], '2026-05-01', '2026-05-31'));
+        $this->export('phytosanitary_period', $this->issuePhyto('2026-05-01', '2026-06-30'));
+
+        $this->assertTrue(true);
+    }
+
+    private function issueNotebook(array $dates, $rowStart, $rowEnd): array
+    {
+        $this->travel(1)->seconds();
+        $report = OfficialReport::create([
+            'user_id' => $this->owner->id, 'report_type' => 'full_digital_notebook',
+            'period_start' => $rowStart, 'period_end' => $rowEnd,
+            'report_metadata' => ['campaign_id' => $this->campaign->id, 'campaign_name' => $this->campaign->name],
+            'verification_code' => OfficialReport::generateVerificationCode(), 'is_valid' => false, 'processing_status' => 'pending',
+            'signature_hash' => 'TEMP_'.uniqid(), 'signed_at' => now(), 'signed_ip' => '127.0.0.1',
+        ]);
+
+        (new GenerateOfficialReportJob($report->id, $this->owner->id, 'full_digital_notebook', $dates + ['campaign_id' => $this->campaign->id]))
+            ->handle(app(OfficialReportService::class));
+
+        $report = $report->fresh();
+        $activityIds = AgriculturalActivity::forUser($this->owner->id)->forCampaign($this->campaign->id)
+            ->when($dates['start_date'] ?? null, fn ($q) => $q->whereBetween('activity_date', [Carbon::parse($dates['start_date']), Carbon::parse($dates['end_date'])]))
+            ->pluck('id')->all();
+
+        $payload = [
+            'type' => 'full_digital_notebook', 'user_id' => $this->owner->id,
+            'campaign_id' => $this->campaign->id, 'campaign_name' => $this->campaign->name,
+            'period_start' => $this->campaign->start_date->toDateString(), 'period_end' => $this->campaign->end_date->toDateString(),
+            'activity_ids' => $activityIds,
+            'stats' => array_intersect_key($report->report_metadata, array_flip(self::STATS_NOTEBOOK)),
+            'pdf_hash' => $report->signature_metadata['pdf_hash'], 'timestamp' => now()->toIso8601String(),
+            'nonce' => $report->signature_metadata['nonce'], 'signature_version' => $report->signature_metadata['signature_version'],
+        ];
+
+        return [$report, $payload];
+    }
+
+    private function issuePhyto(string $start, string $end): array
+    {
+        $this->travel(1)->seconds();
+        $report = OfficialReport::create([
+            'user_id' => $this->owner->id, 'report_type' => 'phytosanitary_treatments',
+            'period_start' => $start, 'period_end' => $end, 'report_metadata' => [],
+            'verification_code' => OfficialReport::generateVerificationCode(), 'is_valid' => false, 'processing_status' => 'pending',
+            'signature_hash' => 'TEMP_'.uniqid(), 'signed_at' => now(), 'signed_ip' => '127.0.0.1',
+        ]);
+
+        (new GenerateOfficialReportJob($report->id, $this->owner->id, 'phytosanitary_treatments', ['start_date' => $start, 'end_date' => $end]))
+            ->handle(app(OfficialReportService::class));
+
+        $report = $report->fresh();
+        $ids = AgriculturalActivity::ofType('phytosanitary')->forUser($this->owner->id)->whereBetween('activity_date', [$start, $end])->pluck('id')->all();
+
+        $payload = [
+            'type' => 'phytosanitary_treatments', 'user_id' => $this->owner->id,
+            'period_start' => $start, 'period_end' => $end, 'treatment_ids' => $ids,
+            'stats' => array_intersect_key($report->report_metadata, array_flip(self::STATS_PHYTO)),
+            'pdf_hash' => $report->signature_metadata['pdf_hash'], 'timestamp' => now()->toIso8601String(),
+            'nonce' => $report->signature_metadata['nonce'], 'signature_version' => $report->signature_metadata['signature_version'],
+        ];
+
+        return [$report, $payload];
+    }
+
+    private function export(string $name, array $issued): void
+    {
+        [$report, $payload] = $issued;
+
+        $this->assertSame('completed', $report->processing_status, (string) $report->processing_error);
+        $pdf = Storage::disk('local')->get($report->pdf_path);
+        $this->assertSame(hash('sha256', $pdf), $report->signature_metadata['pdf_hash']);
+        $this->assertTrue(OfficialReport::verifySignatureHash($payload, $report->signature_hash), "HEAD payload reconstruction must verify for {$name}");
+
+        file_put_contents(self::OUT.'/'.$name.'.json', json_encode([
+            'generated_from' => 'HEAD cec05b1517a3752146b0f04b89e3ef6bc32d9c1e (isolated copy)',
+            'pdf_engine' => str_starts_with($pdf, '%PDF') ? 'dompdf (real PDF)' : 'unknown',
+            'report' => [
+                'report_type' => $report->report_type,
+                'period_start' => $report->period_start->toDateString(), 'period_end' => $report->period_end->toDateString(),
+                'signature_hash' => $report->signature_hash, 'signature_metadata' => $report->signature_metadata,
+                'report_metadata' => $report->report_metadata, 'verification_code' => $report->verification_code,
+                'signed_at' => $report->signed_at->toDateTimeString(), 'pdf_path' => $report->pdf_path, 'pdf_size' => $report->pdf_size,
+                'is_valid' => (bool) $report->is_valid, 'processing_status' => $report->processing_status,
+            ],
+            'signed_payload' => $payload,
+            'pdf_base64' => base64_encode($pdf),
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    }
+
+    private function treat(string $date): void
+    {
+        $activity = AgriculturalActivity::create([
+            'activity_type' => 'phytosanitary', 'viticulturist_id' => $this->owner->id, 'activity_date' => $date,
+            'plot_id' => $this->plot->id, 'phenological_stage' => 'brotacion', 'campaign_id' => $this->campaign->id,
+        ]);
+        PhytosanitaryTreatment::create([
+            'activity_id' => $activity->id,
+            'product_id' => $this->product('own', ['withdrawal_period_days' => 10, 'registration_status' => 'active'])->id,
+            'area_treated' => 1, 'dose_per_hectare' => 1, 'treatment_justification' => 'Mildiu', 'applicator_ropo_number' => 'ROPO-1',
+            'reentry_period_days' => 1, 'spray_volume' => 100,
+        ]);
+    }
+}

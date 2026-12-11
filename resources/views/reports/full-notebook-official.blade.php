@@ -259,6 +259,12 @@
                 <span class="info-label">{{ __('Periodo:') }}</span>
                 <span class="info-value">{{ $period_start->format('d/m/Y') }} - {{ $period_end->format('d/m/Y') }}</span>
             </div>
+            @if(($report->report_metadata['selection'] ?? null) === 'activity_date_or_harvest_overlap')
+            <div class="info-row">
+                <span class="info-label">{{ __('Alcance:') }}</span>
+                <span class="info-value">{{ __('Incluye las actividades registradas en el periodo y las vendimias cuya recolección real coincide con él.') }}</span>
+            </div>
+            @endif
             @if($campaign->description)
             <div class="info-row">
                 <span class="info-label">{{ __('Descripción:') }}</span>
@@ -301,7 +307,7 @@
     </div>
 
     <div class="official-stamp">
-        ✓ DOCUMENTO OFICIAL FIRMADO ELECTRÓNICAMENTE
+        ✓ {{ __('DOCUMENTO GENERADO Y FIRMADO TÉCNICAMENTE POR AGRO365') }}
     </div>
 
     {{-- Actividades por Tipo --}}
@@ -598,7 +604,7 @@
 
     {{-- Sección de Firma y Verificación --}}
     <div class="signature-section">
-        <h3>{{ __('🔐 FIRMA ELECTRÓNICA Y VERIFICACIÓN') }}</h3>
+        <h3>{{ __('🔐 FIRMA TÉCNICA Y ESTADO DE VERIFICACIÓN') }}</h3>
         <div class="info-grid mb-10">
             <div class="info-row">
                 <span class="info-label">{{ __('Firmado por:') }}</span>
@@ -623,7 +629,7 @@
         </div>
 
         <div class="qr-container">
-            <p style="margin-bottom: 8px; font-weight: bold; font-size: 9pt;">{{ __('Escanea para verificar autenticidad:') }}</p>
+            <p style="margin-bottom: 8px; font-weight: bold; font-size: 9pt;">{{ __('Escanea para consultar el estado de verificación:') }}</p>
             <img src="{{ $qr_code_url }}" alt="QR Code de Verificación" width="150" height="150">
             <p style="margin-top: 8px; font-size: 7pt; color: #666;">
                 O accede manualmente a:<br>
@@ -635,11 +641,9 @@
     {{-- Pie de Página Legal --}}
     <div style="margin-top: 20px; padding: 10px; background: #f5f5f5; border-radius: 4px; font-size: 7pt; color: #666;">
         <p style="margin-bottom: 5px;">
-            <strong>{{ __('IMPORTANTE:') }}</strong> Este documento ha sido generado automáticamente por el sistema certificado Agro365 
-            y firmado electrónicamente conforme al Real Decreto 1311/2012 sobre uso sostenible de productos fitosanitarios.
+            <strong>{{ __('IMPORTANTE:') }}</strong> {{ __('Este documento ha sido generado por Agro365 y lleva una firma técnica del sistema. La firma técnica no equivale a una firma electrónica cualificada ni certifica el cumplimiento fitosanitario del contenido.') }}
         </p>
-        <p>{{ __('La autenticidad de este documento puede ser verificada escaneando el código QR o accediendo al enlace de verificación proporcionado.
-            Cualquier modificación del contenido invalidará la firma electrónica.') }}</p>
+        <p>{{ __('El estado de verificación de este documento puede consultarse escaneando el código QR o accediendo al enlace de verificación. Cualquier modificación del contenido impedirá que la comprobación de integridad sea satisfactoria.') }}</p>
     </div>
 
     {{-- Footer --}}
