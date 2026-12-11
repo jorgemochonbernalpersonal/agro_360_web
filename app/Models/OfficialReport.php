@@ -11,6 +11,9 @@ class OfficialReport extends Model
 {
     use HasFactory;
 
+    /** Primera versión cuyo payload firmado se conserva y puede verificarse. */
+    public const VERIFIABLE_SIGNATURE_VERSION = '1.1';
+
     protected $fillable = [
         'user_id',
         'report_type',
@@ -112,7 +115,7 @@ class OfficialReport extends Model
      *
      * @param array $data Datos del informe a firmar
      *
-     * @return array ['hash' => string, 'nonce' => string, 'version' => string]
+     * @return array ['hash' => string, 'nonce' => string, 'version' => string, 'payload' => array]
      */
     public static function generateSignatureHash(array $data): array
     {
@@ -143,6 +146,7 @@ class OfficialReport extends Model
             'hash' => $hash,
             'nonce' => $data['nonce'],
             'version' => $data['signature_version'],
+            'payload' => $data,
         ];
     }
 
@@ -218,6 +222,23 @@ class OfficialReport extends Model
         $daysSinceSigned = $this->signed_at->diffInDays(now());
 
         return max(0, $maxDaysToInvalidate - $daysSinceSigned);
+    }
+
+    public static function technicalFailureMessage(): string
+    {
+        return __('No se pudo generar el informe por un error técnico. Inténtalo de nuevo o contacta con soporte.');
+    }
+
+    /**
+     * Record that this issuance did not happen. Unsaved values of the failed attempt are discarded first.
+     */
+    public function markAsNotIssued(string $reason): void
+    {
+        $this->refresh()->update([
+            'processing_status' => 'failed',
+            'processing_error' => $reason,
+            'is_valid' => false,
+        ]);
     }
 
     /**

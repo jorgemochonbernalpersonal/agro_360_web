@@ -34,6 +34,7 @@ class DigitalSignatureService
             'stats' => $stats,
             'pdf_hash' => $pdfHash,
             'timestamp' => now()->toIso8601String(),
+            'signature_version' => OfficialReport::VERIFIABLE_SIGNATURE_VERSION,
         ];
     }
 
@@ -60,6 +61,7 @@ class DigitalSignatureService
             'signature_version' => $signatureResult['version'],
             'nonce' => $signatureResult['nonce'],
             'pdf_hash' => $pdfHash,
+            'signed_payload' => $signatureResult['payload'],
         ];
     }
 

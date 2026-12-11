@@ -2,11 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\ReportIssuanceBlockedException;
 use App\Mail\ReportGeneratedMail;
 use App\Mail\ReportGenerationFailedMail;
 use App\Models\OfficialReport;
 use App\Models\User;
 use App\Services\OfficialReportService;
+use App\Services\Reports\ReportActivityLoader;
+use App\Services\Reports\ReportIssuanceGuard;
 use App\Services\Validators\PacComplianceValidator;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -64,9 +67,14 @@ class GenerateOfficialReportJob implements ShouldQueue
             return;
         }
 
+        // A redelivered job must never re-sign or invalidate an issued report.
+        if ($this->wasIssued($report)) {
+            return;
+        }
+
         try {
             // Marcar como procesando
-            $report->update(['processing_status' => 'processing']);
+            $report->update(['processing_status' => 'processing', 'is_valid' => false, 'processing_error' => null]);
 
             Log::info('Starting report generation', [
                 'report_id' => $this->reportId,
@@ -77,40 +85,11 @@ class GenerateOfficialReportJob implements ShouldQueue
 
             // Generar datos según tipo
             if ($this->reportType === 'phytosanitary_treatments') {
-                // OPTIMIZACIÓN: Cargar solo campos necesarios y optimizar relaciones
-                $treatments = \App\Models\AgriculturalActivity::ofType('phytosanitary')
-                    ->forUser($this->userId)
-                    ->whereBetween('activity_date', [
-                        Carbon::parse($this->parameters['start_date']),
-                        Carbon::parse($this->parameters['end_date']),
-                    ])
-                    ->with([
-                        'phytosanitaryTreatment.product',
-                        'plot:id,name,area',
-                        'plot.sigpacCodes' => function ($query) {
-                            $query->select('sigpac_code.id', 'code', 'code_province', 'code_municipality',
-                                'code_polygon', 'code_plot', 'code_enclosure',
-                                'code_autonomous_community', 'code_aggregate', 'code_zone');
-                        },
-                        'plot.sigpacUses:id,code,description',
-                        'phytosanitaryTreatment:id,activity_id,product_id,area_treated',
-                        'phytosanitaryTreatment.product:id,name',
-                        'plotPlanting:id,plot_id,name',
-                        'plotPlanting.grapeVariety:id,name',
-                        'crewMember:id,name',
-                    ])
-                    ->select([
-                        'id',
-                        'activity_date',
-                        'plot_id',
-                        'plot_planting_id',
-                        'crew_member_id',
-                        'temperature',
-                        'notes',
-                        'viticulturist_id',
-                    ])
-                    ->orderBy('activity_date', 'asc')
-                    ->get();
+                $treatments = app(ReportActivityLoader::class)->phytosanitaryQuery(
+                    $this->userId,
+                    Carbon::parse($this->parameters['start_date']),
+                    Carbon::parse($this->parameters['end_date'])
+                )->get();
 
                 Log::info('Treatments loaded', [
                     'count' => $treatments->count(),
@@ -134,12 +113,15 @@ class GenerateOfficialReportJob implements ShouldQueue
                         ->count(),
                 ];
 
+                // Revalidar con los datos actuales antes de generar nada
+                app(ReportIssuanceGuard::class)->assertPhytosanitaryReport($treatments);
+
                 // Validar cumplimiento PAC
                 $pacValidator = new PacComplianceValidator;
                 $pacCompliance = $pacValidator->validateActivities($treatments);
 
-                // Actualizar metadata con estadísticas y validación PAC
-                $report->update(['report_metadata' => array_merge($stats, [
+                // Metadata y validez se persisten solo si la emisión termina
+                $report->fill(['is_valid' => true, 'report_metadata' => array_merge($stats, [
                     'pac_compliance' => $pacCompliance,
                     'compliance_percentage' => $pacValidator->getCompliancePercentage($pacCompliance),
                 ])]);
@@ -162,6 +144,7 @@ class GenerateOfficialReportJob implements ShouldQueue
                     'stats' => $stats,
                     'pdf_hash' => $pdfHash,
                     'timestamp' => now()->toIso8601String(),
+                    'signature_version' => \App\Models\OfficialReport::VERIFIABLE_SIGNATURE_VERSION,
                 ];
 
                 $signatureResult = \App\Models\OfficialReport::generateSignatureHash($signatureData);
@@ -177,6 +160,7 @@ class GenerateOfficialReportJob implements ShouldQueue
                         'signature_version' => $signatureResult['version'],
                         'nonce' => $signatureResult['nonce'],
                         'pdf_hash' => $pdfHash,
+                        'signed_payload' => $signatureResult['payload'],
                     ],
                     'pdf_path' => $pdfPath,
                     'pdf_size' => $pdfSize,
@@ -189,65 +173,26 @@ class GenerateOfficialReportJob implements ShouldQueue
                 $campaignId = $this->parameters['campaign_id'];
                 $campaign = \App\Models\Campaign::findOrFail($campaignId);
 
-                // Construir query base
-                $activitiesQuery = \App\Models\AgriculturalActivity::forUser($this->userId)
-                    ->forCampaign($campaignId);
-
-                // Si hay filtros de fecha (para generación por lotes), aplicarlos
-                if (isset($this->parameters['start_date']) && isset($this->parameters['end_date'])) {
-                    $activitiesQuery->whereBetween('activity_date', [
-                        Carbon::parse($this->parameters['start_date']),
-                        Carbon::parse($this->parameters['end_date']),
-                    ]);
-                }
-
-                // OPTIMIZACIÓN: Contar primero para decidir si usar chunking
+                $activitiesQuery = app(ReportActivityLoader::class)->notebookQuery(
+                    $this->userId,
+                    $campaignId,
+                    $this->parameters['start_date'] ?? null,
+                    $this->parameters['end_date'] ?? null
+                );
                 $totalActivities = $activitiesQuery->count();
 
-                Log::info('Loading activities for full notebook', [
+                // Para grandes volúmenes, cargar por lotes
+                $activities = $totalActivities > 1000
+                    ? $activitiesQuery->lazy(500)->collect()
+                    : $activitiesQuery->get();
+
+                Log::info('Activities loaded for full notebook', [
                     'campaign_id' => $campaignId,
                     'total_activities' => $totalActivities,
                     'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
                 ]);
 
-                // Para grandes volúmenes (>1000), usar chunking
-                if ($totalActivities > 1000) {
-                    $activities = $this->loadActivitiesInChunks($this->userId, $campaignId, $this->parameters);
-                    Log::info('Activities loaded in chunks', [
-                        'count' => $activities->count(),
-                        'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
-                    ]);
-                } else {
-                    // Para volúmenes normales, cargar optimizado
-                    // Reutilizar la query base ya construida (con filtros aplicados)
-                    $activities = $activitiesQuery
-                        ->with([
-                            'plot:id,name',
-                            'plotPlanting:id,plot_id,name',
-                            'plotPlanting.grapeVariety:id,name',
-                            'phytosanitaryTreatment:id,activity_id,product_id',
-                            'phytosanitaryTreatment.product:id,name',
-                            'fertilization:id,activity_id',
-                            'irrigation:id,activity_id',
-                            'culturalWork:id,activity_id',
-                            'observation:id,activity_id',
-                            'harvest:id,activity_id',
-                            'crew:id,name',
-                            'crewMember:id,name',
-                            'machinery:id,name',
-                        ])
-                        ->orderBy('activity_date', 'asc')
-                        ->get();
-
-                    Log::info('Activities loaded normally', [
-                        'count' => $activities->count(),
-                        'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
-                    ]);
-                }
-
-                if ($activities->isEmpty()) {
-                    throw new \Exception(__('No hay actividades registradas en esta campaña.'));
-                }
+                app(ReportIssuanceGuard::class)->assertFullNotebook($activities);
 
                 // Estadísticas
                 $stats = [
@@ -264,8 +209,15 @@ class GenerateOfficialReportJob implements ShouldQueue
                 $pacValidator = new PacComplianceValidator;
                 $pacCompliance = $pacValidator->validateActivities($activities);
 
-                // Actualizar metadata con estadísticas, campaña y validación PAC
-                $report->update(['report_metadata' => array_merge($stats, [
+                // Metadata y validez se persisten solo si la emisión termina
+                $requestedPeriod = ($this->parameters['start_date'] ?? null) && ($this->parameters['end_date'] ?? null)
+                    ? [
+                        'period_start' => Carbon::parse($this->parameters['start_date'])->toDateString(),
+                        'period_end' => Carbon::parse($this->parameters['end_date'])->toDateString(),
+                        'selection' => 'activity_date_or_harvest_overlap',
+                    ]
+                    : [];
+                $report->fill(['is_valid' => true, 'report_metadata' => array_merge($stats, $requestedPeriod, [
                     'campaign_id' => $campaignId,
                     'campaign_name' => $campaign->name,
                     'pac_compliance' => $pacCompliance,
@@ -293,6 +245,7 @@ class GenerateOfficialReportJob implements ShouldQueue
                     'stats' => $stats,
                     'pdf_hash' => $pdfHash,
                     'timestamp' => now()->toIso8601String(),
+                    'signature_version' => \App\Models\OfficialReport::VERIFIABLE_SIGNATURE_VERSION,
                 ];
 
                 $signatureResult = \App\Models\OfficialReport::generateSignatureHash($signatureData);
@@ -308,6 +261,7 @@ class GenerateOfficialReportJob implements ShouldQueue
                         'signature_version' => $signatureResult['version'],
                         'nonce' => $signatureResult['nonce'],
                         'pdf_hash' => $pdfHash,
+                        'signed_payload' => $signatureResult['payload'],
                     ],
                     'pdf_path' => $pdfPath,
                     'pdf_size' => $pdfSize,
@@ -343,7 +297,11 @@ class GenerateOfficialReportJob implements ShouldQueue
                     'error' => $mailError->getMessage(),
                 ]);
             }
-        } catch (\Exception $e) {
+        } catch (ReportIssuanceBlockedException $e) {
+            // Permanent: only a data correction can change the outcome, so no retry
+            Log::warning('Report issuance blocked', ['report_id' => $this->reportId, 'reason' => $e->getMessage()]);
+            $this->reportFailure($report, $e->getMessage());
+        } catch (\Throwable $e) {
             Log::error('Report generation failed', [
                 'report_id' => $this->reportId,
                 'error' => $e->getMessage(),
@@ -351,32 +309,12 @@ class GenerateOfficialReportJob implements ShouldQueue
                 'line' => $e->getLine(),
             ]);
 
-            // Marcar como fallido
-            $report->update([
-                'processing_status' => 'failed',
-                'processing_error' => $e->getMessage(),
-            ]);
-
-            // Enviar notificación en la app
-            try {
-                $report->user->notify(new \App\Notifications\ReportFailedNotification($report, $e->getMessage()));
-            } catch (\Exception $notifError) {
-                Log::warning('Failed to send failure notification', [
-                    'report_id' => $this->reportId,
-                    'error' => $notifError->getMessage(),
-                ]);
+            // The report is already signed: only the notification of success failed
+            if ($this->wasIssued($report->refresh())) {
+                return;
             }
 
-            // Enviar email de error
-            try {
-                Mail::to($report->user->email)
-                    ->send(new ReportGenerationFailedMail($report, $e->getMessage()));
-            } catch (\Exception $mailError) {
-                Log::warning('Failed to send error email', [
-                    'report_id' => $this->reportId,
-                    'error' => $mailError->getMessage(),
-                ]);
-            }
+            $this->reportFailure($report, OfficialReport::technicalFailureMessage());
 
             // Re-lanzar para reintentos automáticos
             throw $e;
@@ -390,11 +328,8 @@ class GenerateOfficialReportJob implements ShouldQueue
     {
         $report = OfficialReport::find($this->reportId);
 
-        if ($report) {
-            $report->update([
-                'processing_status' => 'failed',
-                'processing_error' => __('Error permanente después de :tries intentos: :error', ['tries' => $this->tries, 'error' => $exception->getMessage()]),
-            ]);
+        if ($report && ! $this->wasIssued($report)) {
+            $report->markAsNotIssued(OfficialReport::technicalFailureMessage());
         }
 
         Log::critical('Report job permanently failed', [
@@ -404,6 +339,42 @@ class GenerateOfficialReportJob implements ShouldQueue
             'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
             'peak_memory_mb' => round(memory_get_peak_usage(true) / 1024 / 1024, 2),
         ]);
+    }
+
+    private function wasIssued(OfficialReport $report): bool
+    {
+        return $report->processing_status === 'completed' && $report->signature_metadata !== null;
+    }
+
+    private function reportFailure(OfficialReport $report, string $message): void
+    {
+        // Another delivery may have signed it in the meantime
+        if ($this->wasIssued($report->refresh())) {
+            return;
+        }
+
+        $report->markAsNotIssued($message);
+
+        // Enviar notificación en la app
+        try {
+            $report->user->notify(new \App\Notifications\ReportFailedNotification($report, $message));
+        } catch (\Exception $notifError) {
+            Log::warning('Failed to send failure notification', [
+                'report_id' => $this->reportId,
+                'error' => $notifError->getMessage(),
+            ]);
+        }
+
+        // Enviar email de error
+        try {
+            Mail::to($report->user->email)
+                ->send(new ReportGenerationFailedMail($report, $message));
+        } catch (\Exception $mailError) {
+            Log::warning('Failed to send error email', [
+                'report_id' => $this->reportId,
+                'error' => $mailError->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -441,54 +412,5 @@ class GenerateOfficialReportJob implements ShouldQueue
         fclose($stream);
 
         return hash_final($hash);
-    }
-
-    /**
-     * Cargar actividades en chunks para grandes volúmenes
-     * Evita problemas de memoria con campañas muy grandes
-     */
-    private function loadActivitiesInChunks(int $userId, int $campaignId, array $parameters = []): \Illuminate\Support\Collection
-    {
-        $allActivities = collect();
-
-        $query = \App\Models\AgriculturalActivity::forUser($userId)
-            ->forCampaign($campaignId);
-
-        // Aplicar filtros de fecha si existen
-        if (isset($parameters['start_date']) && isset($parameters['end_date'])) {
-            $query->whereBetween('activity_date', [
-                Carbon::parse($parameters['start_date']),
-                Carbon::parse($parameters['end_date']),
-            ]);
-        }
-
-        $query
-            ->with([
-                'plot:id,name',
-                'plotPlanting:id,plot_id,name',
-                'plotPlanting.grapeVariety:id,name',
-                'phytosanitaryTreatment:id,activity_id,product_id',
-                'phytosanitaryTreatment.product:id,name',
-                'fertilization:id,activity_id',
-                'irrigation:id,activity_id',
-                'culturalWork:id,activity_id',
-                'observation:id,activity_id',
-                'harvest:id,activity_id',
-                'crew:id,name',
-                'crewMember:id,name',
-                'machinery:id,name',
-            ])
-            ->orderBy('activity_date', 'asc')
-            ->chunk(500, function ($chunk) use (&$allActivities) {
-                $allActivities = $allActivities->merge($chunk);
-
-                // Log de progreso cada 500 registros
-                Log::debug('Loading activities chunk', [
-                    'loaded' => $allActivities->count(),
-                    'memory_usage_mb' => round(memory_get_usage(true) / 1024 / 1024, 2),
-                ]);
-            });
-
-        return $allActivities;
     }
 }

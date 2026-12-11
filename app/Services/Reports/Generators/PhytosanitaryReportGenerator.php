@@ -2,12 +2,13 @@
 
 namespace App\Services\Reports\Generators;
 
-use App\Models\AgriculturalActivity;
 use App\Models\DigitalSignature;
 use App\Models\OfficialReport;
 use App\Models\User;
 use App\Services\Reports\DigitalSignatureService;
+use App\Services\Reports\ReportActivityLoader;
 use App\Services\Reports\ReportExporter;
+use App\Services\Reports\ReportIssuanceGuard;
 use App\Services\Reports\ReportPdfGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -18,7 +19,9 @@ class PhytosanitaryReportGenerator
     public function __construct(
         private ReportPdfGenerator $pdfGenerator,
         private DigitalSignatureService $signatureService,
-        private ReportExporter $exporter
+        private ReportExporter $exporter,
+        private ReportActivityLoader $loader,
+        private ReportIssuanceGuard $guard
     ) {}
 
     /**
@@ -37,9 +40,7 @@ class PhytosanitaryReportGenerator
         // 2. Obtener tratamientos
         $treatments = $this->fetchTreatments($userId, $startDate, $endDate);
 
-        if ($treatments->isEmpty()) {
-            throw new \Exception(__('No hay tratamientos fitosanitarios registrados en el periodo seleccionado.'));
-        }
+        $this->guard->assertPhytosanitaryReport($treatments);
 
         // 3. Calcular estadísticas
         $stats = $this->calculateStats($treatments);
@@ -48,6 +49,9 @@ class PhytosanitaryReportGenerator
         $report = $this->createTemporaryReport($userId, $startDate, $endDate, $stats);
 
         try {
+            // The template watermarks invalid reports; this is only persisted by finalizeReport().
+            $report->is_valid = true;
+
             // 5. Generar PDF
             $pdfPath = $this->pdfGenerator->generatePhytosanitaryPdf($report, $user, $treatments, $stats);
 
@@ -68,18 +72,20 @@ class PhytosanitaryReportGenerator
 
             // 8. Actualizar informe con información completa
             $this->finalizeReport($report, $pdfPath, $pdfHash, $signatureResult, $user);
-
-            // 9. Generar exportaciones CSV y XML
-            $this->exporter->exportReport($report, $user, $treatments, $stats, 'phytosanitary');
-
-            return $report;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error generando informe fitosanitario', [
                 'report_id' => $report->id,
                 'error' => $e->getMessage(),
             ]);
-            throw $e;
+            $report->markAsNotIssued(OfficialReport::technicalFailureMessage());
+
+            throw new \RuntimeException(OfficialReport::technicalFailureMessage(), previous: $e);
         }
+
+        // Generar exportaciones CSV y XML
+        $this->exporter->exportReport($report, $user, $treatments, $stats, 'phytosanitary');
+
+        return $report;
     }
 
     /**
@@ -121,30 +127,7 @@ class PhytosanitaryReportGenerator
         ini_set('memory_limit', $memoryLimit);
 
         try {
-            return AgriculturalActivity::ofType('phytosanitary')
-                ->forUser($userId)
-                ->whereBetween('activity_date', [$startDate, $endDate])
-                ->with([
-                    'phytosanitaryTreatment.product:id,name,registration_number,withdrawal_period_days',
-                    'plot:id,name',
-                    'plot.sigpacCodes',
-                    'plot.sigpacUses',
-                    'plotPlanting:id,plot_id,name',
-                    'plotPlanting.grapeVariety:id,name',
-                    'crewMember:id,name',
-                ])
-                ->select([
-                    'id',
-                    'activity_date',
-                    'plot_id',
-                    'plot_planting_id',
-                    'crew_member_id',
-                    'temperature',
-                    'notes',
-                    'viticulturist_id',
-                ])
-                ->orderBy('activity_date', 'asc')
-                ->get();
+            return $this->loader->phytosanitaryQuery($userId, $startDate, $endDate)->get();
         } finally {
             ini_set('memory_limit', $originalMemoryLimit);
         }
@@ -191,6 +174,8 @@ class PhytosanitaryReportGenerator
             'signature_hash' => OfficialReport::generateTemporaryHash(),
             'signed_at' => now(),
             'signed_ip' => request()->ip(),
+            'is_valid' => false,
+            'processing_status' => 'processing',
         ]);
     }
 
@@ -214,6 +199,9 @@ class PhytosanitaryReportGenerator
             'pdf_path' => $pdfPath,
             'pdf_size' => Storage::disk('local')->size($pdfPath),
             'pdf_filename' => basename($pdfPath),
+            'is_valid' => true,
+            'processing_status' => 'completed',
+            'completed_at' => now(),
         ]);
     }
 }

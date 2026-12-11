@@ -23,6 +23,8 @@ trait WithOfficialReportBatch
         $errors = [];
 
         foreach ($this->batchPeriods as $index => $period) {
+            $report = null;
+
             try {
                 $report = \App\Models\OfficialReport::create([
                     'user_id' => auth()->id(),
@@ -37,6 +39,7 @@ trait WithOfficialReportBatch
                         'period_label' => $period['label'],
                     ],
                     'verification_code' => \App\Models\OfficialReport::generateVerificationCode(),
+                    'is_valid' => false,
                     'processing_status' => 'pending',
                     'signature_hash' => 'TEMP_'.uniqid().'_'.time(),
                     'signed_at' => now(),
@@ -60,7 +63,8 @@ trait WithOfficialReportBatch
                     'period' => $period['label'],
                     'error' => $e->getMessage(),
                 ]);
-                $errors[] = "Error en {$period['label']}: ".$e->getMessage();
+                $report?->markAsNotIssued(\App\Models\OfficialReport::technicalFailureMessage());
+                $errors[] = "Error en {$period['label']}: ".\App\Models\OfficialReport::technicalFailureMessage();
             }
         }
 

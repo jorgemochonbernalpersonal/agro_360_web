@@ -49,7 +49,7 @@ class ReportExporter
                 'csv_path' => $csvPath,
                 'xml_path' => $xmlPath,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error al generar exportaciones', [
                 'report_id' => $report->id,
                 'type' => $type,

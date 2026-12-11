@@ -2,13 +2,14 @@
 
 namespace App\Services\Reports\Generators;
 
-use App\Models\AgriculturalActivity;
 use App\Models\Campaign;
 use App\Models\DigitalSignature;
 use App\Models\OfficialReport;
 use App\Models\User;
 use App\Services\Reports\DigitalSignatureService;
+use App\Services\Reports\ReportActivityLoader;
 use App\Services\Reports\ReportExporter;
+use App\Services\Reports\ReportIssuanceGuard;
 use App\Services\Reports\ReportPdfGenerator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +19,9 @@ class FullNotebookReportGenerator
     public function __construct(
         private ReportPdfGenerator $pdfGenerator,
         private DigitalSignatureService $signatureService,
-        private ReportExporter $exporter
+        private ReportExporter $exporter,
+        private ReportActivityLoader $loader,
+        private ReportIssuanceGuard $guard
     ) {}
 
     /**
@@ -39,9 +42,7 @@ class FullNotebookReportGenerator
         // 3. Obtener todas las actividades
         $activities = $this->fetchActivities($userId, $campaignId);
 
-        if ($activities->isEmpty()) {
-            throw new \Exception(__('No hay actividades registradas en esta campaña.'));
-        }
+        $this->guard->assertFullNotebook($activities);
 
         // 4. Calcular estadísticas
         $stats = $this->calculateStats($activities, $campaign);
@@ -56,6 +57,9 @@ class FullNotebookReportGenerator
                 'campaign_id' => $campaignId,
                 'activities_count' => $activities->count(),
             ]);
+
+            // The template watermarks invalid reports; this is only persisted by finalizeReport().
+            $report->is_valid = true;
 
             // 6. Generar PDF
             $pdfPath = $this->pdfGenerator->generateFullNotebookPdf(
@@ -83,18 +87,20 @@ class FullNotebookReportGenerator
 
             // 9. Actualizar informe con información completa
             $this->finalizeReport($report, $pdfPath, $pdfHash, $signatureResult, $user, $campaign);
-
-            // 10. Generar exportaciones CSV y XML
-            $this->exporter->exportReport($report, $user, $activities, $stats, 'full_notebook');
-
-            return $report;
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error('Error generando informe de cuaderno completo', [
                 'report_id' => $report->id,
                 'error' => $e->getMessage(),
             ]);
-            throw $e;
+            $report->markAsNotIssued(OfficialReport::technicalFailureMessage());
+
+            throw new \RuntimeException(OfficialReport::technicalFailureMessage(), previous: $e);
         }
+
+        // Generar exportaciones CSV y XML
+        $this->exporter->exportReport($report, $user, $activities, $stats, 'full_notebook');
+
+        return $report;
     }
 
     /**
@@ -131,25 +137,7 @@ class FullNotebookReportGenerator
      */
     protected function fetchActivities(int $userId, int $campaignId)
     {
-        return AgriculturalActivity::forUser($userId)
-            ->forCampaign($campaignId)
-            ->with([
-                'plot',
-                'plot.sigpacCodes',
-                'plot.sigpacUses',
-                'plotPlanting.grapeVariety',
-                'phytosanitaryTreatment.product',
-                'fertilization',
-                'irrigation',
-                'culturalWork',
-                'observation',
-                'harvest',
-                'crew',
-                'crewMember',
-                'machinery',
-            ])
-            ->orderBy('activity_date', 'asc')
-            ->get();
+        return $this->loader->notebookQuery($userId, $campaignId)->get();
     }
 
     /**
@@ -190,6 +178,8 @@ class FullNotebookReportGenerator
             'signature_hash' => OfficialReport::generateTemporaryHash(),
             'signed_at' => now(),
             'signed_ip' => request()->ip(),
+            'is_valid' => false,
+            'processing_status' => 'processing',
         ]);
     }
 
@@ -219,6 +209,9 @@ class FullNotebookReportGenerator
             'pdf_path' => $pdfPath,
             'pdf_size' => Storage::disk('local')->size($pdfPath),
             'pdf_filename' => basename($pdfPath),
+            'is_valid' => true,
+            'processing_status' => 'completed',
+            'completed_at' => now(),
         ]);
     }
 }

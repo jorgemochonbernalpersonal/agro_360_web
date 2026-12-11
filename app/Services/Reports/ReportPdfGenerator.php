@@ -47,10 +47,11 @@ class ReportPdfGenerator
             $data,
             $report,
             sprintf(
-                'informe_tratamientos_%s_%s_%s.pdf',
+                'informe_tratamientos_%s_%s_%s_%s.pdf',
                 $user->id,
                 $report->period_start->format('Ymd'),
-                $report->period_end->format('Ymd')
+                $report->period_end->format('Ymd'),
+                $report->verification_code
             )
         );
     }
@@ -89,10 +90,11 @@ class ReportPdfGenerator
             $data,
             $report,
             sprintf(
-                'cuaderno_completo_%s_%s_%s.pdf',
+                'cuaderno_completo_%s_%s_%s_%s.pdf',
                 $user->id,
                 $campaign->id,
-                $report->period_start->format('Ymd')
+                $report->period_start->format('Ymd'),
+                $report->verification_code
             )
         );
     }

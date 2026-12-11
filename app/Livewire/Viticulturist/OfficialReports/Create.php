@@ -140,6 +140,7 @@ class Create extends Component
         }
 
         $this->showSummaryModal = false;
+        $report = null;
 
         try {
             if ($this->reportType === 'phytosanitary_treatments') {
@@ -160,7 +161,7 @@ class Create extends Component
                     ? ['campaign_id' => $this->campaignId, 'campaign_name' => Campaign::find($this->campaignId)?->name]
                     : [],
                 'verification_code' => OfficialReport::generateVerificationCode(),
-                'is_valid' => true,
+                'is_valid' => false,
                 'processing_status' => 'pending',
                 'signature_hash' => 'TEMP_'.uniqid().'_'.time(),
                 'signed_at' => now(),
@@ -171,7 +172,10 @@ class Create extends Component
                 $report->id,
                 auth()->id(),
                 $this->reportType,
-                ['start_date' => $this->startDate, 'end_date' => $this->endDate, 'campaign_id' => $this->campaignId]
+                // The date fields are hidden for the notebook, which always covers the whole campaign
+                $this->reportType === 'phytosanitary_treatments'
+                    ? ['start_date' => $this->startDate, 'end_date' => $this->endDate]
+                    : ['campaign_id' => $this->campaignId]
             );
 
             $this->password = '';
@@ -184,9 +188,10 @@ class Create extends Component
                 'report_type' => $this->reportType,
                 'error' => $e->getMessage(),
             ]);
+            $report?->markAsNotIssued(OfficialReport::technicalFailureMessage());
             $this->showSummaryModal = true;
-            $this->addError('generation', $e->getMessage());
-            $this->toastError($e instanceof RuntimeException ? $e->getMessage() : __('Error al generar el informe. Inténtalo de nuevo.'));
+            $this->addError('generation', OfficialReport::technicalFailureMessage());
+            $this->toastError(OfficialReport::technicalFailureMessage());
         }
     }
 
