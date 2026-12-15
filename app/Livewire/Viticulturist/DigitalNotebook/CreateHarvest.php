@@ -56,13 +56,9 @@ class CreateHarvest extends Component
         }
     }
 
-    protected function onMultiplePlantingsInUpdatedPlot(): void
-    {
-        $this->plot_planting_id = '';
-    }
-
     public function save()
     {
+        $this->checkWithdrawalPeriods();
         $this->validate();
 
         $user = Auth::user();
@@ -123,6 +119,11 @@ class CreateHarvest extends Component
         return view('livewire.viticulturist.digital-notebook.create-harvest',
             $this->harvestFormRenderData(Auth::user())
         );
+    }
+
+    protected function onMultiplePlantingsInUpdatedPlot(): void
+    {
+        $this->plot_planting_id = '';
     }
 
     protected function loadAvailableContainers(): void

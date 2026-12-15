@@ -3,26 +3,18 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\GrapeReceptionBatch;
-use App\Models\Plot;
 use App\Models\PlotPlanting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 trait WithHarvestControlPanel
 {
+    use WithHarvestWithdrawalCheck;
+
     // Plantaciones y contenedores disponibles
     public $availablePlantings = [];
 
     public $availableContainers = [];
-
-    // Plazos de seguridad (withdrawal periods)
-    public bool $hasActiveWithdrawal = false;
-
-    public array $activeWithdrawalTreatments = [];
-
-    public bool $withdrawalAcknowledged = false;
-
-    public string $withdrawalReason = '';
 
     // Panel de control de límite y rendimiento
     public $selectedPlanting = null;
@@ -55,54 +47,9 @@ trait WithHarvestControlPanel
         $this->calculateTotalValue();
     }
 
-    protected function checkWithdrawalPeriods(): void
-    {
-        if (! $this->plot_id) {
-            $this->resetWithdrawalWarning();
-
-            return;
-        }
-
-        $plot = Plot::find($this->plot_id);
-        if (! $plot) {
-            $this->resetWithdrawalWarning();
-
-            return;
-        }
-
-        $activeWithdrawals = $plot->activeWithdrawalPeriods();
-
-        if ($activeWithdrawals->count() > 0) {
-            $this->hasActiveWithdrawal = true;
-            $this->activeWithdrawalTreatments = $activeWithdrawals->map(function ($activity) {
-                $treatment = $activity->phytosanitaryTreatment;
-                $withdrawalDays = $treatment->product->withdrawal_period_days;
-                $safeDate = $activity->activity_date->copy()->addDays($withdrawalDays);
-
-                return [
-                    'product_name' => $treatment->productLabelFor($activity->viticulturist_id),
-                    'application_date' => $activity->activity_date->format('d/m/Y'),
-                    'withdrawal_days' => $withdrawalDays,
-                    'safe_date' => $safeDate->format('d/m/Y'),
-                    'days_remaining' => now()->diffInDays($safeDate, false),
-                ];
-            })->toArray();
-        } else {
-            $this->resetWithdrawalWarning();
-        }
-    }
-
-    protected function resetWithdrawalWarning(): void
-    {
-        $this->hasActiveWithdrawal = false;
-        $this->activeWithdrawalTreatments = [];
-        $this->withdrawalAcknowledged = false;
-        $this->withdrawalReason = '';
-    }
-
     protected function calculateYield(): void
     {
-        if (! $this->total_weight || ! $this->plot_planting_id) {
+        if (! $this->total_weight || ! is_scalar($this->plot_planting_id) || ! $this->plot_planting_id) {
             $this->yield_per_hectare = '';
 
             return;
@@ -127,7 +74,7 @@ trait WithHarvestControlPanel
 
     protected function loadControlPanelData(): void
     {
-        if (! $this->plot_planting_id || ! $this->campaign_id) {
+        if (! is_scalar($this->plot_planting_id) || ! $this->plot_planting_id || ! $this->campaign_id) {
             $this->selectedPlanting = null;
             $this->estimatedYield = null;
             $this->harvestLimitInfo = null;

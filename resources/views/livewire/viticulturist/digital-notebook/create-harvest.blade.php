@@ -150,17 +150,17 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                 <flux:field>
                     <flux:label required>{{ __('Fecha de Registro') }}</flux:label>
-                    <flux:input wire:model="activity_date" type="date" id="activity_date" data-cy="activity-date-input" required />
+                    <flux:input wire:model.live="activity_date" type="date" id="activity_date" data-cy="activity-date-input" required />
                     <flux:error name="activity_date" />
                 </flux:field>
                 <flux:field>
                     <flux:label required>{{ __('Fecha Inicio Vendimia') }}</flux:label>
-                    <flux:input wire:model="harvest_start_date" type="date" id="harvest_start_date" data-cy="harvest-start-date-input" required />
+                    <flux:input wire:model.live="harvest_start_date" type="date" id="harvest_start_date" data-cy="harvest-start-date-input" required />
                     <flux:error name="harvest_start_date" />
                 </flux:field>
                 <flux:field>
                     <flux:label>{{ __('Fecha Fin Vendimia (Opcional)') }}</flux:label>
-                    <flux:input wire:model="harvest_end_date" type="date" id="harvest_end_date" />
+                    <flux:input wire:model.live="harvest_end_date" type="date" id="harvest_end_date" />
                     <flux:error name="harvest_end_date" />
                 </flux:field>
             </div>

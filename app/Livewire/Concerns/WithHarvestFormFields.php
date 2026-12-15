@@ -9,7 +9,6 @@ use App\Models\Machinery;
 use App\Models\Plot;
 use App\Models\PlotPlanting;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 
 trait WithHarvestFormFields
 {
@@ -91,13 +90,16 @@ trait WithHarvestFormFields
 
     public function updatedPlotId($value): void
     {
+        $this->resetWithdrawalWarning();
+
         if (! $value) {
             $this->availablePlantings = [];
             $this->plot_planting_id = '';
-            $this->resetWithdrawalWarning();
 
             return;
         }
+
+        $this->dropPlantingOfAnotherPlot($value);
 
         $this->availablePlantings = PlotPlanting::where('plot_id', $value)
             ->where('status', 'active')
@@ -119,6 +121,21 @@ trait WithHarvestFormFields
     }
 
     protected function onMultiplePlantingsInUpdatedPlot(): void {}
+
+    /**
+     * A planting belongs to exactly one plot (plot_plantings.plot_id), so the selected one must
+     * be a planting of the selected plot. Checked on save: the dropdown is only a convenience.
+     */
+    protected function plantingOfSelectedPlotRule(): array
+    {
+        return array_merge(['bail', 'integer'], $this->plotPlantingOwnershipRule(required: true), [
+            function ($attribute, $value, $fail) {
+                if (! PlotPlanting::whereKey($value)->where('plot_id', $this->plot_id)->exists()) {
+                    $fail(__('La plantación seleccionada no es válida.'));
+                }
+            },
+        ]);
+    }
 
     protected function validateWorkType(): bool
     {
@@ -210,23 +227,6 @@ trait WithHarvestFormFields
         ];
     }
 
-    protected function buildWithdrawalNotes(): string
-    {
-        $notes = $this->notes;
-
-        if ($this->hasActiveWithdrawal && $this->withdrawalAcknowledged) {
-            $warningNote = "\n\n⚠️ COSECHA CON PLAZO DE SEGURIDAD ACTIVO\n";
-            $warningNote .= 'Motivo: '.$this->withdrawalReason."\n";
-            $warningNote .= "Tratamientos activos:\n";
-            foreach ($this->activeWithdrawalTreatments as $treatment) {
-                $warningNote .= "- {$treatment['product_name']} (aplicado el {$treatment['application_date']}, seguro desde {$treatment['safe_date']})\n";
-            }
-            $notes = $warningNote.($notes ? "\n".$notes : '');
-        }
-
-        return $notes;
-    }
-
     protected function harvestFormRenderData(User $user): array
     {
         return [
@@ -245,13 +245,13 @@ trait WithHarvestFormFields
     protected function harvestBaseRules(): array
     {
         $rules = [
-            'plot_id' => $this->plotOwnershipRule(),
-            'plot_planting_id' => $this->plotPlantingOwnershipRule(required: true),
+            'plot_id' => array_merge(['bail', 'integer'], $this->plotOwnershipRule()),
+            'plot_planting_id' => $this->plantingOfSelectedPlotRule(),
             'container_id' => $this->ownedContainerRule(required: false),
             'campaign_id' => $this->campaignOwnershipRule(),
-            'activity_date' => 'required|date',
-            'harvest_start_date' => 'required|date',
-            'harvest_end_date' => 'nullable|date|after_or_equal:harvest_start_date',
+            'activity_date' => 'required|date_format:Y-m-d',
+            'harvest_start_date' => 'required|date_format:Y-m-d',
+            'harvest_end_date' => 'nullable|date_format:Y-m-d|after_or_equal:harvest_start_date',
             'total_weight' => 'required|numeric|min:0.01',
             'yield_per_hectare' => 'nullable|numeric|min:0',
             'baume_degree' => 'nullable|numeric|min:0|max:20',
@@ -285,5 +285,12 @@ trait WithHarvestFormFields
         }
 
         return $rules;
+    }
+
+    private function dropPlantingOfAnotherPlot(mixed $plotId): void
+    {
+        if ($this->plot_planting_id && ! PlotPlanting::whereKey($this->plot_planting_id)->where('plot_id', $plotId)->exists()) {
+            $this->plot_planting_id = '';
+        }
     }
 }
