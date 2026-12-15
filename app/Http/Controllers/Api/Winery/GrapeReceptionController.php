@@ -163,6 +163,10 @@ class GrapeReceptionController extends BaseApiController
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        if (array_key_exists('container_id', $validated) || array_key_exists('total_weight', $validated)) {
+            $this->assertOwnContainers($user->id, [$harvest->container_id, $validated['container_id'] ?? null]);
+        }
+
         DB::transaction(function () use ($harvest, $validated) {
             $harvest->update($validated);
             if ($harvest->batch) {
@@ -218,5 +222,17 @@ class GrapeReceptionController extends BaseApiController
             ->get(['id', 'name', 'email']);
 
         return $this->success($viticulturists);
+    }
+
+    /**
+     * Mover o repesar escribe en el contenedor de origen y en el de destino.
+     *
+     * @param array<int, int|string|null> $containerIds
+     */
+    private function assertOwnContainers(int $wineryId, array $containerIds): void
+    {
+        foreach (array_filter($containerIds) as $containerId) {
+            Container::where('user_id', $wineryId)->findOrFail($containerId);
+        }
     }
 }
