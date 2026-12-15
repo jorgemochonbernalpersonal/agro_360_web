@@ -83,6 +83,21 @@ return [
             ]) : [],
         ],
 
+        // Conexión dedicada de la auditoría histórica (AUD-STOCK-02A): sin fallback a DB_*.
+        'inventory_audit' => [
+            'driver' => 'mariadb',
+            'host' => env('INVENTORY_AUDIT_DB_HOST'),
+            'port' => env('INVENTORY_AUDIT_DB_PORT'),
+            'database' => env('INVENTORY_AUDIT_DB_DATABASE'),
+            'username' => env('INVENTORY_AUDIT_DB_USERNAME'),
+            'password' => env('INVENTORY_AUDIT_DB_PASSWORD'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

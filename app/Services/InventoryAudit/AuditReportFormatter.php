@@ -26,6 +26,9 @@ final class AuditReportFormatter
             }
             fputcsv($stream, $row, ',', '"', '');
         }
+        if (($report['meta']['completeness']['complete'] ?? true) === false) {
+            fputcsv($stream, ['REPORT_INCOMPLETE', 'EXECUTION_LIMIT', '', '', '', '', '', '', '', '', '', $report['meta']['completeness']['notice'], ''], ',', '"', '');
+        }
         rewind($stream);
 
         return (string) stream_get_contents($stream);

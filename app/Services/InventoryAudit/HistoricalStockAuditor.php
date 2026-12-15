@@ -2,39 +2,50 @@
 
 namespace App\Services\InventoryAudit;
 
-use Illuminate\Support\Facades\DB;
-
 final class HistoricalStockAuditor
 {
     public function __construct(
         private readonly SaleAuditReader $reader,
         private readonly SaleGroupClassifier $classifier,
         private readonly HarvestConsistencyChecker $checker,
+        private readonly AuditConnection $connection,
     ) {}
 
     /** @return array<string, mixed> */
-    public function audit(AuditScope $scope, int $chunk = 100): array
+    public function audit(AuditScope $scope, int $chunk = 100, AuditLimits $limits = new AuditLimits): array
     {
-        $snapshot = DB::transactionLevel() === 0;
+        $db = $this->connection->db();
+        $snapshot = $db->transactionLevel() === 0;
+        $startedAt = microtime(true);
+        $usageAtStart = memory_get_usage(true);
+        $afterId = 0;
+        $processed = 0;
+        $stopped = null;
         if ($snapshot) {
-            DB::unprepared('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+            $db->unprepared('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $db->unprepared('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
         }
 
         try {
             $report = new AuditReport;
             $containers = [];
-            $afterId = 0;
 
-            while (($ids = $this->reader->nextHarvestIds($scope, $afterId, $chunk)) !== []) {
+            while (($ids = $this->reader->nextHarvestIds($scope, $afterId, min($chunk, $limits->harvestsLeft($processed) ?? $chunk))) !== []) {
                 foreach ($this->reader->load($ids, $scope) as $data) {
                     $this->analyse($data, $scope, $report, $containers);
                 }
                 $afterId = max($ids);
+                $processed += count($ids);
+                $stopped = $this->stopReason($limits, $processed, $startedAt, $usageAtStart);
+                if ($stopped !== null) {
+                    break;
+                }
             }
+            $pending = $stopped === null ? 0 : $this->reader->remainingHarvests($scope, $afterId);
             $this->checkContainers(array_keys($containers), $scope, $report);
         } finally {
             if ($snapshot) {
-                DB::unprepared('ROLLBACK');
+                $db->unprepared('ROLLBACK');
             }
         }
 
@@ -42,8 +53,37 @@ final class HistoricalStockAuditor
             'tool' => 'inventory:audit-historical-stock',
             'executed_at' => now()->toIso8601String(),
             'environment' => app()->environment(),
+            'profile' => $this->connection->isIsolated() ? 'isolated' : 'testing',
+            'completeness' => $this->completeness($processed, $afterId, $stopped, $pending),
             'read_consistency' => $snapshot ? 'snapshot consistente (REPEATABLE READ, solo lectura)' : 'hereda la transacción abierta del llamante',
         ], $scope);
+    }
+
+    private function stopReason(AuditLimits $limits, int $processed, float $startedAt, int $usageAtStart): ?string
+    {
+        if ($limits->maxHarvests !== null && $processed >= $limits->maxHarvests) {
+            return 'max_harvests';
+        }
+
+        if ($limits->timeExceeded($startedAt)) {
+            return 'max_seconds';
+        }
+
+        return $limits->memoryNearLimit($usageAtStart) ? 'memory' : null;
+    }
+
+    /** @return array<string, mixed> */
+    private function completeness(int $processed, int $lastHarvestId, ?string $stopped, int $pending): array
+    {
+        if ($stopped === null || $pending === 0) {
+            return ['complete' => true, 'harvests_processed' => $processed, 'last_harvest_id_processed' => $lastHarvestId > 0 ? $lastHarvestId : null,
+                'notice' => 'Se procesó todo el alcance solicitado.'];
+        }
+
+        return ['complete' => false, 'stopped_by' => $stopped, 'harvests_processed' => $processed, 'last_harvest_id_processed' => $lastHarvestId,
+            'harvests_pending' => $pending,
+            'notice' => 'INFORME INCOMPLETO: se detuvo por un límite de ejecución. Las cifras cubren solo las cosechas con id hasta '.$lastHarvestId
+                .' del alcance solicitado y no representan el universo completo; los hallazgos de ocupación de contenedores solo incluyen los contenedores de lo procesado.'];
     }
 
     /** @param array<int, true> $containers */

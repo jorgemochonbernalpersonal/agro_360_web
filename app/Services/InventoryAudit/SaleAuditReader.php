@@ -3,30 +3,24 @@
 namespace App\Services\InventoryAudit;
 
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /** Read-only access to the tables the audit needs. Only SELECT statements are issued. */
 final class SaleAuditReader
 {
+    public function __construct(private readonly AuditConnection $connection) {}
+
     /** @return list<int> ids of the next harvests in scope, ascending, after $afterId */
     public function nextHarvestIds(AuditScope $scope, int $afterId, int $limit): array
     {
-        $query = DB::table('invoice_items as ii')
-            ->join('invoices as i', 'i.id', '=', 'ii.invoice_id')
-            ->join('harvests as h', 'h.id', '=', 'ii.harvest_id')
-            ->whereNotNull('ii.harvest_id')
-            ->where('ii.harvest_id', '>', $afterId);
-        $this->applyInvoiceScope($query, $scope);
-        if ($scope->wineryId !== null) {
-            $query->where('h.winery_id', $scope->wineryId);
-        }
-        if ($scope->harvestId !== null) {
-            $query->where('ii.harvest_id', $scope->harvestId);
-        }
-
-        return $query->distinct()->orderBy('ii.harvest_id')->limit($limit)->pluck('ii.harvest_id')
+        return $this->harvestsInScope($scope, $afterId)->distinct()->orderBy('ii.harvest_id')->limit($limit)->pluck('ii.harvest_id')
             ->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** Harvests still pending after $afterId; used to say how much a limited run left unprocessed. */
+    public function remainingHarvests(AuditScope $scope, int $afterId): int
+    {
+        return (int) $this->harvestsInScope($scope, $afterId)->distinct()->count('ii.harvest_id');
     }
 
     /**
@@ -36,10 +30,10 @@ final class SaleAuditReader
      */
     public function load(array $harvestIds, AuditScope $scope): array
     {
-        $harvests = DB::table('harvests')->whereIn('id', $harvestIds)->get()->keyBy('id');
-        $ledger = $this->groupBy(DB::table('harvest_stocks')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
-        $histories = $this->groupBy(DB::table('container_histories')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
-        $states = $this->groupBy(DB::table('container_current_states')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
+        $harvests = $this->connection->db()->table('harvests')->whereIn('id', $harvestIds)->get()->keyBy('id');
+        $ledger = $this->groupBy($this->connection->db()->table('harvest_stocks')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
+        $histories = $this->groupBy($this->connection->db()->table('container_histories')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
+        $states = $this->groupBy($this->connection->db()->table('container_current_states')->whereIn('harvest_id', $harvestIds)->orderBy('id')->get(), 'harvest_id');
         [$invoices, $items] = $this->loadInvoices($harvestIds, $scope);
         $pending = $this->pendingItems($harvestIds);
 
@@ -71,8 +65,8 @@ final class SaleAuditReader
         if ($containerIds === []) {
             return [];
         }
-        $containers = DB::table('containers')->whereIn('id', $containerIds)->get(['id', 'used_capacity'])->keyBy('id');
-        $states = DB::table('container_current_states')->whereIn('container_id', $containerIds)->get()->groupBy('container_id');
+        $containers = $this->connection->db()->table('containers')->whereIn('id', $containerIds)->get(['id', 'used_capacity'])->keyBy('id');
+        $states = $this->connection->db()->table('container_current_states')->whereIn('container_id', $containerIds)->get()->groupBy('container_id');
 
         $result = [];
         foreach ($containers as $id => $container) {
@@ -85,6 +79,24 @@ final class SaleAuditReader
         }
 
         return $result;
+    }
+
+    private function harvestsInScope(AuditScope $scope, int $afterId): Builder
+    {
+        $query = $this->connection->db()->table('invoice_items as ii')
+            ->join('invoices as i', 'i.id', '=', 'ii.invoice_id')
+            ->join('harvests as h', 'h.id', '=', 'ii.harvest_id')
+            ->whereNotNull('ii.harvest_id')
+            ->where('ii.harvest_id', '>', $afterId);
+        $this->applyInvoiceScope($query, $scope);
+        if ($scope->wineryId !== null) {
+            $query->where('h.winery_id', $scope->wineryId);
+        }
+        if ($scope->harvestId !== null) {
+            $query->where('ii.harvest_id', $scope->harvestId);
+        }
+
+        return $query;
     }
 
     private function applyInvoiceScope(Builder $query, AuditScope $scope): void
@@ -113,7 +125,7 @@ final class SaleAuditReader
      */
     private function pendingItems(array $harvestIds): array
     {
-        $rows = DB::table('invoice_items as ii')
+        $rows = $this->connection->db()->table('invoice_items as ii')
             ->join('invoices as i', 'i.id', '=', 'ii.invoice_id')
             ->whereIn('ii.harvest_id', $harvestIds)
             ->where('i.delivery_status', 'pending')
@@ -159,7 +171,7 @@ final class SaleAuditReader
      * @return array{0: array<int, array<int, stdClass>>, 1: array<int, array<int, list<stdClass>>>} */
     private function loadInvoices(array $harvestIds, AuditScope $scope): array
     {
-        $query = DB::table('invoice_items as ii')
+        $query = $this->connection->db()->table('invoice_items as ii')
             ->join('invoices as i', 'i.id', '=', 'ii.invoice_id')
             ->whereIn('ii.harvest_id', $harvestIds)
             ->select(['ii.id as item_id', 'ii.harvest_id', 'ii.quantity', 'ii.delivery_status as item_delivery_status',
