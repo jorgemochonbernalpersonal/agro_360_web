@@ -291,7 +291,7 @@ class EditTest extends ViticulturistTestCase
             'is_locked' => false,
         ]);
 
-        Harvest::withoutEvents(fn () => Harvest::create([
+        Harvest::create([
             'activity_id' => $activity->id,
             'plot_planting_id' => $planting->id,
             'harvest_start_date' => now()->format('Y-m-d'),
@@ -302,7 +302,7 @@ class EditTest extends ViticulturistTestCase
             'vehicle_plate' => '1234 ABC',
             'potential_alcohol' => 13.5,
             'status' => 'active',
-        ]));
+        ]);
 
         return $activity->load('harvest');
     }

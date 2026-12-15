@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Models\GrapeReceptionBatch;
 use App\Models\PlotPlanting;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 
 trait WithHarvestControlPanel
@@ -28,6 +29,20 @@ trait WithHarvestControlPanel
     public $yieldVarianceInfo = null;
 
     public float $wineryReceivedKg = 0;
+
+    /**
+     * Livewire reconstruye las colecciones y modelos públicos solo por clave,
+     * sin sus relaciones. Se recarga la variedad en una única consulta para que
+     * la vista no dispare una carga diferida por plantación.
+     */
+    public function hydrateWithHarvestControlPanel(): void
+    {
+        if ($this->availablePlantings instanceof EloquentCollection) {
+            $this->availablePlantings->loadMissing('grapeVariety');
+        }
+
+        $this->selectedPlanting?->loadMissing(['grapeVariety', 'plot']);
+    }
 
     public function updatedTotalWeight(): void
     {
