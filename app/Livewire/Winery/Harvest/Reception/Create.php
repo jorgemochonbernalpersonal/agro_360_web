@@ -186,7 +186,7 @@ class Create extends Component
             return $this->roleRedirect('grape-reception.index');
 
         } catch (\RuntimeException $e) {
-            $this->toastError($e->getMessage());
+            $this->toastError($e instanceof \PDOException ? __('Error al guardar la recepción. Inténtalo de nuevo.') : $e->getMessage());
         } catch (\Exception $e) {
             \Log::error('Error al registrar recepción de uva', [
                 'error' => $e->getMessage(),

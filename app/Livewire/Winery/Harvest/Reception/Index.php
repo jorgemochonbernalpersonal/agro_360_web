@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Winery\Harvest\Reception;
 
+use App\Exceptions\HarvestStockException;
+use App\Exceptions\StockConcurrencyException;
 use App\Livewire\Winery\AbstractIndex;
 use App\Models\Campaign;
 use App\Models\GrapeReceptionBatch;
 use App\Models\Harvest;
+use App\Services\ContainerStockService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
@@ -60,11 +63,21 @@ class Index extends AbstractIndex
             return;
         }
 
-        $harvest->update(['status' => 'cancelled']);
+        try {
+            app(ContainerStockService::class)->atomically(function () use ($harvest) {
+                $harvest = Harvest::lockForUpdate()->findOrFail($harvest->id);
+                $harvest->update(['status' => 'cancelled']);
 
-        // Recalcular acumulado del batch
-        if ($harvest->batch_id) {
-            $harvest->batch?->recalculateTotal();
+                // Recalcular acumulado del batch
+                if ($harvest->batch_id) {
+                    $harvest->batch?->recalculateTotal();
+                }
+            });
+        } catch (HarvestStockException|StockConcurrencyException $e) {
+            report($e);
+            $this->toastError($e instanceof HarvestStockException ? $e->publicMessage : $e->getMessage());
+
+            return;
         }
 
         $this->toastSuccess(__('Recepción anulada correctamente.'));

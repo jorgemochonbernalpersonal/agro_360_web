@@ -17,6 +17,11 @@ class HarvestObserver
         private ContainerStockService $stockService
     ) {}
 
+    public function creating(Harvest $harvest): void
+    {
+        $this->stockService->lockDestination($harvest->container_id);
+    }
+
     /**
      * Al crear una cosecha: registra stock inicial, actualiza contenedor y sincroniza estimaciones.
      */
@@ -110,6 +115,7 @@ class HarvestObserver
                     'harvest_id' => $harvest->id,
                     'error' => $e->getMessage(),
                 ]);
+                throw $e;
             }
         }
 
@@ -124,13 +130,17 @@ class HarvestObserver
      */
     public function deleting(Harvest $harvest): void
     {
-        try {
-            $this->stockService->releaseHarvestStock($harvest);
-        } catch (\Exception $e) {
-            Log::error('[HarvestObserver] Error al liberar stock de cosecha eliminada', [
-                'harvest_id' => $harvest->id,
-                'error' => $e->getMessage(),
-            ]);
+        // Una recepción anulada ya liberó su capacidad al anularse.
+        if (! ($harvest->isWineryReception() && $harvest->isCancelled())) {
+            try {
+                $this->stockService->releaseHarvestStock($harvest);
+            } catch (\Exception $e) {
+                Log::error('[HarvestObserver] Error al liberar stock de cosecha eliminada', [
+                    'harvest_id' => $harvest->id,
+                    'error' => $e->getMessage(),
+                ]);
+                throw $e;
+            }
         }
 
         // Si era una recepción de bodega enlazada con una HarvestDelivery, resetearla a pending

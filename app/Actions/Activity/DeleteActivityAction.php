@@ -4,6 +4,7 @@ namespace App\Actions\Activity;
 
 use App\Models\AgriculturalActivity;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class DeleteActivityAction
@@ -25,7 +26,7 @@ class DeleteActivityAction
 
         try {
             $activityId = $activity->id;
-            $activity->delete();
+            DB::transaction(fn () => $activity->delete());
 
             Log::info('Actividad eliminada', [
                 'activity_id' => $activityId,

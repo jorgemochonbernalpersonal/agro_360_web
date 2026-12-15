@@ -15,7 +15,6 @@ use App\Models\ViticulturistSetting;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
@@ -104,7 +103,7 @@ class Edit extends Component
         // además de las condiciones de pago/entrega ya existentes.
         return $this->invoice->status !== 'draft'
             || $this->invoice->payment_status === 'paid'
-            || $this->invoice->delivery_status === 'delivered';
+            || in_array($this->invoice->delivery_status, ['delivered', 'cancelled'], true);
     }
 
     // ── Harvest toggle ─────────────────────────────────────────────────────────
@@ -155,9 +154,11 @@ class Edit extends Component
         $this->validate();
 
         try {
-            DB::transaction(function () {
-                // Lock invoice row to prevent concurrent edits
-                Invoice::where('id', $this->invoice->id)->lockForUpdate()->first();
+            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () {
+                $this->invoice->refresh();
+                if ($this->isLocked) {
+                    throw new \RuntimeException(__('Esta factura no se puede editar.'));
+                }
 
                 // ── 1. Revert old stock reservations via ContainerStockService
                 //    (misma cadena que usó InvoiceItemObserver al crear los items)
@@ -250,7 +251,7 @@ class Edit extends Component
 
                     $item->update(['marketed_harvest_id' => $mh->id]);
                 }
-            });
+            }, array_column($this->lines, 'harvest_id'));
 
             $this->toastSuccess(__('Factura actualizada correctamente.'));
 
@@ -261,7 +262,7 @@ class Edit extends Component
                 'invoice_id' => $this->invoice->id,
                 'user_id' => Auth::id(),
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al guardar los cambios.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al guardar los cambios.'));
         }
     }
 

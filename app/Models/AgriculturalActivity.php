@@ -327,4 +327,17 @@ class AgriculturalActivity extends Model
     {
         return $query->where('plot_planting_id', $plotPlantingId);
     }
+
+    protected static function booted(): void
+    {
+        // Una cosecha sin registros propios se elimina para liberar su contenedor. Con ventas, entregas
+        // o elaboración asociadas se conserva: la base de datos solo anula su activity_id.
+        static::deleting(function (self $activity) {
+            $harvest = $activity->harvest()->lockForUpdate()->first();
+
+            if ($harvest && ! $harvest->hasDownstreamRecords()) {
+                $harvest->delete();
+            }
+        });
+    }
 }

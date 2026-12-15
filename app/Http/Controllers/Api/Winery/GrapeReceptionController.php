@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\Winery;
 
+use App\Exceptions\HarvestStockException;
+use App\Exceptions\StockConcurrencyException;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\HarvestResource;
 use App\Models\Campaign;
@@ -11,9 +13,10 @@ use App\Models\Harvest;
 use App\Models\PlotPlanting;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\ContainerStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class GrapeReceptionController extends BaseApiController
 {
@@ -98,7 +101,7 @@ class GrapeReceptionController extends BaseApiController
         $planting = PlotPlanting::whereHas('plot', fn ($q) => $q->where('viticulturist_id', $validated['viticulturist_id'])
         )->findOrFail($validated['plot_planting_id']);
 
-        $harvest = DB::transaction(function () use ($validated, $user, $planting) {
+        $harvest = $this->rejectingStockFailures(function () use ($validated, $user, $planting) {
             $campaignYear = (int) $validated['vintage_year'];
             $campaign = Campaign::getOrCreateActiveForYear($user->id, $campaignYear);
 
@@ -167,8 +170,22 @@ class GrapeReceptionController extends BaseApiController
             $this->assertOwnContainers($user->id, [$harvest->container_id, $validated['container_id'] ?? null]);
         }
 
-        DB::transaction(function () use ($harvest, $validated) {
-            $harvest->update($validated);
+        // Se carga antes de la transacción: una lectura ordinaria previa a los bloqueos
+        // fijaría una instantánea anterior a lo que confirmen otras operaciones.
+        $planting = $harvest->plotPlanting;
+
+        $this->rejectingStockFailures(function () use (&$harvest, $validated, $planting) {
+            $harvest = Harvest::lockForUpdate()->findOrFail($harvest->id)->setRelation('plotPlanting', $planting);
+            $harvest->fill($validated);
+
+            // Repesar o mover escribe en el depósito; anulada o liquidada, ya no puede.
+            abort_if(
+                $harvest->isDirty(['total_weight', 'container_id']) && ($harvest->isCancelled() || $harvest->isInvoiced()),
+                422,
+                __('Esta recepción está anulada o liquidada y no puede editarse.')
+            );
+
+            $harvest->save();
             if ($harvest->batch) {
                 $harvest->batch->recalculateTotal();
             }
@@ -193,7 +210,10 @@ class GrapeReceptionController extends BaseApiController
         // destruirían la trazabilidad factura↔uva.
         abort_if($harvest->isInvoiced(), 422, __('No se puede eliminar una recepción incluida en una liquidación.'));
 
-        DB::transaction(function () use ($harvest) {
+        $this->rejectingStockFailures(function () use ($harvest) {
+            $harvest = Harvest::lockForUpdate()->findOrFail($harvest->id);
+            abort_if($harvest->isInvoiced(), 422, __('No se puede eliminar una recepción incluida en una liquidación.'));
+
             $batch = $harvest->batch;
             $harvest->delete();
             if ($batch) {
@@ -233,6 +253,21 @@ class GrapeReceptionController extends BaseApiController
     {
         foreach (array_filter($containerIds) as $containerId) {
             Container::where('user_id', $wineryId)->findOrFail($containerId);
+        }
+    }
+
+    private function rejectingStockFailures(callable $operation): mixed
+    {
+        try {
+            return app(ContainerStockService::class)->atomically($operation);
+        } catch (HarvestStockException $e) {
+            report($e);
+
+            throw ValidationException::withMessages([$e->field => $e->publicMessage]);
+        } catch (StockConcurrencyException $e) {
+            report($e);
+
+            abort(409, $e->getMessage());
         }
     }
 }

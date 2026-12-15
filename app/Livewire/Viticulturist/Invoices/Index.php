@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithInvoiceActions;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Invoice;
 use App\Models\InvoicingSetting;
+use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -122,7 +123,7 @@ class Index extends Component
 
         } catch (\Exception $e) {
             Log::error('Error al emitir factura: '.$e->getMessage(), ['invoice_id' => $this->emitirInvoiceId]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al emitir la factura.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al emitir la factura.'));
         }
     }
 
@@ -140,7 +141,7 @@ class Index extends Component
         }
 
         try {
-            DB::transaction(function () use ($invoice) {
+            app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
                 // Release any reserved stock before deleting (same path as cancel)
                 $invoice->update(['status' => 'cancelled']);
                 $invoice->updateQuietly(['delivery_status' => 'cancelled']);
@@ -170,13 +171,15 @@ class Index extends Component
             // Only update status so InvoiceObserver.updated fires handleStatusChange
             // → releaseAllStock(). Updating both status+delivery_status simultaneously
             // would hit the delivery_status branch first (elseif) and skip stock release.
-            $invoice->update(['status' => 'cancelled']);
-            $invoice->updateQuietly(['delivery_status' => 'cancelled']);
+            app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
+                $invoice->update(['status' => 'cancelled']);
+                $invoice->updateQuietly(['delivery_status' => 'cancelled']);
+            });
             $this->toastSuccess(__('Factura cancelada y stock liberado.'));
 
         } catch (\Exception $e) {
             Log::error('Error al cancelar factura: '.$e->getMessage(), ['invoice_id' => $id]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al cancelar la factura.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al cancelar la factura.'));
         }
     }
 

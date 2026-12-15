@@ -101,32 +101,14 @@ trait WithHarvestSaleStock
     }
 
     /**
-     * reserved → sold  (when marking delivery as completed)
+     * The sale itself (ledger and container) is moved once, by InvoiceObserver.
      */
-    private function sellHarvestStock(int $harvestId, float $qty, int $invoiceId): void
+    private function assertReservedForSale(int $harvestId, float $qty): void
     {
-        $s = $this->getHarvestStockState($harvestId);
-
-        if ($s['reserved'] < $qty - 0.001) {
+        if ($this->getHarvestStockState($harvestId)['reserved'] < $qty - 0.001) {
             throw new \RuntimeException(
                 "No hay suficiente stock reservado para confirmar la entrega de cosecha #{$harvestId}."
             );
         }
-
-        HarvestStock::create([
-            'harvest_id' => $harvestId,
-            'container_id' => null,
-            'user_id' => Auth::id(),
-            'movement_type' => 'sale',
-            'quantity_change' => 0,
-            'quantity_after' => $s['total'],
-            'available_qty' => $s['available'],
-            'reserved_qty' => round($s['reserved'] - $qty, 3),
-            'sold_qty' => round($s['sold'] + $qty, 3),
-            'gifted_qty' => $s['gifted'],
-            'lost_qty' => $s['lost'],
-            'reference_number' => (string) $invoiceId,
-            'notes' => "Entregado en factura #{$invoiceId}",
-        ]);
     }
 }

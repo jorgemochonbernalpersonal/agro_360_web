@@ -294,6 +294,16 @@ class Harvest extends Model
         return $this->invoiceItems()->exists();
     }
 
+    public function hasDownstreamRecords(): bool
+    {
+        return $this->invoiceItems()->withTrashed()->exists()
+            || $this->stockMovements()->whereNotIn('movement_type', ['initial', 'adjustment'])->exists()
+            || $this->grapeReception()->exists()
+            || $this->delivery()->exists()
+            || $this->wines()->newPivotQuery()->exists()
+            || MarketedHarvest::where('harvest_id', $this->id)->exists();
+    }
+
     /**
      * Movimientos de stock de esta cosecha
      */

@@ -13,6 +13,7 @@ use App\Models\Campaign;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Tax;
+use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -216,7 +217,7 @@ class Edit extends Component
 
             return $this->viticulturistRoleRedirect('invoices.index');
         } catch (\Exception $e) {
-            $this->toastError($e instanceof RuntimeException ? $e->getMessage() : __('Error al facturar. Inténtalo de nuevo.'));
+            $this->toastError($e instanceof RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al facturar. Inténtalo de nuevo.'));
         }
     }
 
@@ -274,7 +275,7 @@ class Edit extends Component
         $this->validate();
 
         try {
-            DB::transaction(function () {
+            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () {
                 // Delete old items individually so InvoiceItemObserver::deleting() fires per item.
                 // Bulk delete ($query->delete()) does NOT trigger model events.
                 $this->invoice->load('items.harvest');
@@ -337,13 +338,13 @@ class Edit extends Component
                     'total_amount' => ['old' => $this->invoice->getOriginal('total_amount'), 'new' => $totals['total']],
                     'items_count' => count($this->items),
                 ]);
-            });
+            }, array_column($this->items, 'harvest_id'));
 
             $this->toastSuccess(__('Factura actualizada correctamente.'));
 
             return $this->viticulturistRoleRedirect('invoices.index');
         } catch (\Exception $e) {
-            $this->toastError($e instanceof RuntimeException ? $e->getMessage() : __('Error al actualizar la factura. Inténtalo de nuevo.'));
+            $this->toastError($e instanceof RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al actualizar la factura. Inténtalo de nuevo.'));
         }
     }
 

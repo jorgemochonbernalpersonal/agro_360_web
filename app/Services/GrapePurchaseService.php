@@ -18,6 +18,8 @@ class GrapePurchaseService
     public function createInvoice(int $wineryId, User $viticulturist, array $invoiceFields, array $lines): Invoice
     {
         return DB::transaction(function () use ($wineryId, $viticulturist, $invoiceFields, $lines) {
+            app(ContainerStockService::class)->lockHarvests(array_column($lines, 'harvest_id'));
+
             ['number' => $number, 'noteCode' => $noteCode] =
                 $this->invoiceService->generateSequentialNumber($wineryId, 'grape_purchase_seq', 'GP-', 'LIQ-');
 
@@ -52,7 +54,7 @@ class GrapePurchaseService
      */
     public function updateInvoice(Invoice $invoice, array $invoiceFields, array $lines, int $wineryId): void
     {
-        DB::transaction(function () use ($invoice, $invoiceFields, $lines, $wineryId) {
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice, $invoiceFields, $lines, $wineryId) {
             $totals = $this->invoiceService->calculateIrpfTotals($lines);
 
             $invoice->update(array_merge($invoiceFields, [
@@ -69,7 +71,7 @@ class GrapePurchaseService
             $invoice->items()->get()->each->delete();
 
             $this->createLines($invoice, $lines, $wineryId, (int) $invoice->viticulturist_id, $invoice->id);
-        });
+        }, array_column($lines, 'harvest_id'));
     }
 
     private function createLines(Invoice $invoice, array $lines, int $wineryId, int $viticulturistId, ?int $excludeInvoiceId): void

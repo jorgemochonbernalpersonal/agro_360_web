@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\Log;
@@ -11,6 +12,13 @@ class InvoiceItemObserver
     public function __construct(
         private ContainerStockService $stockService
     ) {}
+
+    public function creating(InvoiceItem $item): void
+    {
+        if ($item->harvest_id) {
+            $this->stockService->lockForNewLine($item);
+        }
+    }
 
     /**
      * Al añadir un item: reserva stock, salvo que la entrega ya esté confirmada
@@ -23,7 +31,7 @@ class InvoiceItemObserver
         }
 
         $invoice = $item->invoice()->first();
-        if (! $invoice || $invoice->status === 'cancelled') {
+        if (! $invoice || $this->holdsNoStock($invoice)) {
             return;
         }
 
@@ -64,7 +72,7 @@ class InvoiceItemObserver
         // Query fresh from DB to avoid stale cached relationship (invoice may have changed status)
         $invoice = $item->invoice()->first(['status', 'delivery_status']);
 
-        if (! $invoice || in_array($invoice->status, ['cancelled'])) {
+        if (! $invoice || $this->holdsNoStock($invoice)) {
             return;
         }
 
@@ -105,10 +113,9 @@ class InvoiceItemObserver
             return;
         }
 
-        // Si la factura ya está cancelada, su stock se liberó por completo vía
-        // el flujo status→cancelled del InvoiceObserver (releaseAllStock). Volver
-        // a liberar aquí duplicaría el abono a available_qty por cada item.
-        if ($invoice->status === 'cancelled') {
+        // Con la factura o la entrega canceladas su stock ya se liberó por completo;
+        // volver a liberar aquí duplicaría el abono a available_qty.
+        if ($this->holdsNoStock($invoice)) {
             return;
         }
 
@@ -129,7 +136,7 @@ class InvoiceItemObserver
                 'harvest_id' => $item->harvest_id,
                 'error' => $e->getMessage(),
             ]);
-            // No re-throw: permitir que el item se elimine aunque falle el stock
+            throw $e;
         }
     }
 
@@ -144,7 +151,7 @@ class InvoiceItemObserver
         }
 
         $invoice = $item->invoice()->first();
-        if (! $invoice || $invoice->status === 'cancelled') {
+        if (! $invoice || $this->holdsNoStock($invoice)) {
             return;
         }
 
@@ -161,5 +168,10 @@ class InvoiceItemObserver
             ]);
             throw $e;
         }
+    }
+
+    private function holdsNoStock(Invoice $invoice): bool
+    {
+        return $invoice->status === 'cancelled' || $invoice->delivery_status === 'cancelled';
     }
 }

@@ -22,6 +22,8 @@ class ProducerInvoiceService
         Collection $taxRates
     ): Invoice {
         return DB::transaction(function () use ($userId, $invoiceFields, $items, $taxRates) {
+            app(ContainerStockService::class)->lockHarvests(array_column($items, 'harvest_id'));
+
             $noteCode = $this->invoiceService->generateDeliveryNoteCode(
                 $userId,
                 $invoiceFields['delivery_note_code_modified'] ?? false,
@@ -70,7 +72,7 @@ class ProducerInvoiceService
         Collection $taxRates,
         int $userId
     ): void {
-        DB::transaction(function () use ($invoice, $invoiceFields, $items, $taxRates, $userId) {
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice, $invoiceFields, $items, $taxRates, $userId) {
             $invoice->load('items.harvest', 'items.wineLot');
 
             $stockService = app(UnifiedStockService::class);
@@ -98,7 +100,7 @@ class ProducerInvoiceService
                 'total_amount' => ['old' => $invoice->getOriginal('total_amount'), 'new' => $totals['total']],
                 'items_count' => count($items),
             ]);
-        });
+        }, array_column($items, 'harvest_id'));
     }
 
     private function createItems(Invoice $invoice, array $items, Collection $taxRates, UnifiedStockService $stockService, int $userId): void

@@ -87,7 +87,12 @@ trait WithCorrectiveInvoice
         $invoiceNumber = null;
 
         try {
-            DB::transaction(function () use ($original, &$invoiceNumber) {
+            app(ContainerStockService::class)->withInvoiceLocked($original, function () use ($original, &$invoiceNumber) {
+                // Dentro del bloqueo: un envío repetido no crea una segunda rectificativa.
+                if (Invoice::where('corrected_invoice_id', $original->id)->exists()) {
+                    throw new \RuntimeException(__('Esta factura ya tiene una rectificativa asociada.'));
+                }
+
                 $invoiceNumber = $this->nextCorrectiveNumber();
 
                 $notes = 'Rectificativa de '.$original->invoice_number.'.'
@@ -176,7 +181,7 @@ trait WithCorrectiveInvoice
                 'original_invoice_id' => $this->correctiveId,
                 'user_id' => Auth::id(),
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al generar la rectificativa.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al generar la rectificativa.'));
         }
     }
 

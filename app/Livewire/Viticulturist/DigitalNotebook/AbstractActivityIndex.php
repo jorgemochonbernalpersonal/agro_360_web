@@ -7,6 +7,7 @@ use App\Models\AgriculturalActivity;
 use App\Models\Campaign;
 use App\Models\Plot;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -96,7 +97,7 @@ abstract class AbstractActivityIndex extends Component
         }
 
         try {
-            $activity->delete();
+            DB::transaction(fn () => $activity->delete());
             $this->toastSuccess(__('Actividad eliminada correctamente.'));
         } catch (\Exception $e) {
             \Log::error('Error al eliminar actividad', [

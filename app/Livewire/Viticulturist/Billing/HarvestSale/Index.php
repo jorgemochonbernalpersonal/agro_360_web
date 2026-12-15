@@ -6,11 +6,15 @@ use App\Livewire\Concerns\WithHarvestSaleStock;
 use App\Livewire\Concerns\WithInvoiceActions;
 use App\Livewire\Viticulturist\AbstractIndex;
 use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Models\MarketedHarvest;
+use App\Services\ContainerStockService;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use PDOException;
 
 class Index extends AbstractIndex
 {
@@ -53,82 +57,52 @@ class Index extends AbstractIndex
 
     public function markDelivered(int $invoiceId): void
     {
-        $invoice = $this->findInvoice($invoiceId, ['items']);
+        $invoice = $this->findInvoice($invoiceId);
         if (! $invoice) {
             return;
         }
 
-        if ($invoice->status === 'cancelled') {
-            $this->toastError(__('No se puede marcar como entregada una factura cancelada.'));
+        $this->runStockAction(
+            $invoice,
+            function (Invoice $invoice): void {
+                $this->assertDeliverable($invoice);
 
-            return;
-        }
-        if ($invoice->delivery_status === 'delivered') {
-            $this->toastError(__('Esta factura ya está marcada como entregada.'));
-
-            return;
-        }
-
-        try {
-            DB::transaction(function () use ($invoice) {
-                foreach ($invoice->items as $item) {
-                    if ($item->harvest_id && $item->quantity > 0) {
-                        $this->sellHarvestStock(
-                            $item->harvest_id,
-                            (float) $item->quantity,
-                            $invoice->id
-                        );
-                        $item->update(['delivery_status' => 'delivered']);
-                    }
+                $lines = $this->harvestLines($invoice);
+                foreach ($lines->groupBy('harvest_id') as $harvestId => $group) {
+                    $this->assertReservedForSale((int) $harvestId, (float) $group->sum('quantity'));
                 }
-                $invoice->update(['delivery_status' => 'delivered']);
-            });
 
-            $this->toastSuccess(__('Factura marcada como entregada.'));
-        } catch (\Exception $e) {
-            Log::error('Error al marcar entrega de factura vendimia: '.$e->getMessage());
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al marcar como entregada.'));
-        }
+                $lines->each->update(['delivery_status' => 'delivered']);
+                $invoice->update(['delivery_status' => 'delivered']);
+            },
+            __('Factura marcada como entregada.'),
+            __('Error al marcar como entregada.')
+        );
     }
 
     public function cancel(int $invoiceId): void
     {
-        $invoice = $this->findInvoice($invoiceId, ['items']);
+        $invoice = $this->findInvoice($invoiceId);
         if (! $invoice) {
             return;
         }
 
-        if ($invoice->status === 'cancelled') {
-            $this->toastError(__('Esta factura ya está cancelada.'));
+        $this->runStockAction(
+            $invoice,
+            function (Invoice $invoice): void {
+                $this->assertCancellable($invoice);
 
-            return;
-        }
-        if ($invoice->payment_status === 'paid') {
-            $this->toastError(__('No se puede cancelar una factura ya pagada.'));
-
-            return;
-        }
-
-        try {
-            DB::transaction(function () use ($invoice) {
-                foreach ($invoice->items as $item) {
-                    if ($item->harvest_id && $item->quantity > 0) {
-                        $item->update(['delivery_status' => 'cancelled']);
-                    }
-                }
+                $this->harvestLines($invoice)->each->update(['delivery_status' => 'cancelled']);
 
                 // Release marketed_harvests
                 MarketedHarvest::where('invoice_id', $invoice->id)
                     ->update(['invoice_id' => null]);
 
                 $invoice->update(['status' => 'cancelled', 'delivery_status' => 'cancelled']);
-            });
-
-            $this->toastSuccess(__('Factura cancelada. Los kg quedan disponibles de nuevo.'));
-        } catch (\Exception $e) {
-            Log::error('Error al cancelar factura vendimia: '.$e->getMessage());
-            $this->toastError(__('Error al cancelar la factura.'));
-        }
+            },
+            __('Factura cancelada. Los kg quedan disponibles de nuevo.'),
+            __('Error al cancelar la factura.')
+        );
     }
 
     protected function filterDefaults(): array
@@ -211,6 +185,52 @@ class Index extends AbstractIndex
             'invoices' => $entries,
             'buyers' => $buyers,
         ];
+    }
+
+    /**
+     * Los bloqueos se toman antes de cualquier escritura y el estado se revalida con ellos tomados.
+     *
+     * @param Closure(Invoice): void $action
+     */
+    private function runStockAction(Invoice $invoice, Closure $action, string $success, string $fallback): void
+    {
+        $inventory = app(ContainerStockService::class);
+
+        try {
+            $inventory->withInvoiceLocked($invoice, fn () => $action($invoice->refresh()));
+
+            $this->toastSuccess($success);
+        } catch (\Exception $e) {
+            Log::error('Error en factura de vendimia: '.$e->getMessage(), ['invoice_id' => $invoice->id]);
+            $isPublic = $e instanceof \RuntimeException && ! $e instanceof PDOException;
+            $this->toastError($isPublic ? $e->getMessage() : $fallback);
+        }
+    }
+
+    private function assertDeliverable(Invoice $invoice): void
+    {
+        if ($invoice->status === 'cancelled') {
+            throw new \RuntimeException(__('No se puede marcar como entregada una factura cancelada.'));
+        }
+        if ($invoice->delivery_status === 'delivered') {
+            throw new \RuntimeException(__('Esta factura ya está marcada como entregada.'));
+        }
+    }
+
+    private function assertCancellable(Invoice $invoice): void
+    {
+        if ($invoice->status === 'cancelled') {
+            throw new \RuntimeException(__('Esta factura ya está cancelada.'));
+        }
+        if ($invoice->payment_status === 'paid') {
+            throw new \RuntimeException(__('No se puede cancelar una factura ya pagada.'));
+        }
+    }
+
+    /** @return Collection<int, InvoiceItem> */
+    private function harvestLines(Invoice $invoice): Collection
+    {
+        return $invoice->items()->whereNotNull('harvest_id')->where('quantity', '>', 0)->get();
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

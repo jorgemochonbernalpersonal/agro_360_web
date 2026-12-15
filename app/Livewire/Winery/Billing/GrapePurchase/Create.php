@@ -113,7 +113,7 @@ class Create extends Component
                 'user_id' => Auth::id(),
                 'exception' => $e,
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al crear la liquidación. Inténtalo de nuevo.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al crear la liquidación. Inténtalo de nuevo.'));
         }
     }
 

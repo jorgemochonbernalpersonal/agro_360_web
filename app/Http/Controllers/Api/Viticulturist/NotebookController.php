@@ -21,6 +21,7 @@ use App\Models\Plot;
 use App\Models\PostHarvestTreatment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class NotebookController extends BaseApiController
 {
@@ -181,7 +182,7 @@ class NotebookController extends BaseApiController
             return response()->json(['message' => 'Esta actividad está bloqueada y no puede eliminarse.'], 422);
         }
 
-        $activity->delete();
+        DB::transaction(fn () => $activity->delete());
 
         $this->bustDashboardCache($user->id);
 

@@ -138,7 +138,7 @@ class Edit extends Component
                 'invoice_id' => $this->invoice->id,
                 'user_id' => $wineryId,
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al guardar los cambios.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al guardar los cambios.'));
         }
     }
 

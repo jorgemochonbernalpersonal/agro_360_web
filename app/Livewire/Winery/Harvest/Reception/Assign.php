@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Winery\Harvest\Reception;
 
+use App\Exceptions\HarvestStockException;
+use App\Exceptions\StockConcurrencyException;
 use App\Livewire\Concerns\WithRoleAwareRedirect;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Container;
 use App\Models\ContainerType;
 use App\Models\Harvest;
+use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -53,7 +56,8 @@ class Assign extends Component
         }
 
         // Validate available capacity on the target container (always, whether assigning or reassigning)
-        $weight = (float) $this->harvest->total_weight;
+        $weight = app(ContainerStockService::class)
+            ->physicalQuantityIfWeightBecomes($this->harvest, (float) $this->harvest->total_weight);
         if (! $container->hasAvailableCapacity($weight)) {
             $available = number_format($container->getAvailableCapacity(), 0);
             $required = number_format($weight, 0);
@@ -63,7 +67,23 @@ class Assign extends Component
         }
 
         // HarvestObserver::updating() handles ContainerStockService::transferContainer()
-        $this->harvest->update(['container_id' => $container->id]);
+        // Se carga antes de la transacción: una lectura ordinaria previa a los bloqueos
+        // fijaría una instantánea anterior a lo que confirmen otras operaciones.
+        $planting = $this->harvest->plotPlanting;
+
+        try {
+            app(ContainerStockService::class)->atomically(function () use ($container, $planting) {
+                Harvest::lockForUpdate()->findOrFail($this->harvest->id)
+                    ->setRelation('plotPlanting', $planting)
+                    ->update(['container_id' => $container->id]);
+            }, 3);
+        } catch (HarvestStockException|StockConcurrencyException $e) {
+            report($e);
+            $this->harvest->refresh();
+            $this->addError('container_id', $e instanceof HarvestStockException ? $e->publicMessage : $e->getMessage());
+
+            return null;
+        }
 
         $this->toastSuccess("Recepción asignada al contenedor «{$container->name}».");
 

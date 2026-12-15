@@ -2,7 +2,9 @@
 
 namespace App\Observers;
 
+use App\Models\Harvest;
 use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -130,12 +132,13 @@ class InvoiceObserver
         }
 
         try {
-            $this->releaseAllStock($invoice, $invoice->status);
+            $this->releaseAllStock($invoice);
         } catch (\Exception $e) {
             Log::error('[InvoiceObserver] Error al eliminar factura', [
                 'invoice_id' => $invoice->id,
                 'error' => $e->getMessage(),
             ]);
+            throw $e;
         }
     }
 
@@ -157,7 +160,7 @@ class InvoiceObserver
             $invoice->updateQuietly(['delivery_note_date' => now()]);
         }
 
-        $invoice->load('items.harvest');
+        $invoice->unsetRelation('items');
 
         if ($newStatus === 'delivered' && $oldStatus !== 'delivered') {
             $this->confirmDeliveryStock($invoice);
@@ -190,15 +193,10 @@ class InvoiceObserver
         // estar reservado (único disparador de venta: delivery_status→delivered) y
         // revertir aquí duplicaría la reserva.
         elseif ($oldStatus === 'sent' && $newStatus === 'draft' && $invoice->delivery_status === 'delivered') {
-            $invoice->loadMissing('items.harvest');
-            DB::transaction(function () use ($invoice) {
-                foreach ($invoice->items as $item) {
-                    if (! $item->harvest_id) {
-                        continue;
-                    }
-                    $this->stockService->revertSaleToReservation($item->harvest, $item);
-                }
-            });
+            $this->moveHarvestStock(
+                $invoice,
+                fn (Harvest $harvest, InvoiceItem $item) => $this->stockService->revertSaleToReservation($harvest, $item)
+            );
         }
 
         // Cualquier estado → cancelled: liberar stock (safety net)
@@ -206,7 +204,7 @@ class InvoiceObserver
         // Normalmente el stock se libera vía delivery_status → cancelled,
         // pero si alguien cancela un draft sin cambiar delivery_status, cubrimos aquí.
         elseif ($newStatus === 'cancelled') {
-            $this->releaseAllStock($invoice, $oldStatus);
+            $this->releaseAllStock($invoice);
         }
     }
 
@@ -229,18 +227,10 @@ class InvoiceObserver
      */
     protected function confirmDeliveryStock(Invoice $invoice): void
     {
-        DB::transaction(function () use ($invoice) {
-            foreach ($invoice->items as $item) {
-                if (! $item->harvest_id) {
-                    continue;
-                }
-                $this->stockService->confirmSale(
-                    $item->harvest,
-                    $item,
-                    $invoice->invoice_number ?? ''
-                );
-            }
-        });
+        $this->moveHarvestStock(
+            $invoice,
+            fn (Harvest $harvest, InvoiceItem $item) => $this->stockService->confirmSale($harvest, $item, $invoice->invoice_number ?? '')
+        );
 
         Log::info('[InvoiceObserver] Stock de cosecha confirmado por entrega', [
             'invoice_id' => $invoice->id,
@@ -257,14 +247,10 @@ class InvoiceObserver
         // Si estaba pending, el stock está en reserved → volver a available
         $fromStatus = $oldDeliveryStatus === 'delivered' ? 'sent' : 'draft';
 
-        DB::transaction(function () use ($invoice, $fromStatus) {
-            foreach ($invoice->items as $item) {
-                if (! $item->harvest_id) {
-                    continue;
-                }
-                $this->stockService->releaseFromInvoice($item->harvest, $item, $fromStatus);
-            }
-        });
+        $this->moveHarvestStock(
+            $invoice,
+            fn (Harvest $harvest, InvoiceItem $item) => $this->stockService->releaseFromInvoice($harvest, $item, $fromStatus)
+        );
 
         Log::info('[InvoiceObserver] Stock de cosecha restaurado por cancelación de entrega', [
             'invoice_id' => $invoice->id,
@@ -272,24 +258,47 @@ class InvoiceObserver
         ]);
     }
 
-    protected function releaseAllStock(Invoice $invoice, string $fromStatus): void
+    /**
+     * El estado de entrega dice dónde está la uva; el del documento no.
+     * Con la entrega cancelada el stock ya se devolvió.
+     */
+    protected function releaseAllStock(Invoice $invoice): void
     {
-        $invoice->loadMissing('items.harvest');
+        if ($invoice->delivery_status === 'cancelled') {
+            return;
+        }
 
-        DB::transaction(function () use ($invoice, $fromStatus) {
-            foreach ($invoice->items as $item) {
-                if (! $item->harvest_id) {
-                    continue;
-                }
-                $this->stockService->releaseFromInvoice($item->harvest, $item, $fromStatus);
-            }
-        });
+        $fromStatus = $invoice->delivery_status === 'delivered' ? 'sent' : 'draft';
+
+        $this->moveHarvestStock(
+            $invoice,
+            fn (Harvest $harvest, InvoiceItem $item) => $this->stockService->releaseFromInvoice($harvest, $item, $fromStatus)
+        );
 
         Log::info('[InvoiceObserver] Todo el stock liberado', [
             'invoice_id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
             'from_status' => $fromStatus,
         ]);
+    }
+
+    /**
+     * Mueve las líneas de cosecha en una sola transacción, con todos sus bloqueos tomados antes.
+     * Un conflicto de concurrencia sale como excepción de mensaje público, sin SQL.
+     *
+     * @param callable(Harvest, InvoiceItem): void $move
+     */
+    private function moveHarvestStock(Invoice $invoice, callable $move): void
+    {
+        $this->stockService->withInvoiceLocked($invoice, function () use ($invoice, $move) {
+            $invoice->loadMissing('items.harvest');
+
+            foreach ($invoice->items as $item) {
+                if ($item->harvest_id) {
+                    $move($item->harvest, $item);
+                }
+            }
+        });
     }
 
     // -------------------------------------------------------------------------

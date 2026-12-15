@@ -192,7 +192,7 @@ class Edit extends Component
                 'user_id' => Auth::id(),
                 'exception' => $e,
             ]);
-            $this->toastError($e instanceof \RuntimeException
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException
                 ? $e->getMessage()
                 : __('Error al actualizar la factura. Inténtalo de nuevo.'));
         }

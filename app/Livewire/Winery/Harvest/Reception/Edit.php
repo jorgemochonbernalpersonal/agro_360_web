@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Winery\Harvest\Reception;
 
+use App\Exceptions\HarvestStockException;
+use App\Exceptions\StockConcurrencyException;
 use App\Livewire\Concerns\WithHarvestReceptionFormRules;
 use App\Livewire\Concerns\WithRoleAwareRedirect;
 use App\Livewire\Concerns\WithToastNotifications;
@@ -9,6 +11,7 @@ use App\Models\Container;
 use App\Models\Harvest;
 use App\Models\PlotPlanting;
 use App\Models\WineryYieldForecast;
+use App\Services\ContainerStockService;
 use App\Services\GrapeReceptionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -213,19 +216,34 @@ class Edit extends Component
             'edited_by' => $wineryId,
         ];
 
+        // Se carga antes de la transacción: una lectura ordinaria previa a los bloqueos
+        // fijaría una instantánea anterior a lo que confirmen otras operaciones.
+        $planting = $this->harvest->plotPlanting;
+
         try {
-            app(GrapeReceptionService::class)->updateReception(
-                $this->harvest,
-                $harvestData,
-                $oldWeight,
-                $wineryId,
-                Auth::user()->name,
-            );
+            app(ContainerStockService::class)->atomically(function () use ($harvestData, $wineryId, $planting) {
+                $harvest = Harvest::lockForUpdate()->find($this->harvest->id)?->setRelation('plotPlanting', $planting)
+                    ?? throw new StockConcurrencyException;
+
+                app(GrapeReceptionService::class)->updateReception(
+                    $harvest,
+                    $harvestData,
+                    (float) $harvest->total_weight,
+                    $wineryId,
+                    Auth::user()->name,
+                );
+            });
 
             $this->toastSuccess(__('Recepción actualizada correctamente.'));
 
             return $this->roleRedirect('grape-reception.index');
 
+        } catch (HarvestStockException $e) {
+            report($e);
+            $this->toastError($e->publicMessage);
+        } catch (StockConcurrencyException $e) {
+            report($e);
+            $this->toastError($e->getMessage());
         } catch (\Exception $e) {
             \Log::error('Error al actualizar recepción de uva', [
                 'harvest_id' => $this->harvest->id,

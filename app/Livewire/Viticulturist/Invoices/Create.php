@@ -12,6 +12,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\MarketedHarvest;
 use App\Models\Tax;
+use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -162,6 +163,8 @@ class Create extends Component
 
         try {
             DB::transaction(function () use ($user, &$deliveryNoteCode) {
+                app(ContainerStockService::class)->lockHarvests(array_column($this->items, 'harvest_id'));
+
                 $deliveryNoteCode = $this->invoiceService->generateDeliveryNoteCode(
                     $user->id,
                     $this->delivery_note_code_modified,
@@ -249,7 +252,7 @@ class Create extends Component
 
             return $this->viticulturistRoleRedirect('invoices.index');
         } catch (\Exception $e) {
-            $this->toastError($e instanceof RuntimeException ? $e->getMessage() : __('Error al crear la factura. Inténtalo de nuevo.'));
+            $this->toastError($e instanceof RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al crear la factura. Inténtalo de nuevo.'));
         }
     }
 

@@ -12,6 +12,7 @@ use App\Http\Requests\Api\Winery\WineryApiRequest;
 use App\Http\Resources\Api\GrapePurchaseInvoiceResource;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\ContainerStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -94,6 +95,8 @@ class GrapePurchaseInvoiceController extends BaseApiController
         }
 
         $invoice = DB::transaction(function () use ($validated, $itemsData, $user) {
+            app(ContainerStockService::class)->lockHarvests(array_column($itemsData, 'harvest_id'));
+
             $invoice = Invoice::create([
                 ...$validated,
                 'user_id' => $user->id,
@@ -155,8 +158,11 @@ class GrapePurchaseInvoiceController extends BaseApiController
 
         abort_unless($invoice->status === 'draft', 422, 'Solo se pueden eliminar liquidaciones en estado borrador.');
 
-        DB::transaction(function () use ($invoice) {
-            $invoice->items()->delete();
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
+            abort_unless($invoice->refresh()->status === 'draft', 422, 'Solo se pueden eliminar liquidaciones en estado borrador.');
+
+            // Uno a uno: el borrado masivo no dispara el observer y deja las reservas huérfanas.
+            $invoice->items()->get()->each->delete();
             $invoice->delete();
         });
 
@@ -173,7 +179,9 @@ class GrapePurchaseInvoiceController extends BaseApiController
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($invoice, $validated) {
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice, $validated) {
+            abort_unless($invoice->refresh()->status === 'draft', 422, 'Solo se pueden añadir líneas a liquidaciones en estado borrador.');
+
             InvoiceItem::create([
                 'invoice_id' => $invoice->id,
                 'harvest_id' => $validated['harvest_id'] ?? null,
@@ -188,7 +196,7 @@ class GrapePurchaseInvoiceController extends BaseApiController
             ]);
 
             $this->recalculateInvoiceTotals($invoice);
-        });
+        }, [$validated['harvest_id'] ?? null]);
 
         $invoice->load(['viticulturist', 'items']);
 
@@ -208,7 +216,9 @@ class GrapePurchaseInvoiceController extends BaseApiController
 
         $item = InvoiceItem::where('invoice_id', $invoice->id)->findOrFail($itemId);
 
-        DB::transaction(function () use ($item, $invoice, $request) {
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($item, $invoice, $request) {
+            abort_unless($invoice->refresh()->status === 'draft', 422, 'Solo se pueden modificar líneas de liquidaciones en estado borrador.');
+
             $item->update($request->validated());
             $this->recalculateInvoiceTotals($invoice);
         });
@@ -228,7 +238,9 @@ class GrapePurchaseInvoiceController extends BaseApiController
 
         $item = InvoiceItem::where('invoice_id', $invoice->id)->findOrFail($itemId);
 
-        DB::transaction(function () use ($item, $invoice) {
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($item, $invoice) {
+            abort_unless($invoice->refresh()->status === 'draft', 422, 'Solo se pueden eliminar líneas de liquidaciones en estado borrador.');
+
             $item->delete();
             $this->recalculateInvoiceTotals($invoice);
         });

@@ -8,6 +8,7 @@ use App\Http\Requests\Api\Winery\UpdateWineSaleInvoiceRequest;
 use App\Http\Requests\Api\Winery\WineryApiRequest;
 use App\Http\Resources\Api\InvoiceResource;
 use App\Models\Invoice;
+use App\Services\ContainerStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -105,8 +106,16 @@ class InvoiceController extends BaseApiController
         // server-side justo debajo, nunca confiando en el total enviado por el cliente.
         unset($validated['invoice_number'], $validated['subtotal'], $validated['tax_amount'], $validated['total_amount']);
 
-        $invoice->update($validated);
-        $this->recalculateTotals($invoice);
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice, $validated) {
+            abort_if(
+                $invoice->refresh()->status !== 'draft' || $invoice->sif_status === 'aceptado',
+                422,
+                __('Solo se pueden editar facturas en estado borrador.')
+            );
+
+            $invoice->update($validated);
+            $this->recalculateTotals($invoice);
+        });
         $invoice->load('client');
 
         return $this->success(new InvoiceResource($invoice));
@@ -124,7 +133,10 @@ class InvoiceController extends BaseApiController
             __('Solo se pueden eliminar facturas en estado borrador.')
         );
 
-        $invoice->delete();
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
+            abort_unless($invoice->refresh()->status === 'draft', 422, __('Solo se pueden eliminar facturas en estado borrador.'));
+            $invoice->delete();
+        });
 
         return $this->deleted(__('Factura eliminada correctamente.'));
     }

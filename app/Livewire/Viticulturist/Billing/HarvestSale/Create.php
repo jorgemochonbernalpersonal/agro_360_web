@@ -12,6 +12,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\MarketedHarvest;
 use App\Models\ViticulturistSetting;
+use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,8 @@ class Create extends Component
 
         try {
             DB::beginTransaction();
+
+            app(ContainerStockService::class)->lockHarvests(array_column($this->lines, 'harvest_id'));
 
             // ── 1. Atomic sequential numbering ─────────────────────────────────
             ['number' => $number, 'noteCode' => $noteCode] =
@@ -199,7 +202,7 @@ class Create extends Component
                 'user_id' => Auth::id(),
                 'exception' => $e,
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al crear la factura. Inténtalo de nuevo.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al crear la factura. Inténtalo de nuevo.'));
         }
     }
 

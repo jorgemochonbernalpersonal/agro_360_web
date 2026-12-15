@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -87,7 +88,7 @@ trait WithInvoiceStatusManagement
             // delivery_status is purely informational — stock is managed by invoice.status via
             // InvoiceObserver (draft→sent moves reserved→sold, cancelled releases all stock).
             // InvoiceObserver::handleDeliveryStatusChange() deliberately does NOT move stock.
-            $this->invoice->update(['delivery_status' => $newStatus]);
+            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, fn () => $this->invoice->update(['delivery_status' => $newStatus]));
 
             $this->delivery_status = $newStatus;
             $this->showDeliveryModal = false;
@@ -110,23 +111,23 @@ trait WithInvoiceStatusManagement
 
     private function persistStatuses(): void
     {
-        $this->invoice->update([
+        app(ContainerStockService::class)->withInvoiceLocked($this->invoice, fn () => $this->invoice->update([
             'delivery_status' => $this->delivery_status,
             'payment_status' => $this->payment_status,
             'payment_type' => $this->payment_type ?: null,
             'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]);
+        ]));
         $this->invoice->refresh();
         $this->toastSuccess(__('Estados actualizados correctamente.'));
     }
 
     private function persistPaymentStatus(): void
     {
-        $this->invoice->update([
+        app(ContainerStockService::class)->withInvoiceLocked($this->invoice, fn () => $this->invoice->update([
             'payment_status' => $this->payment_status,
             'payment_type' => $this->payment_type ?: null,
             'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]);
+        ]));
         $this->invoice->refresh();
     }
 }

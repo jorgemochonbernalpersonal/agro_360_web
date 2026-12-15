@@ -7,6 +7,7 @@ use App\Livewire\Winery\AbstractIndex;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\ContainerStockService;
 use Illuminate\Database\Eloquent\Builder;
 
 class Index extends AbstractIndex
@@ -62,10 +63,10 @@ class Index extends AbstractIndex
         }
 
         // Cancelar status + delivery_status → el observer libera stock de cosecha
-        $invoice->update([
+        app(ContainerStockService::class)->withInvoiceLocked($invoice, fn () => $invoice->update([
             'status' => 'cancelled',
             'delivery_status' => 'cancelled',
-        ]);
+        ]));
         $this->toastSuccess(__('Liquidación cancelada. Las recepciones quedan disponibles para una nueva liquidación.'));
     }
 
