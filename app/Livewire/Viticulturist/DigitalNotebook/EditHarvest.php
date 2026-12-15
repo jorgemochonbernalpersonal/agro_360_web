@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Viticulturist\DigitalNotebook;
 
+use App\Exceptions\HarvestStockException;
 use App\Livewire\Concerns\WithHarvestControlPanel;
 use App\Livewire\Concerns\WithHarvestFormFields;
 use App\Livewire\Concerns\WithRoleAwareRedirect;
@@ -10,9 +11,16 @@ use App\Livewire\Concerns\WithUserFilters;
 use App\Livewire\Concerns\WithViticulturistValidation;
 use App\Models\Container;
 use App\Models\Harvest;
+use App\Models\Plot;
+use App\Models\PlotPlanting;
+use App\Models\User;
+use App\Services\ContainerStockService;
 use App\Services\HarvestNotebookService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * @property-read mixed $viticulturists
@@ -25,6 +33,7 @@ class EditHarvest extends Component
 
     public $harvest_id;
 
+    #[Locked]
     public $original_container_id = null;
 
     public $edit_notes = '';
@@ -116,7 +125,7 @@ class EditHarvest extends Component
     {
         if ($value && $value != $this->original_container_id) {
             $container = Container::where('user_id', auth()->id())->find($value);
-            if ($container && $container->hasAvailableCapacity($this->total_weight ?? 0)) {
+            if ($container && $container->hasAvailableCapacity($this->physicalQuantityToMove())) {
                 $this->calculateYield();
                 $this->calculateTotalValue();
                 $this->updateControlPanelData();
@@ -126,6 +135,11 @@ class EditHarvest extends Component
 
     public function update()
     {
+        if (! $this->reauthorizeForWrite()) {
+            return;
+        }
+
+        $this->checkWithdrawalPeriods();
         $this->validate();
 
         $user = Auth::user();
@@ -136,35 +150,40 @@ class EditHarvest extends Component
 
         $this->authorizeCreateActivityForPlot($this->plot_id);
 
-        $container = null;
-        if ($this->container_id) {
-            $container = Container::where('user_id', $user->id)->where('id', $this->container_id)->first();
-            if (! $container) {
-                $this->addError('container_id', __('El contenedor seleccionado no existe.'));
-
-                return;
-            }
-            if ($this->container_id != $this->original_container_id && ! $container->isAvailable()) {
-                $this->addError('container_id', __('El contenedor seleccionado ya está asignado a otra cosecha.'));
-
-                return;
-            }
-        }
-
         try {
-            $crewMemberId = $this->resolveCrewMemberId($user, $this->harvest->activity->crew_member_id);
-            $activityData = $this->buildActivityData($crewMemberId);
             $harvestData = array_merge($this->buildHarvestData(), [
                 'edited_at' => now(),
                 'edited_by' => $user->id,
                 'edit_notes' => $this->edit_notes ?: null,
             ]);
 
-            app(HarvestNotebookService::class)->update($this->harvest, $activityData, $harvestData, $user);
+            $saved = DB::transaction(function () use ($harvestData, $user) {
+                if (! $this->reauthorizeForWrite() || ! $this->revalidateWriteTargets($user)) {
+                    return false;
+                }
+
+                $crewMemberId = $this->resolveCrewMemberId($user, $this->harvest->activity->crew_member_id);
+                $activityData = array_merge($this->buildActivityData($crewMemberId), [
+                    'notes' => $this->buildWithdrawalNotes(),
+                ]);
+
+                app(HarvestNotebookService::class)->update($this->harvest, $activityData, $harvestData, $user);
+
+                return true;
+            });
+
+            if (! $saved) {
+                return;
+            }
 
             $this->toastSuccess(__('Cosecha actualizada correctamente.'));
 
             return $this->viticulturistRoleRedirect('digital-notebook.harvest.show', $this->harvest->id);
+        } catch (HttpExceptionInterface $e) {
+            throw $e;
+        } catch (HarvestStockException $e) {
+            report($e);
+            $this->toastError($e->publicMessage);
         } catch (\Exception $e) {
             \Log::error('Error al actualizar cosecha', [
                 'error' => $e->getMessage(),
@@ -184,6 +203,98 @@ class EditHarvest extends Component
         return view('livewire.viticulturist.digital-notebook.edit-harvest',
             $this->harvestFormRenderData(Auth::user())
         )->layout('layouts.app');
+    }
+
+    /**
+     * Reloads the harvest and its activity (row-locked inside a transaction) and repeats the
+     * edit checks, because the state captured in mount() may be stale when the write happens.
+     */
+    protected function reauthorizeForWrite(): bool
+    {
+        $user = Auth::user();
+
+        $harvest = Harvest::whereHas('activity', fn ($q) => $q->where('viticulturist_id', $user->id))
+            ->with([
+                'activity' => fn ($q) => $q->lockForUpdate(),
+                'activity.plot', 'activity.campaign', 'plotPlanting.grapeVariety',
+            ])
+            ->lockForUpdate()
+            ->find($this->harvest?->getKey());
+
+        abort_if($harvest === null, 403, __('No tienes permiso para editar esta actividad.'));
+
+        if ($harvest->activity->isLocked()) {
+            $this->toastError(__('No se puede editar una actividad bloqueada. Las actividades se bloquean automáticamente después de :days días para cumplimiento PAC.', ['days' => config('activities.lock_days', 7)]));
+            $this->viticulturistRoleRedirect('harvests.index');
+
+            return false;
+        }
+
+        abort_unless($user->can('update', $harvest->activity), 403, __('No tienes permiso para editar esta actividad.'));
+
+        $this->harvest = $harvest;
+
+        return true;
+    }
+
+    /**
+     * Repeats, inside the write transaction and once the harvest and activity are locked, the checks
+     * that validate() ran earlier. Plot and planting rows are locked so a concurrent reassignment
+     * has to wait for this write instead of invalidating the check. The container baseline is the
+     * harvest row just reloaded from the database, never client state.
+     */
+    protected function revalidateWriteTargets(User $user): bool
+    {
+        $plot = Plot::whereKey($this->plot_id)->lockForUpdate()->first();
+
+        abort_unless(
+            $plot !== null && $plot->viticulturist_id === $user->id && $user->can('update', $plot),
+            403,
+            __('No tienes permiso para crear actividades en esta parcela.')
+        );
+
+        if (! PlotPlanting::whereKey($this->plot_planting_id)->where('plot_id', $plot->id)->lockForUpdate()->exists()) {
+            $this->addError('plot_planting_id', __('La plantación seleccionada no es válida.'));
+
+            return false;
+        }
+
+        return $this->containerAssignmentIsValid($user);
+    }
+
+    protected function containerAssignmentIsValid(User $user): bool
+    {
+        if (! $this->container_id) {
+            return true;
+        }
+
+        $container = Container::where('user_id', $user->id)->where('id', $this->container_id)->first();
+
+        if (! $container) {
+            $this->addError('container_id', __('El contenedor seleccionado no existe.'));
+
+            return false;
+        }
+
+        if ($this->container_id != $this->harvest->container_id && ! $container->hasAvailableCapacity($required = $this->physicalQuantityToMove())) {
+            $this->addError('container_id', __('Capacidad insuficiente. Disponible: :available kg, Necesario: :required kg.', [
+                'available' => number_format($container->getAvailableCapacity(), 2),
+                'required' => number_format($required, 2),
+            ]));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Quantity the container service would move, derived from stored stock and not from client state;
+     * only the proposed new weight comes from the form. The service re-checks with locks on write.
+     */
+    protected function physicalQuantityToMove(): float
+    {
+        return app(ContainerStockService::class)->physicalQuantityIfWeightBecomes($this->harvest, (float) $this->total_weight);
     }
 
     protected function loadAvailableContainers(): void

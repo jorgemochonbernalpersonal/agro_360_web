@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\AgriculturalActivity;
-use App\Models\Container;
 use App\Models\Harvest;
 use App\Models\PhenologyObservation;
 use App\Models\User;
@@ -37,8 +36,6 @@ class HarvestNotebookService
         DB::transaction(function () use ($harvest, $activityData, $harvestData, $user) {
             $harvest->activity->update($activityData);
 
-            $this->swapContainer($harvest, $harvestData['container_id'] ?? null, $user->id);
-
             $harvest->update($harvestData);
 
             $this->syncPhenology(
@@ -48,22 +45,6 @@ class HarvestNotebookService
                 $user->id
             );
         });
-    }
-
-    private function swapContainer(Harvest $harvest, mixed $newContainerId, int $userId): void
-    {
-        $originalContainerId = $harvest->container_id;
-        if ($newContainerId == $originalContainerId) {
-            return;
-        }
-
-        if ($originalContainerId) {
-            Container::where('id', $originalContainerId)->where('user_id', $userId)->update(['harvest_id' => null]);
-        }
-
-        if ($newContainerId) {
-            Container::where('id', $newContainerId)->where('user_id', $userId)->update(['harvest_id' => $harvest->id]);
-        }
     }
 
     private function syncPhenology(int $plotPlantingId, string $harvestStartDate, int $campaignId, int $viticulturistId): void
