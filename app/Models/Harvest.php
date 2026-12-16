@@ -420,18 +420,42 @@ class Harvest extends Model
                 $harvest->vintage = \Carbon\Carbon::parse($harvest->harvest_start_date)->year;
             }
 
-            // Calcular rendimiento por hectárea
-            if ($harvest->total_weight && $harvest->plotPlanting) {
-                $planting = $harvest->plotPlanting;
-                if ($planting->area_planted > 0) {
-                    $harvest->yield_per_hectare = round($harvest->total_weight / $planting->area_planted, 3);
-                }
-            }
+            $harvest->reloadStalePlotPlanting();
+            $harvest->calculateYieldPerHectare();
 
             // Calcular valor total
             if ($harvest->total_weight && $harvest->price_per_kg) {
                 $harvest->total_value = round($harvest->total_weight * $harvest->price_per_kg, 3);
             }
         });
+    }
+
+    /**
+     * Eloquent conserva una relación ya cargada aunque cambie su clave foránea: sin recargarla
+     * se calcularía con la superficie de otra plantación. La carga explícita evita además la
+     * carga diferida, prohibida fuera de producción.
+     */
+    private function reloadStalePlotPlanting(): void
+    {
+        if ($this->relationLoaded('plotPlanting')
+            && $this->getRelation('plotPlanting')?->getKey() != $this->plot_planting_id) {
+            $this->load('plotPlanting');
+        }
+    }
+
+    private function calculateYieldPerHectare(): void
+    {
+        // Los formularios envían '' cuando no hay rendimiento; se lee sin el cast decimal, que lo rechaza.
+        if (($this->attributes['yield_per_hectare'] ?? null) === '') {
+            $this->yield_per_hectare = null;
+        }
+
+        $planting = $this->total_weight ? $this->plotPlanting : null;
+
+        if ($planting && $planting->area_planted > 0) {
+            $this->yield_per_hectare = round($this->total_weight / $planting->area_planted, 3);
+        } elseif ($planting && $this->exists && $this->isDirty(['plot_planting_id', 'total_weight'])) {
+            $this->yield_per_hectare = null;
+        }
     }
 }

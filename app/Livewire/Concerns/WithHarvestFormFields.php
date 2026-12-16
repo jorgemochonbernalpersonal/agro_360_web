@@ -93,15 +93,23 @@ trait WithHarvestFormFields
         $this->resetWithdrawalWarning();
 
         if (! $value) {
-            $this->availablePlantings = [];
-            $this->plot_planting_id = '';
+            $this->clearPlotSelection();
 
             return;
         }
 
-        $this->dropPlantingOfAnotherPlot($value);
+        $plot = $this->ownedPlot($value);
 
-        $this->availablePlantings = PlotPlanting::where('plot_id', $value)
+        if (! $plot) {
+            $this->clearPlotSelection();
+            $this->addError('plot_id', __('La parcela seleccionada no es válida.'));
+
+            return;
+        }
+
+        $this->dropPlantingOfAnotherPlot($plot->id);
+
+        $this->availablePlantings = PlotPlanting::where('plot_id', $plot->id)
             ->where('status', 'active')
             ->with('grapeVariety')
             ->get();
@@ -111,9 +119,7 @@ trait WithHarvestFormFields
             $this->loadControlPanelData();
         } else {
             $this->onMultiplePlantingsInUpdatedPlot();
-            $this->selectedPlanting = null;
-            $this->harvestLimitInfo = null;
-            $this->yieldVarianceInfo = null;
+            $this->clearControlPanelData();
         }
 
         $this->checkWithdrawalPeriods();
@@ -285,6 +291,19 @@ trait WithHarvestFormFields
         }
 
         return $rules;
+    }
+
+    /**
+     * El plot_id llega del cliente: una parcela ajena y una inexistente se tratan igual para no
+     * revelar su existencia, con la misma regla de titularidad que se aplica al guardar.
+     */
+    private function ownedPlot(mixed $plotId): ?Plot
+    {
+        if (! is_scalar($plotId) || ! ctype_digit((string) $plotId)) {
+            return null;
+        }
+
+        return $this->ownedPlotsQuery()->find((int) $plotId);
     }
 
     private function dropPlantingOfAnotherPlot(mixed $plotId): void

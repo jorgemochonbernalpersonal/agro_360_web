@@ -3,23 +3,30 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\GrapeReceptionBatch;
+use App\Models\Plot;
 use App\Models\PlotPlanting;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 
 trait WithHarvestControlPanel
 {
     use WithHarvestWithdrawalCheck;
 
-    // Plantaciones y contenedores disponibles
+    // Plantaciones y contenedores disponibles. #[Locked]: Livewire restaura los modelos por las claves
+    // de la petición anterior, así que una actualización del cliente desharía la revalidación.
+    #[Locked]
     public $availablePlantings = [];
 
     public $availableContainers = [];
 
     // Panel de control de límite y rendimiento
+    #[Locked]
     public $selectedPlanting = null;
 
+    #[Locked]
     public $estimatedYield = null;
 
     public float $totalHarvestedInCampaign = 0;
@@ -31,12 +38,18 @@ trait WithHarvestControlPanel
     public float $wineryReceivedKg = 0;
 
     /**
-     * Livewire reconstruye las colecciones y modelos públicos solo por clave,
-     * sin sus relaciones. Se recarga la variedad en una única consulta para que
-     * la vista no dispare una carga diferida por plantación.
+     * Livewire reconstruye las colecciones y modelos públicos solo por clave y sin relaciones, y
+     * sin volver a comprobar la titularidad: entre peticiones la parcela pudo cambiar de dueño o
+     * la plantación de parcela. Se descarta antes de cargar la variedad.
      */
     public function hydrateWithHarvestControlPanel(): void
     {
+        if ($this->plot_id && ! $this->ownedPlot($this->plot_id)) {
+            $this->clearPlotSelection();
+        } else {
+            $this->dropPlantingsOutsideSelection();
+        }
+
         if ($this->availablePlantings instanceof EloquentCollection) {
             $this->availablePlantings->loadMissing('grapeVariety');
         }
@@ -62,18 +75,61 @@ trait WithHarvestControlPanel
         $this->calculateTotalValue();
     }
 
+    /** Misma regla de titularidad que aplican al guardar plotOwnershipRule() y revalidateWriteTargets(). */
+    protected function ownedPlotsQuery(): Builder
+    {
+        return Plot::query()->where('viticulturist_id', Auth::id());
+    }
+
+    /** Plantaciones legibles: las de la parcela seleccionada, y solo si es del usuario. */
+    protected function selectedPlotPlantingsQuery(): Builder
+    {
+        return PlotPlanting::query()
+            ->where('plot_id', is_scalar($this->plot_id) ? $this->plot_id : null)
+            ->whereIn('plot_id', $this->ownedPlotsQuery()->select('id'));
+    }
+
+    protected function authorizedPlanting(): ?PlotPlanting
+    {
+        if (! is_scalar($this->plot_planting_id) || ! ctype_digit((string) $this->plot_planting_id)) {
+            return null;
+        }
+
+        return $this->selectedPlotPlantingsQuery()->find((int) $this->plot_planting_id);
+    }
+
+    protected function clearPlotSelection(): void
+    {
+        $this->plot_id = '';
+        $this->availablePlantings = [];
+        $this->resetWithdrawalWarning();
+        $this->clearPlantingSelection();
+    }
+
+    protected function clearPlantingSelection(): void
+    {
+        $this->plot_planting_id = '';
+        $this->yield_per_hectare = '';
+        $this->clearControlPanelData();
+    }
+
+    protected function clearControlPanelData(): void
+    {
+        $this->selectedPlanting = null;
+        $this->estimatedYield = null;
+        $this->harvestLimitInfo = null;
+        $this->yieldVarianceInfo = null;
+        $this->totalHarvestedInCampaign = 0;
+        $this->wineryReceivedKg = 0;
+    }
+
     protected function calculateYield(): void
     {
-        if (! $this->total_weight || ! is_scalar($this->plot_planting_id) || ! $this->plot_planting_id) {
-            $this->yield_per_hectare = '';
+        $planting = $this->total_weight ? $this->authorizedPlanting() : null;
 
-            return;
-        }
-
-        $planting = PlotPlanting::find($this->plot_planting_id);
-        if ($planting && $planting->area_planted > 0) {
-            $this->yield_per_hectare = round($this->total_weight / $planting->area_planted, 3);
-        }
+        $this->yield_per_hectare = $planting && $planting->area_planted > 0
+            ? round($this->total_weight / $planting->area_planted, 3)
+            : '';
     }
 
     protected function calculateTotalValue(): void
@@ -90,18 +146,16 @@ trait WithHarvestControlPanel
     protected function loadControlPanelData(): void
     {
         if (! is_scalar($this->plot_planting_id) || ! $this->plot_planting_id || ! $this->campaign_id) {
-            $this->selectedPlanting = null;
-            $this->estimatedYield = null;
-            $this->harvestLimitInfo = null;
-            $this->yieldVarianceInfo = null;
-            $this->totalHarvestedInCampaign = 0;
-            $this->wineryReceivedKg = 0;
+            $this->clearControlPanelData();
 
             return;
         }
 
-        $this->selectedPlanting = PlotPlanting::with(['grapeVariety', 'plot'])->find($this->plot_planting_id);
+        $this->selectedPlanting = $this->authorizedPlanting()?->load(['grapeVariety', 'plot']);
+
         if (! $this->selectedPlanting) {
+            $this->clearPlantingSelection();
+
             return;
         }
 
@@ -164,5 +218,16 @@ trait WithHarvestControlPanel
         $this->yieldVarianceInfo = $this->estimatedYield
             ? $this->selectedPlanting->getYieldVariance($this->campaign_id, $newWeight)
             : null;
+    }
+
+    private function dropPlantingsOutsideSelection(): void
+    {
+        if ($this->availablePlantings instanceof EloquentCollection) {
+            $this->availablePlantings = $this->availablePlantings->where('plot_id', (int) $this->plot_id)->values();
+        }
+
+        if ($this->plot_planting_id && ! $this->authorizedPlanting()) {
+            $this->clearPlantingSelection();
+        }
     }
 }
