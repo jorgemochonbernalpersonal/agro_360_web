@@ -443,19 +443,28 @@ class Harvest extends Model
         }
     }
 
+    /** El rendimiento es un dato derivado: un valor recibido nunca llega a persistirse. */
     private function calculateYieldPerHectare(): void
     {
-        // Los formularios envían '' cuando no hay rendimiento; se lee sin el cast decimal, que lo rechaza.
-        if (($this->attributes['yield_per_hectare'] ?? null) === '') {
-            $this->yield_per_hectare = null;
-        }
+        // Antes de isDirty(): compara todos los atributos y un valor no numérico lanzaría MathException.
+        $this->restoreStoredYield();
 
         $planting = $this->total_weight ? $this->plotPlanting : null;
 
         if ($planting && $planting->area_planted > 0) {
             $this->yield_per_hectare = round($this->total_weight / $planting->area_planted, 3);
-        } elseif ($planting && $this->exists && $this->isDirty(['plot_planting_id', 'total_weight'])) {
+        } elseif ($this->exists && $this->isDirty(['plot_planting_id', 'total_weight'])) {
             $this->yield_per_hectare = null;
+        }
+    }
+
+    /** En un alta, o si la columna no se cargó, se retira el atributo para no escribirla. */
+    private function restoreStoredYield(): void
+    {
+        if (array_key_exists('yield_per_hectare', $this->original)) {
+            $this->attributes['yield_per_hectare'] = $this->original['yield_per_hectare'];
+        } else {
+            unset($this->attributes['yield_per_hectare']);
         }
     }
 }
