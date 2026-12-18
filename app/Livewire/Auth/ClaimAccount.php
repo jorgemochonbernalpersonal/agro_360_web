@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\WineryViticulturist;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 
 class ClaimAccount extends Component
@@ -162,7 +163,7 @@ class ClaimAccount extends Component
                 'required', 'email', 'max:255',
                 'unique:users,email,'.($this->pendingUser->id ?? 0),
             ],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ];
     }
 
@@ -174,7 +175,6 @@ class ClaimAccount extends Component
             'email.email' => __('El email no es válido.'),
             'email.unique' => __('Este email ya está registrado.'),
             'password.required' => __('La contraseña es obligatoria.'),
-            'password.min' => __('La contraseña debe tener al menos 8 caracteres.'),
             'password.confirmed' => __('Las contraseñas no coinciden.'),
         ];
     }

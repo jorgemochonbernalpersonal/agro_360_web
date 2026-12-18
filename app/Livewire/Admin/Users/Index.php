@@ -8,6 +8,7 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Livewire\Concerns\WithUserAdminActions;
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -158,14 +159,13 @@ class Index extends Component
             'createName' => 'required|string|max:255',
             'createEmail' => 'required|email|unique:users,email',
             'createRole' => 'required|in:admin,supervisor,winery,viticulturist,producer',
-            'createPassword' => 'required|string|min:8',
+            'createPassword' => ['required', 'string', app(PasswordPolicy::class)->rule()],
         ], [
             'createName.required' => __('El nombre es obligatorio.'),
             'createEmail.required' => __('El email es obligatorio.'),
             'createEmail.unique' => __('Ya existe un usuario con este email.'),
             'createRole.required' => __('El rol es obligatorio.'),
             'createPassword.required' => __('La contraseña es obligatoria.'),
-            'createPassword.min' => __('La contraseña debe tener al menos 8 caracteres.'),
         ]);
 
         $user = User::create([

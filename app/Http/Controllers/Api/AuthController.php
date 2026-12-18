@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Resources\Api\UserResource;
 use App\Models\User;
+use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use App\Services\UserRegistrationService;
 use Firebase\JWT\JWK;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends BaseApiController
@@ -37,7 +37,7 @@ class AuthController extends BaseApiController
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email:rfc,dns|max:255|unique:users,email',
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', app(PasswordPolicy::class)->rule(10, true)],
             // 'supervisor' (DO) queda fuera del auto-registro: ese rol se adscribe
             // bodegas/viticultores sin su consentimiento, así que solo un admin lo asigna.
             'role' => 'sometimes|string|in:winery,viticulturist,producer',
@@ -236,7 +236,7 @@ class AuthController extends BaseApiController
             'token' => 'required|string',
             'name' => 'required|string|max:255',
             'email' => 'required|email:rfc|max:255',
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', app(PasswordPolicy::class)->rule(10, true)],
             'device_name' => ['sometimes', 'string', 'max:255', 'regex:/^[a-zA-Z0-9\-_. ]+$/'],
         ]);
 
@@ -340,7 +340,7 @@ class AuthController extends BaseApiController
     {
         $request->validate([
             'current_password' => 'required|string',
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', app(PasswordPolicy::class)->rule(10, true)],
         ]);
 
         $user = $request->user();
@@ -700,7 +700,7 @@ class AuthController extends BaseApiController
         $request->validate([
             'token' => 'required|string',
             'email' => 'required|email',
-            'password' => ['required', 'confirmed', PasswordRule::min(10)->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', app(PasswordPolicy::class)->rule(10, true)],
         ]);
 
         $status = Password::reset(

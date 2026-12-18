@@ -134,12 +134,12 @@
             {{-- Longitud mínima --}}
             <div class="space-y-1.5">
                 <label class="block text-sm font-medium text-zinc-700">{{ __('Longitud mínima de contraseña') }}</label>
-                <p class="text-xs text-zinc-400">{{ __('Mínimo 6, máximo 32 caracteres') }}</p>
+                <p class="text-xs text-zinc-400">{{ __('Mínimo 8, máximo 32 caracteres') }}</p>
                 <div class="flex items-center gap-3">
                     <flux:input
                         wire:model="password_min_length"
                         type="number"
-                        min="6"
+                        min="8"
                         max="32"
                         class="max-w-[100px]"
                     />

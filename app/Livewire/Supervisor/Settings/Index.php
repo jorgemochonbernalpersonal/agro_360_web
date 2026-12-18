@@ -5,6 +5,7 @@ namespace App\Livewire\Supervisor\Settings;
 use App\Livewire\Concerns\WithToastNotifications;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -48,7 +49,7 @@ class Index extends Component
     {
         $this->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|same:confirm_password',
+            'new_password' => ['required', 'string', Password::defaults(), 'same:confirm_password'],
             'confirm_password' => 'required|string',
         ]);
 
