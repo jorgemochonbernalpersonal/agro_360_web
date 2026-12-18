@@ -6,9 +6,21 @@ use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 
 trait WithUserAdminActions
 {
+    protected function revokeApiTokens(array $userIds): int
+    {
+        if ($userIds === []) {
+            return 0;
+        }
+
+        return PersonalAccessToken::where('tokenable_type', (new User)->getMorphClass())
+            ->whereIn('tokenable_id', $userIds)
+            ->delete();
+    }
+
     /**
      * Guard: returns false and shows a toast if the user cannot be deleted.
      */

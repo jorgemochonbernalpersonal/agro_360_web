@@ -15,6 +15,7 @@ use App\Services\SecurityLogger;
 use App\Services\UserStatisticsService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -237,7 +238,11 @@ class Show extends Component
         }
 
         $this->user->can_login = ! $this->user->can_login;
-        $this->user->save();
+        $revoked = DB::transaction(function () {
+            $this->user->save();
+
+            return $this->user->can_login ? 0 : $this->revokeApiTokens([$this->user->id]);
+        });
         $this->user->refresh();
 
         $status = $this->user->can_login ? 'activado' : 'desactivado';
@@ -246,6 +251,7 @@ class Show extends Component
             'user_id' => $this->user->id,
             'user_email' => $this->user->email,
             'action' => $status,
+            'tokens_revoked' => $revoked,
         ]);
         $this->toastSuccess("Usuario {$status}.");
     }

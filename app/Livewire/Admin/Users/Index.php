@@ -369,7 +369,11 @@ class Index extends Component
         }
 
         $user->can_login = ! $user->can_login;
-        $user->save();
+        $revoked = DB::transaction(function () use ($user) {
+            $user->save();
+
+            return $user->can_login ? 0 : $this->revokeApiTokens([$user->id]);
+        });
 
         $status = $user->can_login ? 'activado' : 'desactivado';
         SecurityLogger::logSecurityEvent('user_account_toggled', [
@@ -377,6 +381,7 @@ class Index extends Component
             'user_id' => $user->id,
             'user_email' => $user->email,
             'action' => $status,
+            'tokens_revoked' => $revoked,
         ]);
         $this->toastSuccess("Usuario {$status} exitosamente.");
     }
@@ -554,13 +559,23 @@ class Index extends Component
             ->pluck('id')
             ->all();
 
-        $count = $ids === [] ? 0 : User::whereIn('id', $ids)->where('role', '!=', 'admin')->update($attributes);
+        $revoked = 0;
+        $count = $ids === [] ? 0 : DB::transaction(function () use ($ids, $attributes, &$revoked) {
+            $updated = User::whereIn('id', $ids)->where('role', '!=', 'admin')->update($attributes);
+
+            if (($attributes['can_login'] ?? true) === false) {
+                $revoked = $this->revokeApiTokens($ids);
+            }
+
+            return $updated;
+        });
 
         if ($count > 0) {
             SecurityLogger::logSecurityEvent($event, [
                 'admin_id' => Auth::id(),
                 'user_ids' => $ids,
                 'count' => $count,
+                'tokens_revoked' => $revoked,
             ]);
         }
 

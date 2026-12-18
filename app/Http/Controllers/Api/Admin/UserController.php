@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UserController extends BaseApiController
@@ -192,14 +193,17 @@ class UserController extends BaseApiController
             abort(422, __('No puedes desactivarte a ti mismo.'));
         }
 
-        $user->update(['can_login' => false]);
-        // Revocar todos los tokens activos de la sesión
-        $user->tokens()->delete();
+        $revoked = DB::transaction(function () use ($user) {
+            $user->update(['can_login' => false]);
+
+            return $user->tokens()->delete();
+        });
 
         SecurityLogger::logSecurityEvent('admin_user_deactivated', [
             'admin_id' => $admin->id,
             'user_id' => $user->id,
             'email' => $user->email,
+            'tokens_revoked' => $revoked,
         ]);
 
         return $this->success(new AdminUserResource($user->fresh('profile')));
