@@ -8,6 +8,7 @@ use App\Http\Requests\Api\Winery\UpdateWineSaleInvoiceRequest;
 use App\Http\Requests\Api\Winery\WineryApiRequest;
 use App\Http\Resources\Api\InvoiceResource;
 use App\Models\Invoice;
+use App\Services\Billing\WineSaleApiTotals;
 use App\Services\ContainerStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ class InvoiceController extends BaseApiController
     {
         $user = $request->user();
         $validated = $request->validated();
+        $engine = app(WineSaleApiTotals::class);
+        $economics = $engine->enabled() ? $engine->forNew($validated) : null;
 
         // Auto-assign invoice number if not provided
         if (empty($validated['invoice_number'])) {
@@ -64,8 +67,9 @@ class InvoiceController extends BaseApiController
             $validated['invoice_number'] = $settings->generateAndIncrementInvoiceCode();
         }
 
-        // Compute tax_amount from subtotal + tax_rate when not provided
-        if (isset($validated['subtotal']) && isset($validated['tax_rate']) && ! isset($validated['total_amount'])) {
+        if ($economics !== null) {
+            $validated = array_merge(array_diff_key($validated, ['total_amount' => true]), $economics);
+        } elseif (isset($validated['subtotal']) && isset($validated['tax_rate']) && ! isset($validated['total_amount'])) {
             $taxAmount = round($validated['subtotal'] * $validated['tax_rate'] / 100, 3);
             $validated['tax_amount'] = $taxAmount;
             $validated['total_amount'] = round($validated['subtotal'] + $taxAmount, 3);
@@ -152,6 +156,13 @@ class InvoiceController extends BaseApiController
      */
     private function recalculateTotals(Invoice $invoice): void
     {
+        $engine = app(WineSaleApiTotals::class);
+        if ($engine->enabled()) {
+            $invoice->update($engine->forInvoice($invoice));
+
+            return;
+        }
+
         $items = $invoice->items()->get();
 
         if ($items->isNotEmpty()) {

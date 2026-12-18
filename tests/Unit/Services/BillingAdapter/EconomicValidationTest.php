@@ -127,7 +127,7 @@ class EconomicValidationTest extends TestCase
     {
         $totals = $this->adapter->flat(100.5, 21);
 
-        $this->assertSame(['gross_subtotal' => '100.50', 'discount_amount' => '0.00', 'tax_base' => '100.50', 'tax_amount' => '21.11', 'total' => '121.61', 'effective_tax_rate' => '21.0050'], $totals);
+        $this->assertSame(['gross_subtotal' => '100.50', 'discount_amount' => '0.00', 'tax_base' => '100.50', 'tax_amount' => '21.11', 'total' => '121.61', 'effective_tax_rate' => '21.0050', 'tax_rate' => '21.00'], $totals);
     }
 
     public function test_flat_document_rejects_a_third_decimal_instead_of_rounding_it(): void
@@ -147,6 +147,17 @@ class EconomicValidationTest extends TestCase
                 $this->assertSame($field, $e->field);
             }
         }
+    }
+
+    public function test_flat_document_reaches_the_line_limit_not_the_price_limit(): void
+    {
+        $totals = $this->adapter->flat('5975985.16', '7.5');
+
+        $this->assertSame('448198.89', $totals['tax_amount']);
+        $this->assertSame('6424184.05', $totals['total']);
+        $this->assertSame('8264462.80', $this->adapter->flat('8264462.80', 0)['total']);
+        $this->expectException(EconomicInputException::class);
+        $this->adapter->flat('8264462.81', 21);
     }
 
     public function test_flat_zero_rate_is_explicit_and_exact(): void

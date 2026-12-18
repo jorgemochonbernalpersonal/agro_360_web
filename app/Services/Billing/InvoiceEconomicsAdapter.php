@@ -48,7 +48,7 @@ final class InvoiceEconomicsAdapter
         'unit_price' => [BillingLimits::SCALE_PRICE, BillingLimits::PRICE_INT_DIGITS],
         'discount' => [BillingLimits::SCALE_PERCENT, BillingLimits::PERCENT_INT_DIGITS],
         'tax_rate' => [BillingLimits::SCALE_PERCENT, BillingLimits::PERCENT_INT_DIGITS],
-        'subtotal' => [2, BillingLimits::PRICE_INT_DIGITS],
+        'subtotal' => [BillingLimits::MONEY_SCALE, BillingLimits::QUANTITY_INT_DIGITS],
     ];
 
     private EconomicEngine $engine;
@@ -85,9 +85,9 @@ final class InvoiceEconomicsAdapter
             $rate = $this->field($taxRate, 'tax_rate');
             $this->assertNotNegative(['subtotal' => $cents, 'tax_rate' => $rate]);
             $concept = TaxConcept::fromString(TaxKind::Vat, FixedPoint::format($rate, BillingLimits::SCALE_PERCENT), TaxEffect::Add);
-            $input = new LineInput(1000, $cents * 100, 0, [$concept]);
+            $input = new LineInput($cents * 10, 10 ** BillingLimits::SCALE_PRICE, 0, [$concept]);
 
-            return $this->totalsArray($this->engine->totals([$this->engine->calculateLine($input)]));
+            return $this->totalsArray($this->engine->totals([$this->engine->calculateLine($input)])) + ['tax_rate' => FixedPoint::format($rate, BillingLimits::SCALE_PERCENT)];
         });
     }
 
