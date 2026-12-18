@@ -1,7 +1,7 @@
 ﻿@props(['headers' => [], 'emptyMessage' => 'No hay registros', 'emptyDescription' => null, 'emptyIcon' => null])
 
 <x-agro.card :padding="false">
-    @if(isset($slot) && $slot->isNotEmpty())
+    @if(isset($slot) && $slot->hasActualContent())
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-zinc-200">
                 <thead class="bg-zinc-50">
