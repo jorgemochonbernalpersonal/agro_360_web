@@ -127,6 +127,15 @@ class SettingsManagementTest extends TestCase
         Livewire::actingAs($this->admin)->test(Index::class)->assertDontSee(__('Beta vencida'))->assertSee(__('Beta vigente'));
     }
 
+    public function test_settings_without_effect_are_labelled_and_operative_ones_are_not(): void
+    {
+        $html = Livewire::actingAs($this->admin)->test(Index::class)->html();
+
+        $this->assertSame(3, substr_count($html, __('No operativo todavía')));
+        $this->assertStringNotContainsString('se aplican en el próximo login', $html);
+        $this->assertStringNotContainsString('muestra una página de mantenimiento', strtolower($html));
+    }
+
     public function test_password_length_is_bounded(): void
     {
         $component = Livewire::actingAs($this->admin)->test(Index::class);

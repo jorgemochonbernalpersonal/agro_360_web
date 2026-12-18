@@ -24,7 +24,7 @@
             <div class="flex items-center justify-between py-3 border-b border-zinc-100">
                 <div>
                     <p class="text-sm font-medium text-zinc-900">{{ __('Registro de nuevos usuarios') }}</p>
-                    <p class="text-xs text-zinc-400 mt-0.5">{{ __('Permite que nuevos usuarios se registren en la plataforma') }}</p>
+                    <p class="text-xs text-zinc-400 mt-0.5">{{ __('Si se desactiva, no se pueden crear cuentas nuevas desde el registro público, la API ni Google/Apple. Las invitaciones, la activación de cuentas pre-creadas y las altas hechas por administradores siguen funcionando') }}</p>
                 </div>
                 <flux:switch wire:model="registration_open" />
             </div>
@@ -32,8 +32,8 @@
             {{-- Mantenimiento --}}
             <div class="flex items-center justify-between py-3 border-b border-zinc-100">
                 <div>
-                    <p class="text-sm font-medium text-zinc-900">{{ __('Modo mantenimiento') }}</p>
-                    <p class="text-xs text-zinc-400 mt-0.5">{{ __('Muestra una página de mantenimiento a todos los usuarios no admin') }}</p>
+                    <p class="text-sm font-medium text-zinc-900 flex items-center gap-2">{{ __('Modo mantenimiento') }} <x-agro.status-badge color="amber" :label="__('No operativo todavía')" /></p>
+                    <p class="text-xs text-zinc-400 mt-0.5">{{ __('Reservado: guardar este ajuste todavía no activa ninguna página de mantenimiento ni bloquea el acceso.') }}</p>
                 </div>
                 <flux:switch wire:model="maintenance_mode" />
             </div>
@@ -184,7 +184,7 @@
                 </div>
                 <div>
                     <h3 class="font-semibold text-zinc-900">{{ __('Módulos') }}</h3>
-                    <p class="text-xs text-zinc-400">{{ __('Activa o desactiva funcionalidades para todos los usuarios') }}</p>
+                    <p class="text-xs text-zinc-400">{{ __('Pendiente de implementación: estos interruptores se guardan pero todavía no activan ni desactivan módulos') }}</p>
                 </div>
             </div>
         </x-slot:header>
@@ -192,7 +192,7 @@
         <div class="space-y-1">
             <div class="flex items-center justify-between py-3 border-b border-zinc-100">
                 <div>
-                    <p class="text-sm font-medium text-zinc-900">{{ __('SILICIE') }}</p>
+                    <p class="text-sm font-medium text-zinc-900 flex items-center gap-2">{{ __('SILICIE') }} <x-agro.status-badge color="amber" :label="__('No operativo todavía')" /></p>
                     <p class="text-xs text-zinc-400 mt-0.5">{{ __('Integración con el Registro de Operadores de SILICIE (bodegas)') }}</p>
                 </div>
                 <flux:switch wire:model="module_silicie" />
@@ -200,7 +200,7 @@
 
             <div class="flex items-center justify-between py-3">
                 <div>
-                    <p class="text-sm font-medium text-zinc-900">{{ __('PAC / Cuaderno Digital') }}</p>
+                    <p class="text-sm font-medium text-zinc-900 flex items-center gap-2">{{ __('PAC / Cuaderno Digital') }} <x-agro.status-badge color="amber" :label="__('No operativo todavía')" /></p>
                     <p class="text-xs text-zinc-400 mt-0.5">{{ __('Módulos de Política Agrícola Común: cuaderno de campo, BCAM, IPM (viticultores)') }}</p>
                 </div>
                 <flux:switch wire:model="module_pac" />
@@ -210,7 +210,7 @@
         <x-slot:footer>
             <div class="flex items-center justify-between gap-4">
                 <div class="flex flex-col gap-1">
-                    <p class="text-xs text-zinc-400">{{ __('Los cambios se aplican en el próximo login del usuario') }}</p>
+                    <p class="text-xs text-zinc-400">{{ __('Estos ajustes se registran en auditoría pero no tienen efecto sobre los usuarios') }}</p>
                     @if($lastModules)
                         <p class="text-xs text-zinc-400">
                             Último cambio: {{ $lastModules->created_at->format('d/m/Y H:i') }}
@@ -227,9 +227,7 @@
     <div class="flex items-start gap-3 p-4 bg-zinc-50 border border-zinc-200 rounded-xl">
         <flux:icon icon="information-circle" class="size-5 text-zinc-400 shrink-0 mt-0.5" />
         <p class="text-xs text-zinc-500">
-            Los cambios se aplican inmediatamente. La configuración se almacena en base de datos
-            y se cachea durante 5 minutos. Para aplicar el modo mantenimiento al instante, limpia la caché
-            desde consola con <code class="font-mono bg-zinc-100 px-1 rounded">php artisan cache:clear</code>.
+            {{ __('Los cambios se guardan en base de datos y se aplican en un máximo de 5 minutos por la caché de ajustes. Los ajustes con etiqueta ámbar se almacenan pero todavía no tienen efecto.') }}
         </p>
     </div>
 
