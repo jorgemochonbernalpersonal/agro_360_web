@@ -71,7 +71,8 @@ final class InvoiceEconomicsAdapter
     {
         $results = [];
         foreach (array_values($items) as $index => $item) {
-            $tax = $taxRatesById->get($item['tax_id'] ?? null);
+            $reference = $item['tax_id'] ?? null;
+            $tax = is_scalar($reference) ? $taxRatesById->get($reference) : null;
             $results[] = $this->guard($index, fn () => $this->engine->calculateLine($this->input($item, $tax)));
         }
 
@@ -137,7 +138,7 @@ final class InvoiceEconomicsAdapter
         if ($reference === null || $reference === '') {
             return;
         }
-        if ($tax === null || (string) $tax->id !== (string) $reference) {
+        if ($tax === null || ! is_scalar($reference) || (string) $tax->id !== (string) $reference) {
             throw new BillingArithmeticException(self::TAX_REFERENCE_INVALID, 'tax_id');
         }
     }

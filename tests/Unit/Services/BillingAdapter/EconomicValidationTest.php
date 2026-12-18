@@ -160,6 +160,18 @@ class EconomicValidationTest extends TestCase
         $this->adapter->flat('8264462.81', 21);
     }
 
+    public function test_a_non_scalar_tax_reference_is_a_validation_error_not_a_type_error(): void
+    {
+        foreach ([[1], new \stdClass] as $reference) {
+            try {
+                $this->adapter->totals([['quantity' => '1', 'unit_price' => '10', 'tax_id' => $reference]], collect([1 => $this->tax(1, 21)]));
+                $this->fail('Se esperaba EconomicInputException');
+            } catch (EconomicInputException $e) {
+                $this->assertSame('TAX_REFERENCE_INVALID', $e->errorCode);
+            }
+        }
+    }
+
     public function test_flat_zero_rate_is_explicit_and_exact(): void
     {
         $this->assertSame('50.00', $this->adapter->flat('50', 0)['total']);

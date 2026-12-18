@@ -38,6 +38,17 @@ final class WineSaleApiTotals
         });
     }
 
+    public function assertRate(array $validated): void
+    {
+        if (($validated['tax_rate'] ?? null) === null) {
+            return;
+        }
+        $message = $this->adapter->fieldError($validated['tax_rate'], 'tax_rate');
+        if ($message !== null) {
+            throw ValidationException::withMessages(['tax_rate' => [$message]]);
+        }
+    }
+
     public function forInvoice(Invoice $invoice): array
     {
         return $this->asValidation(function () use ($invoice) {

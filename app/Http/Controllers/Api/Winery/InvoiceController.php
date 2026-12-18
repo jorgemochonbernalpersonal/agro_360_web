@@ -117,6 +117,10 @@ class InvoiceController extends BaseApiController
                 __('Solo se pueden editar facturas en estado borrador.')
             );
 
+            $totals = app(WineSaleApiTotals::class);
+            if ($totals->enabled()) {
+                $totals->assertRate($validated);
+            }
             $invoice->update($validated);
             $this->recalculateTotals($invoice);
         });

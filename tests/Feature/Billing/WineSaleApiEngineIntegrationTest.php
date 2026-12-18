@@ -191,6 +191,16 @@ class WineSaleApiEngineIntegrationTest extends TestCase
         $this->assertEquals($before, DB::table('invoices')->where('id', $id)->first());
     }
 
+    public function test_update_rejects_a_rate_with_extra_decimals_instead_of_rounding_it(): void
+    {
+        $this->enableEngine();
+        $id = $this->store(['subtotal' => 100, 'tax_rate' => 21])->json('data.id');
+
+        $this->change($id, ['tax_rate' => 21.005])->assertStatus(422)->assertJsonValidationErrors(['tax_rate']);
+
+        $this->assertSame('21.00', DB::table('invoices')->where('id', $id)->value('tax_rate'));
+    }
+
     public function test_update_with_the_engine_off_keeps_the_legacy_recalculation(): void
     {
         $id = $this->store(['subtotal' => 100.5, 'tax_rate' => 21])->json('data.id');
