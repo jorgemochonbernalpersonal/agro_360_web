@@ -29,7 +29,7 @@ class Approvals extends Component
             return;
         }
 
-        $user = User::findOrFail($userId);
+        $user = $this->pendingUser($userId);
         $user->can_login = true;
         $user->save();
 
@@ -48,7 +48,8 @@ class Approvals extends Component
             return;
         }
 
-        $user = User::findOrFail($userId);
+        $user = $this->pendingUser($userId);
+
         $name = $user->name;
 
         SecurityLogger::logSecurityEvent('user_rejected_by_admin', [
@@ -63,12 +64,7 @@ class Approvals extends Component
 
     public function render()
     {
-        // Pending = verified email + can_login = false + not admin + not demo + created recently
-        $query = User::query()
-            ->where('can_login', false)
-            ->whereNotNull('email_verified_at')
-            ->where('role', '!=', 'admin')
-            ->orderBy('email_verified_at');
+        $query = $this->pendingQuery()->orderBy('email_verified_at');
 
         if ($this->search) {
             $s = '%'.$this->search.'%';
@@ -76,12 +72,25 @@ class Approvals extends Component
         }
 
         $pending = $query->paginate(20);
-        $total = User::query()->where('can_login', false)->whereNotNull('email_verified_at')->where('role', '!=', 'admin')->count();
+        $total = $this->pendingQuery()->count();
 
         return view('livewire.admin.users.approvals', compact('pending', 'total'))
             ->layout('layouts.app', [
                 'title' => __('Aprobaciones - Admin - Agro365'),
                 'description' => __('Usuarios verificados pendientes de activación manual'),
             ]);
+    }
+
+    private function pendingUser(int $userId): User
+    {
+        return $this->pendingQuery()->findOrFail($userId);
+    }
+
+    private function pendingQuery()
+    {
+        return User::query()
+            ->where('can_login', false)
+            ->whereNotNull('email_verified_at')
+            ->where('role', '!=', User::ROLE_ADMIN);
     }
 }

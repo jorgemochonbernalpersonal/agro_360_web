@@ -22,19 +22,12 @@ trait WithUserAdminActions
             ->delete();
     }
 
-    /**
-     * Guard: returns false and shows a toast if the user cannot be deleted.
-     */
     protected function canDeleteUser(User $user): bool
     {
-        if ($user->isAdmin()) {
-            $this->toastError(__('No puedes eliminar a un administrador.'));
+        $reason = app(UserDeactivationGuard::class)->deleteBlockReason(Auth::user(), $user);
 
-            return false;
-        }
-
-        if ($user->id === Auth::id()) {
-            $this->toastError(__('No puedes eliminarte a ti mismo.'));
+        if ($reason !== null) {
+            $this->toastError($reason);
 
             return false;
         }

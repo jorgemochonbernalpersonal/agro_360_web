@@ -20,6 +20,12 @@ class Duplicates extends Component
             return;
         }
 
+        if ($keepId === $deleteId) {
+            $this->toastError(__('No se puede fusionar una cuenta consigo misma.'));
+
+            return;
+        }
+
         $keep = User::findOrFail($keepId);
         $delete = User::findOrFail($deleteId);
 

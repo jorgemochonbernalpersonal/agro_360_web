@@ -35,6 +35,7 @@ class DeleteUnverifiedUsers extends Command
 
         // Buscar usuarios no verificados creados hace más de X horas
         $unverifiedUsers = User::whereNull('email_verified_at')
+            ->where('role', '!=', User::ROLE_ADMIN)
             ->where('created_at', '<', now()->subHours((int) $hours))
             ->get();
 

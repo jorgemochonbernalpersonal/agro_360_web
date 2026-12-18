@@ -19,6 +19,19 @@ class UserDeactivationGuard
         return null;
     }
 
+    public function deleteBlockReason(User $actor, User $target): ?string
+    {
+        if ($target->isAdmin()) {
+            return __('No puedes eliminar a un administrador.');
+        }
+
+        if ($target->id === $actor->id) {
+            return __('No puedes eliminarte a ti mismo.');
+        }
+
+        return null;
+    }
+
     public function roleChangeBlockReason(User $target, string $newRole): ?string
     {
         if ($target->isAdmin() && $newRole !== User::ROLE_ADMIN) {
