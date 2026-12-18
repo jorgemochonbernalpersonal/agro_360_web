@@ -94,13 +94,7 @@ class Index extends Component
         }
         $oldDate = AppSetting::get('beta_end_date', '');
 
-        $rules = ['required', 'date'];
-
-        if ($this->beta_end_date !== $oldDate) {
-            $rules[] = 'after:today';
-        }
-
-        $this->validate(['beta_end_date' => $rules]);
+        $this->validate(['beta_end_date' => AppSetting::betaEndDateRules($this->beta_end_date)]);
 
         AppSetting::set('beta_end_date', $this->beta_end_date);
 

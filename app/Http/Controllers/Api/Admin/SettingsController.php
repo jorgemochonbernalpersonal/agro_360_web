@@ -48,7 +48,7 @@ class SettingsController extends BaseApiController
             'registration_open' => 'sometimes|boolean',
             'maintenance_mode' => 'sometimes|boolean',
             'support_email' => 'sometimes|email|max:255',
-            'beta_end_date' => 'sometimes|nullable|date|after:today',
+            'beta_end_date' => ['sometimes', ...AppSetting::betaEndDateRules($request->input('beta_end_date'))],
             'password_min_length' => 'sometimes|'.app(PasswordPolicy::class)->minLengthSettingRule(),
             'require_strong_password' => 'sometimes|boolean',
             'module_silicie' => 'sometimes|boolean',
@@ -56,7 +56,7 @@ class SettingsController extends BaseApiController
         ]);
 
         foreach ($validated as $key => $value) {
-            AppSetting::set($key, $value === null ? '' : (string) $value);
+            AppSetting::set($key, is_bool($value) ? ($value ? '1' : '0') : (string) ($value ?? ''));
         }
 
         SecurityLogger::logSecurityEvent('admin_settings_updated', [
