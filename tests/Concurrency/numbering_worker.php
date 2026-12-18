@@ -1,0 +1,85 @@
+<?php
+
+[, $repo, $specFile] = $argv;
+$spec = json_decode(file_get_contents($specFile), true);
+
+require $repo.'/vendor/autoload.php';
+$app = require $repo.'/bootstrap/app.php';
+$app->loadEnvironmentFrom('.env.testing');
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+use App\Models\Invoice;
+use App\Models\InvoicingSetting;
+use App\Services\InvoiceService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+if (! str_ends_with((string) config('database.connections.mariadb.database'), '_concurrency')) {
+    fwrite(STDERR, 'Refusing to run on a shared database');
+    exit(2);
+}
+
+Auth::loginUsingId($spec['user']);
+$directory = dirname($specFile);
+$reached = false;
+
+DB::listen(function ($query) use ($spec, $directory, &$reached) {
+    if ($reached || ! preg_match('#'.$spec['barrier'].'#i', $query->sql)) {
+        return;
+    }
+    $reached = true;
+    touch("$directory/ready_{$spec['name']}");
+    $start = microtime(true);
+    while (! file_exists("$directory/ready_{$spec['peer']}") && microtime(true) - $start < $spec['wait']) {
+        usleep(20000);
+    }
+});
+
+$number = null;
+$logged = [];
+
+Log::listen(function ($message) use (&$logged) {
+    if ($message->level === 'error') {
+        $logged[] = $message->message.' '.($message->context['error'] ?? '');
+    }
+});
+
+try {
+    $number = match ($spec['action']) {
+        'sequence' => DB::transaction(function () use ($spec) {
+            $generated = app(InvoiceService::class)->generateSequentialNumber($spec['user'], 'harvest_sale_seq', 'HS-', 'VEN-');
+            Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $generated['number']]);
+
+            return $generated['number'];
+        }),
+        'settings' => DB::transaction(function () use ($spec) {
+            $code = InvoicingSetting::getOrCreateForUser($spec['user'])->generateAndIncrementInvoiceCode();
+            Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $code]);
+
+            return $code;
+        }),
+        'rectify' => (function () use ($spec) {
+            $screen = new App\Livewire\Viticulturist\Invoices\Index;
+            $screen->correctiveId = $spec['invoice'];
+            $screen->correctiveDate = $spec['date'];
+            $screen->confirmCorrective();
+
+            return null;
+        })(),
+        'fixed' => DB::transaction(function () use ($spec) {
+            Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $spec['number']]);
+
+            return $spec['number'];
+        }),
+    };
+    $result = 'ok';
+} catch (Throwable $e) {
+    $result = str_contains($e->getMessage(), 'Duplicate entry') ? 'duplicate' : class_basename($e).': '.substr($e->getMessage(), 0, 160);
+}
+
+if ($result === 'ok' && $logged) {
+    $result = 'logged: '.substr($logged[0], 0, 200);
+}
+
+echo json_encode(['result' => $result, 'number' => $number, 'reached' => $reached]);
