@@ -6,3 +6,4 @@
 - Fuera de alcance: facturación, cosecha, inventario, datos reales, migraciones, permisos, push.
 - Línea base: `tests/Feature/Admin/UserManagementTest` 11/11 verde en el entorno aislado.
 - Verificación independiente hecha para la unidad de usuarios (sin bloqueantes).
+- Iteración 2: SEC-02, BUG-03, BUG-04 y PERF-01 commiteadas (ver completed.md). Contenedor de pruebas sigue en marcha.
