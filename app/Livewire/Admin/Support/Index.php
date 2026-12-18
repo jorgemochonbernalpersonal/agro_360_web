@@ -130,6 +130,11 @@ class Index extends Component
         }
 
         $previousStatus = $this->selectedTicket->status;
+
+        if ($previousStatus === $status) {
+            return;
+        }
+
         $this->selectedTicket->update([
             'status' => $status,
             'resolved_at' => match ($status) {
@@ -159,6 +164,7 @@ class Index extends Component
             return;
         }
 
+        $ticketId = (int) $ticketId;
         $ticket = SupportTicket::findOrFail($ticketId);
         $title = $ticket->title;
 
@@ -217,7 +223,7 @@ class Index extends Component
         $tickets = $this->filteredQuery()->get();
         $filename = 'tickets_'.now()->format('Y-m-d_H-i-s').'.csv';
 
-        $this->auditCsvExport('support_tickets', $tickets->count(), ['status' => $this->filterStatus, 'search' => $this->search]);
+        $this->auditCsvExport('support_tickets', $tickets->count(), ['status' => $this->filterStatus, 'type' => $this->filterType, 'priority' => $this->filterPriority, 'search' => $this->search]);
 
         return response()->streamDownload(function () use ($tickets) {
             $handle = fopen('php://output', 'w');
