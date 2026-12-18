@@ -83,8 +83,8 @@
     {{-- Tabla --}}
     <x-agro.data-table
         :headers="['Nombre', 'Viticultor', 'Ubicación', 'Área', 'Estado', 'Registro', 'Acciones']"
-        empty-:message="__('No se encontraron parcelas')"
-        empty-:description="__('No hay parcelas que coincidan con los filtros seleccionados')"
+        :empty-message="__('No se encontraron parcelas')"
+        :empty-description="__('No hay parcelas que coincidan con los filtros seleccionados')"
         empty-icon="map"
     >
         @if($plots->count() > 0)

@@ -74,8 +74,8 @@
     {{-- Tabla de Tickets --}}
     <x-agro.data-table
         :headers="['Título', 'Usuario', 'Estado', 'Prioridad', 'Tipo', 'Fecha', 'Acciones']"
-        empty-:message="__('No hay tickets que mostrar')"
-        empty-:description="__('No hay tickets con los filtros seleccionados')"
+        :empty-message="__('No hay tickets que mostrar')"
+        :empty-description="__('No hay tickets con los filtros seleccionados')"
         empty-icon="inbox"
     >
         @if($tickets->count() > 0)

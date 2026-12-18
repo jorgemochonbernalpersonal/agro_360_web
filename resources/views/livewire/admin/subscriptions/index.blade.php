@@ -238,8 +238,8 @@
     {{-- Tabla --}}
     <x-agro.data-table
         :headers="['Usuario', 'Plan', 'Estado', 'Importe', 'Vigencia', 'PayPal', '']"
-        empty-:message="__('No hay suscripciones')"
-        empty-:description="__('No se encontraron suscripciones con los filtros seleccionados')"
+        :empty-message="__('No hay suscripciones')"
+        :empty-description="__('No se encontraron suscripciones con los filtros seleccionados')"
         empty-icon="credit-card"
     >
         @if($subscriptions->count() > 0)

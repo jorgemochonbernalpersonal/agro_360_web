@@ -42,8 +42,8 @@
     {{-- Tabla --}}
     <x-agro.data-table
         :headers="['Código SIGPAC', 'Parcelas', 'Usuario', 'Registro', '']"
-        empty-:message="__('No se encontraron códigos SIGPAC')"
-        empty-:description="__('No hay códigos que coincidan con los filtros seleccionados')"
+        :empty-message="__('No se encontraron códigos SIGPAC')"
+        :empty-description="__('No hay códigos que coincidan con los filtros seleccionados')"
         empty-icon="hashtag"
     >
         @if($sigpacs->count() > 0)
