@@ -40,7 +40,6 @@ class GlobalSearch extends Component
         $term = '%'.mb_strtolower(trim($this->query)).'%';
         $results = [];
 
-        // Users
         $users = User::whereRaw('LOWER(name) LIKE ?', [$term])
             ->orWhereRaw('LOWER(email) LIKE ?', [$term])
             ->limit(5)
@@ -57,28 +56,29 @@ class GlobalSearch extends Component
             ];
         }
 
-        // Support tickets
-        $tickets = SupportTicket::whereRaw('LOWER(subject) LIKE ?', [$term])
+        $tickets = SupportTicket::whereRaw('LOWER(title) LIKE ?', [$term])
             ->orWhereRaw('LOWER(description) LIKE ?', [$term])
             ->limit(4)
-            ->get(['id', 'subject', 'status']);
+            ->get(['id', 'title', 'status']);
 
         foreach ($tickets as $t) {
             $results[] = [
                 'type' => 'ticket',
                 'icon' => 'chat-bubble-left-ellipsis',
                 'color' => 'red',
-                'title' => $t->subject,
+                'title' => $t->title,
                 'subtitle' => __('Ticket #').$t->id.' · '.$t->status,
                 'url' => route('admin.support.index'),
             ];
         }
 
-        // Plots
-        $plots = Plot::whereRaw('LOWER(name) LIKE ?', [$term])
-            ->orWhereRaw('LOWER(municipality) LIKE ?', [$term])
+        $plots = Plot::with(['municipality:id,name', 'province:id,name'])
+            ->where(function ($query) use ($term) {
+                $query->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereHas('municipality', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', [$term]));
+            })
             ->limit(4)
-            ->get(['id', 'name', 'municipality', 'province']);
+            ->get(['id', 'name', 'municipality_id', 'province_id']);
 
         foreach ($plots as $p) {
             $results[] = [
@@ -86,7 +86,7 @@ class GlobalSearch extends Component
                 'icon' => 'map',
                 'color' => 'agro',
                 'title' => $p->name,
-                'subtitle' => trim(($p->municipality ?? '').', '.($p->province ?? ''), ', '),
+                'subtitle' => trim(($p->municipality->name ?? '').', '.($p->province->name ?? ''), ', '),
                 'url' => route('admin.plots.index'),
             ];
         }
