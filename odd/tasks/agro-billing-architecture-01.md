@@ -795,3 +795,7 @@ Ninguna está tomada. Las recomendaciones son argumentos, no aprobaciones. Evide
 5. **Lo emitido no se edita ni se recalcula.** Se corrige con un documento nuevo; lo derivado (saldo, mora) se calcula, no se guarda.
 6. **Desacoplar no es cumplir.** Que la emisión no dependa de VeriFactu es una decisión técnica; qué debe conservarse y registrar es una decisión fiscal que hay que tomar con un especialista.
 7. **Reimplementar el código no obliga a reimplementar la tabla.** Los ids de `invoices` ya sostienen el libro de existencias; cambiarlos es el mayor riesgo oculto de una migración «limpia».
+
+## Nota de estado tras AGRO-BILLING-U4 (2026-12-18)
+
+Consumidores ya conectados al adaptador común (con interruptor, apagado por defecto): factura estándar del Viticultor, venta de producto web, Productor (cálculo) y API móvil de venta de vino (documentos planos). Pendientes de migrar: compra de uva y venta de cosecha (D5/D6). Ver la matriz en `agro-billing-u4-report-01.md` §4.

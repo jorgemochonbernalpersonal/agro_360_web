@@ -315,6 +315,10 @@ U2 implementó el motor económico en `app/Services/Billing/Economics/` (13 arch
 
 Siguiente unidad recomendada y sus dependencias: ver §18 del informe de U2. Siguen pendientes del propietario: límite de cabecera y de líneas (constantes provisionales en `BillingLimits`), alcance del límite de línea a todos los importes, líneas negativas en documentos ordinarios, confirmación del `sql_mode` de producción, y D5/D6 con el asesor fiscal para adaptar compra de uva y venta de cosecha.
 
+## Estado tras AGRO-BILLING-U4 (2026-12-18)
+
+U4 (encargo) conectó al adaptador común el Productor (`producer_sale`, solo cálculo) y la API móvil de venta de vino (`product_sale`, documentos planos), centralizó las validaciones de entrada y protegió los importes del motor frente a recalculos del observador. Equivale a completar 12a (`wine_sale`: web + API) y a la parte económica de 12d (`producer_sale`); emisión, numeración, PDF, cobros y rectificación de esos tipos **no** se tocaron. Commits `974a5ef4`, `cb91f20f`, `513ece89`, `f8c3bda1`, `20b2735f` y el documental. Detalle, matriz de consumidores y requisitos de activación en `agro-billing-u4-report-01.md`. Motor apagado por defecto; sin activación en datos reales. Siguen pendientes: verificación del cliente móvil, datos antiguos que el motor rechazaría, `sql_mode` de producción, D5/D6, revisión fiscal independiente. `product_sale` conmuta a la vez la venta de producto web y la API móvil.
+
 ## Estado tras AGRO-BILLING-U3 (2026-12-18)
 
 U3 del encargo (adaptador e integración controlada) **no es la U3 de este plan** (pertenencia y Policy): corresponde a la primera integración del motor de U2 y se solapa con U12 (adopción por tipo) para los tipos `wine_sale` (venta de producto) y el tipo nulo/`standard` del Viticultor, que este plan marcaba como 12a y 12e. Quedaron en `staging`, sin push:

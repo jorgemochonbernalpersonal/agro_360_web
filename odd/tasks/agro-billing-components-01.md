@@ -410,3 +410,14 @@ Capa Laravel en `app/Services/Billing/`, separada de `Economics/` (que sigue sin
 | `config/billing.php` | `engine_flows`, tomado de `BILLING_ENGINE_FLOWS` |
 
 Cambios en clases existentes: `InvoiceService` (parámetro opcional `$flow`, `persistLine`, `calculateVatTotalsForDisplay`, `engineSelected`) e `InvoiceItem` (marcador `economicsPrecomputed`). Un solo adaptador sirve a todos los roles; las diferencias fiscales y de convención de subtotal se resuelven en el consumidor, no duplicando el adaptador.
+
+## Anexo: clases creadas en AGRO-BILLING-U4 (2026-12-18)
+
+| Clase | Responsabilidad |
+|---|---|
+| `Rules\Billing\EconomicDecimal` | Regla de validación de cantidad, precio, descuento y tipo con las escalas del motor; delega en el adaptador |
+| `EconomicItemRules` | Devuelve las reglas de líneas de un flujo: las antiguas con el motor apagado, las del motor con él seleccionado |
+| `EconomicInputMessages` | Mensajes de entrada en español, extraídos del adaptador |
+| `WineSaleApiTotals` | Orquestación de la API móvil plana: ¿motor?, campos obligatorios, coherencia de líneas; traduce errores a 422 |
+
+El adaptador ganó `flat()` (documento plano) y `fieldError()`; rechaza referencias tributarias inexistentes. `BillingEngineSelector` autoriza además `producer_sale`. `InvoiceItem` recalcula en `saving` solo líneas nuevas o con una entrada económica modificada.

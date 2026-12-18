@@ -158,3 +158,9 @@ Los casos 9-13 son los que exige §9.4 para el rechazo explícito.
 - Una línea puede llevar varios conceptos de impuesto/retención/compensación calculados cada uno sobre la misma base de línea (sin cascada). Que la base de algún concepto deba incluir otro concepto es una pregunta fiscal [ABIERTO].
 - Cabecera: suma exacta de líneas, también para el desglose por concepto y tasa. Si la norma exigiera redondear por tipo sobre la suma de bases, es D5 [ABIERTO]; el redondeo está aislado en una sola función para poder cambiarlo.
 - Rectificación económica: negar los importes ya calculados o ya persistidos (a nivel de cadena decimal de la columna), sin recalcular.
+
+## Nota de AGRO-BILLING-U4 (2026-12-18)
+
+- Documentos planos (subtotal y tipo, sin líneas): se modelan como una línea de cantidad `subtotal × 10` (escala 3) y precio 1,0000; el subtotal admite hasta 2 decimales exactos y llega hasta el límite de línea.
+- Referencia tributaria inexistente: error de validación. Tipo del 0 % explícito: legítimo. Ausencia de `tax_id`: sin fila de impuesto; no equivale a exención, cuyo tratamiento queda pendiente de la revisión fiscal.
+- Las cifras con motor encendido van a céntimos; el cálculo antiguo de la API guardaba 3 decimales (diferencia máxima 0,005).
