@@ -9,12 +9,15 @@ use App\Models\Plot;
 use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
     use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
+
+    private const OWNER_ROLES = ['viticulturist', 'winery', 'producer', 'supervisor'];
 
     public $search = '';
 
@@ -78,10 +81,10 @@ class Index extends Component
         }
 
         $this->validate([
-            'reassignViticulturistId' => 'required|exists:users,id',
+            'reassignViticulturistId' => ['required', Rule::exists('users', 'id')->whereIn('role', self::OWNER_ROLES)],
         ], [
             'reassignViticulturistId.required' => __('Selecciona un viticultor.'),
-            'reassignViticulturistId.exists' => __('El usuario seleccionado no existe.'),
+            'reassignViticulturistId.exists' => __('El usuario seleccionado no existe o no puede ser propietario de parcelas.'),
         ]);
 
         $plot = Plot::findOrFail($this->reassignPlotId);
@@ -171,7 +174,7 @@ class Index extends Component
         $plots = $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate(20);
 
         // Viticulturists available for reassign search
-        $viticulturistQuery = User::whereIn('role', ['viticulturist', 'winery', 'producer', 'supervisor']);
+        $viticulturistQuery = User::whereIn('role', self::OWNER_ROLES);
         if ($this->reassignSearch) {
             $s = '%'.strtolower($this->reassignSearch).'%';
             $viticulturistQuery->where(function ($q) use ($s) {
