@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\ProductLot;
+use App\Services\Billing\BillingEngineSelector;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +27,7 @@ class ProductSaleService
     ): Invoice {
         return DB::transaction(function () use ($userId, $client, $invoiceFields, $items, $taxRates, $isGift) {
             $noteCode = $this->invoiceService->generateDeliveryNoteCode($userId, false, '');
-            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates);
+            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates, BillingEngineSelector::PRODUCT_SALE);
             $multiplyGift = $isGift ? 0 : 1;
 
             $invoice = Invoice::create(array_merge($invoiceFields, [
@@ -43,11 +44,11 @@ class ProductSaleService
                 'billing_company_name' => $client->company_name,
                 'billing_email' => $client->email,
                 'billing_phone' => $client->phone,
-                'subtotal' => round($totals['gross_subtotal'] * $multiplyGift, 3),
-                'discount_amount' => round($totals['discount_amount'] * $multiplyGift, 3),
-                'tax_base' => round($totals['tax_base'] * $multiplyGift, 3),
-                'tax_amount' => round($totals['tax_amount'] * $multiplyGift, 3),
-                'total_amount' => round($totals['total'] * $multiplyGift, 3),
+                'subtotal' => $this->scaleAmount($totals['gross_subtotal'], $multiplyGift, 3),
+                'discount_amount' => $this->scaleAmount($totals['discount_amount'], $multiplyGift, 3),
+                'tax_base' => $this->scaleAmount($totals['tax_base'], $multiplyGift, 3),
+                'tax_amount' => $this->scaleAmount($totals['tax_amount'], $multiplyGift, 3),
+                'total_amount' => $this->scaleAmount($totals['total'], $multiplyGift, 3),
             ]));
 
             $this->createItems($invoice, $items, $taxRates, $multiplyGift);
@@ -74,7 +75,7 @@ class ProductSaleService
 
             InvoiceItem::withoutEvents(fn () => $invoice->items()->delete());
 
-            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates);
+            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates, BillingEngineSelector::PRODUCT_SALE);
             $multiplyGift = $isGift ? 0 : 1;
 
             $invoice->update(array_merge($invoiceFields, [
@@ -85,11 +86,11 @@ class ProductSaleService
                 'billing_email' => $client->email,
                 'billing_phone' => $client->phone,
                 'gift' => $isGift,
-                'subtotal' => round($totals['gross_subtotal'] * $multiplyGift, 3),
-                'discount_amount' => round($totals['discount_amount'] * $multiplyGift, 3),
-                'tax_base' => round($totals['tax_base'] * $multiplyGift, 3),
-                'tax_amount' => round($totals['tax_amount'] * $multiplyGift, 3),
-                'total_amount' => round($totals['total'] * $multiplyGift, 3),
+                'subtotal' => $this->scaleAmount($totals['gross_subtotal'], $multiplyGift, 3),
+                'discount_amount' => $this->scaleAmount($totals['discount_amount'], $multiplyGift, 3),
+                'tax_base' => $this->scaleAmount($totals['tax_base'], $multiplyGift, 3),
+                'tax_amount' => $this->scaleAmount($totals['tax_amount'], $multiplyGift, 3),
+                'total_amount' => $this->scaleAmount($totals['total'], $multiplyGift, 3),
             ]));
 
             InvoiceItem::withoutEvents(function () use ($invoice, $items, $taxRates, $multiplyGift) {
@@ -102,14 +103,14 @@ class ProductSaleService
     {
         foreach ($items as $item) {
             $tax = $item['tax_id'] ? ($taxRates[$item['tax_id']] ?? null) : null;
-            $line = $this->invoiceService->calculateVatLine($item, $tax);
+            $line = $this->invoiceService->calculateVatLine($item, $tax, BillingEngineSelector::PRODUCT_SALE);
             $qty = $line['quantity'];
 
             $lot = $item['wine_lot_id']
                 ? ProductLot::where('user_id', $invoice->user_id)->lockForUpdate()->find($item['wine_lot_id'])
                 : null;
 
-            $createdItem = $invoice->items()->create([
+            $createdItem = $this->invoiceService->persistLine($invoice, [
                 'wine_lot_id' => $lot?->id,
                 'concept_type' => $item['concept_type'] ?? ($lot ? 'wine' : 'other'),
                 'name' => $item['name'],
@@ -118,19 +119,28 @@ class ProductSaleService
                 'quantity' => $qty,
                 'unit_price' => $line['unit_price'],
                 'discount_percentage' => $line['discount_percentage'],
-                'discount_amount' => $line['discount_amount'] * $multiplyGift,
+                'discount_amount' => $this->scaleAmount($line['discount_amount'], $multiplyGift, 3),
                 'tax_id' => $tax?->id,
                 'tax_name' => $tax?->name,
                 'tax_rate' => $line['tax_rate'],
-                'subtotal' => $line['subtotal'] * $multiplyGift,
-                'tax_base' => $line['tax_base'] * $multiplyGift,
-                'tax_amount' => $line['tax_amount'] * $multiplyGift,
-                'total' => $line['total'] * $multiplyGift,
-            ]);
+                'subtotal' => $this->scaleAmount($line['subtotal'], $multiplyGift, 3),
+                'tax_base' => $this->scaleAmount($line['tax_base'], $multiplyGift, 3),
+                'tax_amount' => $this->scaleAmount($line['tax_amount'], $multiplyGift, 3),
+                'total' => $this->scaleAmount($line['total'], $multiplyGift, 3),
+            ], BillingEngineSelector::PRODUCT_SALE);
 
             if ($lot) {
-                ProductStockService::moveOnCreate($invoice, $createdItem, $lot, $qty);
+                ProductStockService::moveOnCreate($invoice, $createdItem, $lot, (float) $qty);
             }
         }
+    }
+
+    private function scaleAmount(float|string $amount, int $multiplyGift, int $decimals): float|string
+    {
+        if (is_string($amount)) {
+            return $multiplyGift === 0 ? '0.00' : $amount;
+        }
+
+        return round($amount * $multiplyGift, $decimals);
     }
 }

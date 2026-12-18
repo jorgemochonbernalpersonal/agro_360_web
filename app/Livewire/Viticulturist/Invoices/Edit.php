@@ -13,6 +13,7 @@ use App\Models\Campaign;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Tax;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
@@ -246,22 +247,22 @@ class Edit extends Component
 
     public function getSubtotalProperty(): float
     {
-        return $this->vatTotals()['tax_base'];
+        return (float) $this->vatTotals()['tax_base'];
     }
 
     public function getDiscountAmountProperty(): float
     {
-        return $this->vatTotals()['discount_amount'];
+        return (float) $this->vatTotals()['discount_amount'];
     }
 
     public function getTaxAmountProperty(): float
     {
-        return $this->vatTotals()['tax_amount'];
+        return (float) $this->vatTotals()['tax_amount'];
     }
 
     public function getTotalAmountProperty(): float
     {
-        return $this->vatTotals()['total'];
+        return (float) $this->vatTotals()['total'];
     }
 
     public function update()
@@ -283,7 +284,7 @@ class Edit extends Component
 
                 $taxIds = collect($this->items)->pluck('tax_id')->filter()->unique()->values()->all();
                 $taxRates = empty($taxIds) ? collect() : Tax::whereIn('id', $taxIds)->get()->keyBy('id');
-                $totals = $this->invoiceService->calculateVatTotals($this->items, $taxRates);
+                $totals = $this->invoiceService->calculateVatTotals($this->items, $taxRates, BillingEngineSelector::STANDARD_INVOICE);
 
                 foreach ($this->items as $itemData) {
                     if (! empty($itemData['harvest_id'])) {
@@ -294,9 +295,9 @@ class Edit extends Component
                     }
 
                     $tax = $taxRates->get($itemData['tax_id'] ?? null);
-                    $line = $this->invoiceService->calculateVatLine($itemData, $tax);
+                    $line = $this->invoiceService->calculateVatLine($itemData, $tax, BillingEngineSelector::STANDARD_INVOICE);
 
-                    $this->invoice->items()->create([
+                    $this->invoiceService->persistLine($this->invoice, [
                         'harvest_id' => $itemData['harvest_id'] ?? null,
                         'name' => $itemData['name'],
                         'description' => $itemData['description'] ?? null,
@@ -315,7 +316,7 @@ class Edit extends Component
                         'subtotal' => $line['tax_base'],
                         'total' => $line['total'],
                         'concept_type' => $itemData['concept_type'] ?? 'other',
-                    ]);
+                    ], BillingEngineSelector::STANDARD_INVOICE);
                 }
 
                 $this->invoice->update([
@@ -372,6 +373,6 @@ class Edit extends Component
         $taxIds = collect($this->items)->pluck('tax_id')->filter()->unique()->values()->all();
         $taxRates = empty($taxIds) ? collect() : Tax::whereIn('id', $taxIds)->get()->keyBy('id');
 
-        return $this->invoiceService->calculateVatTotals($this->items, $taxRates);
+        return $this->invoiceService->calculateVatTotalsForDisplay($this->items, $taxRates, BillingEngineSelector::STANDARD_INVOICE);
     }
 }

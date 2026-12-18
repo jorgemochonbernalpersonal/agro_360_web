@@ -4,10 +4,11 @@ namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 
 use App\Models\Client;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
 use App\Models\InvoicingSetting;
 use App\Models\ProductLot;
 use App\Models\Tax;
+use App\Services\Billing\BillingEngineSelector;
+use App\Services\Billing\EconomicInputException;
 use App\Services\InvoiceService;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
@@ -112,22 +113,30 @@ trait WithQuickInvoiceModal
             $taxes = Tax::active()->get()->keyBy('id');
         }
 
-        $qty = (float) $this->quickQty;
-        $price = (float) $this->quickPrice;
+        $invoiceService = app(InvoiceService::class);
+        $engine = $invoiceService->engineSelected(BillingEngineSelector::PRODUCT_SALE);
+        $qty = $engine ? trim((string) $this->quickQty) : (float) $this->quickQty;
+        $price = $engine ? trim((string) $this->quickPrice) : (float) $this->quickPrice;
         $tax = $this->quickTaxId ? ($taxes[$this->quickTaxId] ?? null) : null;
 
-        $vatLine = app(InvoiceService::class)->calculateVatLine([
-            'quantity' => $qty,
-            'unit_price' => $price,
-            'discount_percentage' => 0,
-        ], $tax);
+        try {
+            $vatLine = $invoiceService->calculateVatLine([
+                'quantity' => $qty,
+                'unit_price' => $price,
+                'discount_percentage' => 0,
+            ], $tax, BillingEngineSelector::PRODUCT_SALE);
+        } catch (EconomicInputException $e) {
+            $this->toastError($e->getMessage());
+
+            return;
+        }
 
         $subtotal = $vatLine['subtotal'];
         $taxAmt = $vatLine['tax_amount'];
         $total = $vatLine['total'];
 
         try {
-            DB::transaction(function () use ($client, $tax, $qty, $price, $vatLine, $subtotal, $taxAmt, $total) {
+            DB::transaction(function () use ($client, $tax, $qty, $vatLine, $subtotal, $taxAmt, $total, $invoiceService) {
                 $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
                 $noteCode = $settings->generateAndIncrementDeliveryNoteCode();
 
@@ -156,13 +165,12 @@ trait WithQuickInvoiceModal
                 ]);
 
                 $lot = ProductLot::where('user_id', Auth::id())->lockForUpdate()->findOrFail($this->quickLotId);
-                $createdItem = InvoiceItem::create([
-                    'invoice_id' => $invoice->id,
+                $createdItem = $invoiceService->persistLine($invoice, [
                     'wine_lot_id' => $lot->id,
                     'concept_type' => 'wine',
                     'name' => $this->quickConceptName,
-                    'quantity' => $qty,
-                    'unit_price' => $price,
+                    'quantity' => $vatLine['quantity'],
+                    'unit_price' => $vatLine['unit_price'],
                     'discount_percentage' => 0,
                     'discount_amount' => 0,
                     'tax_id' => $tax?->id,
@@ -172,9 +180,9 @@ trait WithQuickInvoiceModal
                     'tax_base' => $vatLine['tax_base'],
                     'tax_amount' => $taxAmt,
                     'total' => $total,
-                ]);
+                ], BillingEngineSelector::PRODUCT_SALE);
 
-                ProductStockService::moveOnCreate($invoice, $createdItem, $lot, $qty);
+                ProductStockService::moveOnCreate($invoice, $createdItem, $lot, (float) $qty);
             });
 
             $this->closeQuickModal();

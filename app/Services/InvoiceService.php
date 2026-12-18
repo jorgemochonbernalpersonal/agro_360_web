@@ -4,9 +4,14 @@ namespace App\Services;
 
 use App\Models\GrapeReceptionBatch;
 use App\Models\Harvest;
+use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Models\InvoicingSetting;
 use App\Models\Tax;
 use App\Models\User;
+use App\Services\Billing\BillingEngineSelector;
+use App\Services\Billing\EconomicInputException;
+use App\Services\Billing\InvoiceEconomicsAdapter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -191,10 +196,14 @@ class InvoiceService
      * @param array<int, array{quantity: mixed, unit_price: mixed, discount_percentage?: mixed, tax_id?: mixed}> $items
      * @param Collection                                                                                         $taxRatesById Tax models keyed by id
      *
-     * @return array{gross_subtotal: float, discount_amount: float, tax_base: float, tax_amount: float, total: float, effective_tax_rate: float}
+     * @return array<string, float|string>
      */
-    public function calculateVatTotals(array $items, Collection $taxRatesById): array
+    public function calculateVatTotals(array $items, Collection $taxRatesById, ?string $flow = null): array
     {
+        if ($flow !== null && $this->engineSelected($flow)) {
+            return app(InvoiceEconomicsAdapter::class)->totals($items, $taxRatesById);
+        }
+
         // Suma de líneas YA redondeadas a 2 decimales (calculateVatLine), no de
         // los valores en crudo — mismo motivo que calculateIrpfTotals (ver
         // auditoría fix #11): la cabecera debe cuadrar con lo persistido por línea.
@@ -235,10 +244,14 @@ class InvoiceService
      *
      * @param array{quantity?: mixed, unit_price?: mixed, discount_percentage?: mixed} $item
      *
-     * @return array{quantity: float, unit_price: float, discount_percentage: float, subtotal: float, discount_amount: float, tax_base: float, tax_rate: float, tax_amount: float, total: float}
+     * @return array<string, float|string>
      */
-    public function calculateVatLine(array $item, ?Tax $tax): array
+    public function calculateVatLine(array $item, ?Tax $tax, ?string $flow = null): array
     {
+        if ($flow !== null && $this->engineSelected($flow)) {
+            return app(InvoiceEconomicsAdapter::class)->line($item, $tax);
+        }
+
         $qty = (float) ($item['quantity'] ?? 0);
         $unitPrice = (float) ($item['unit_price'] ?? 0);
         $discPct = (float) ($item['discount_percentage'] ?? 0);
@@ -261,6 +274,36 @@ class InvoiceService
             'tax_amount' => $taxAmountLine,
             'total' => round($lineBase + $taxAmountLine, 2),
         ];
+    }
+
+    public function calculateVatTotalsForDisplay(array $items, Collection $taxRatesById, ?string $flow): array
+    {
+        try {
+            return $this->calculateVatTotals($items, $taxRatesById, $flow);
+        } catch (EconomicInputException) {
+            return [
+                'gross_subtotal' => '0.00',
+                'discount_amount' => '0.00',
+                'tax_base' => '0.00',
+                'tax_amount' => '0.00',
+                'total' => '0.00',
+                'effective_tax_rate' => '0.0000',
+            ];
+        }
+    }
+
+    public function engineSelected(?string $flow): bool
+    {
+        return app(BillingEngineSelector::class)->enabledFor($flow);
+    }
+
+    public function persistLine(Invoice $invoice, array $attributes, ?string $flow): InvoiceItem
+    {
+        $item = $invoice->items()->make($attributes);
+        $item->economicsPrecomputed = $this->engineSelected($flow);
+        $invoice->items()->save($item);
+
+        return $item;
     }
 
     /**

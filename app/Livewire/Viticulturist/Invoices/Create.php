@@ -12,6 +12,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\MarketedHarvest;
 use App\Models\Tax;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
@@ -173,7 +174,7 @@ class Create extends Component
 
                 $taxIds = collect($this->items)->pluck('tax_id')->filter()->unique()->values()->all();
                 $taxRates = empty($taxIds) ? collect() : Tax::whereIn('id', $taxIds)->get()->keyBy('id');
-                $totals = $this->invoiceService->calculateVatTotals($this->items, $taxRates);
+                $totals = $this->invoiceService->calculateVatTotals($this->items, $taxRates, BillingEngineSelector::STANDARD_INVOICE);
 
                 $invoice = Invoice::create([
                     'user_id' => $user->id,
@@ -207,9 +208,9 @@ class Create extends Component
                     }
 
                     $tax = $taxRates->get($itemData['tax_id'] ?? null);
-                    $line = $this->invoiceService->calculateVatLine($itemData, $tax);
+                    $line = $this->invoiceService->calculateVatLine($itemData, $tax, BillingEngineSelector::STANDARD_INVOICE);
 
-                    $invoice->items()->create([
+                    $this->invoiceService->persistLine($invoice, [
                         'harvest_id' => $itemData['harvest_id'] ?? null,
                         'name' => $itemData['name'],
                         'description' => $itemData['description'] ?? null,
@@ -228,7 +229,7 @@ class Create extends Component
                         'subtotal' => $line['tax_base'],
                         'total' => $line['total'],
                         'concept_type' => $itemData['concept_type'] ?? 'other',
-                    ]);
+                    ], BillingEngineSelector::STANDARD_INVOICE);
                 }
 
                 $invoice->logAction('created', 'Factura creada', [

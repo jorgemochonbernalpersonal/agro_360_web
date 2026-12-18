@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\ProductLot;
 use App\Models\Tax;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\InvoiceService;
 use App\Services\ProductSaleService;
 use Illuminate\Support\Facades\Auth;
@@ -118,22 +119,22 @@ class Edit extends Component
 
     public function getSubtotalProperty(): float
     {
-        return $this->vatTotals()['gross_subtotal'];
+        return (float) $this->vatTotals()['gross_subtotal'];
     }
 
     public function getDiscountAmountProperty(): float
     {
-        return $this->vatTotals()['discount_amount'];
+        return (float) $this->vatTotals()['discount_amount'];
     }
 
     public function getTaxAmountProperty(): float
     {
-        return $this->vatTotals()['tax_amount'];
+        return (float) $this->vatTotals()['tax_amount'];
     }
 
     public function getTotalAmountProperty(): float
     {
-        return $this->vatTotals()['total'];
+        return (float) $this->vatTotals()['total'];
     }
 
     public function addProductToInvoice(): void
@@ -280,9 +281,10 @@ class Edit extends Component
 
     private function vatTotals(): array
     {
-        return $this->invoiceService->calculateVatTotals(
+        return $this->invoiceService->calculateVatTotalsForDisplay(
             $this->items,
             $this->availableTaxes->keyBy('id'),
+            BillingEngineSelector::PRODUCT_SALE,
         );
     }
 }

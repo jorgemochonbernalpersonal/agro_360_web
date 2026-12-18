@@ -12,6 +12,8 @@ class InvoiceItem extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public bool $economicsPrecomputed = false;
+
     protected $fillable = [
         'invoice_id',
         'harvest_id',
@@ -132,6 +134,10 @@ class InvoiceItem extends Model
     protected static function booted()
     {
         static::saving(function ($item) {
+            if ($item->economicsPrecomputed) {
+                return;
+            }
+
             // Calcular subtotal (cantidad * precio - descuento)
             // Redondeo a 2 decimales a nivel de línea (ver auditoría fix #11).
             $subtotal = $item->quantity * $item->unit_price;
