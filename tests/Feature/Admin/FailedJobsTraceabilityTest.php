@@ -165,6 +165,16 @@ class FailedJobsTraceabilityTest extends TestCase
         $this->assertCount(50, SecurityEvent::where('event', 'failed_jobs_retry_all')->firstOrFail()->context['by_job']);
     }
 
+    public function test_the_destructive_button_names_what_it_deletes(): void
+    {
+        $this->failed();
+        $this->failed();
+
+        Livewire::actingAs($this->admin)->test(Index::class)
+            ->assertSee('Eliminar todos (2)')
+            ->assertDontSee('Vaciar cola');
+    }
+
     private function failed(string $queue = 'default', string $connection = 'database', string $job = 'App\\Jobs\\X', string $exception = 'synthetic'): int
     {
         return DB::table('failed_jobs')->insertGetId([
