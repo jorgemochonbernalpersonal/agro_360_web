@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\FailedJobs;
 use App\Livewire\Concerns\WithReadOnlyGuard;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Services\SecurityLogger;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -31,35 +32,28 @@ class Index extends Component
             return;
         }
 
-        $job = DB::table('failed_jobs')->where('id', $id)->first();
-        if (! $job) {
+        try {
+            $jobs = $this->requeue($id);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toastError(__('Error al reintentar el job.'));
+
+            return;
+        }
+
+        if ($jobs->isEmpty()) {
             $this->toastError(__('Job no encontrado.'));
 
             return;
         }
 
-        try {
-            // Re-insert into jobs queue
-            DB::table('jobs')->insert([
-                'queue' => $job->queue,
-                'payload' => $job->payload,
-                'attempts' => 0,
-                'reserved_at' => null,
-                'available_at' => now()->timestamp,
-                'created_at' => now()->timestamp,
-            ]);
-            DB::table('failed_jobs')->where('id', $id)->delete();
+        SecurityLogger::logSecurityEvent('failed_job_retried', [
+            'admin_id' => Auth::id(),
+            'job_id' => $id,
+            'queue' => $jobs->first()->queue,
+        ]);
 
-            SecurityLogger::logSecurityEvent('failed_job_retried', [
-                'admin_id' => Auth::id(),
-                'job_id' => $id,
-                'queue' => $job->queue,
-            ]);
-
-            $this->toastSuccess(__('Job reencolado correctamente.'));
-        } catch (\Throwable $e) {
-            $this->toastError(__('Error al reintentar el job.'));
-        }
+        $this->toastSuccess(__('Job reencolado correctamente.'));
     }
 
     public function deleteJob(int $id): void
@@ -82,25 +76,20 @@ class Index extends Component
             return;
         }
 
-        $jobs = DB::table('failed_jobs')->get();
+        try {
+            $jobs = $this->requeue();
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toastError(__('Error al reintentar los jobs. No se ha movido ninguno.'));
+
+            return;
+        }
 
         if ($jobs->isEmpty()) {
             $this->toastError(__('No hay jobs fallidos que reintentar.'));
 
             return;
         }
-
-        $inserts = $jobs->map(fn ($j) => [
-            'queue' => $j->queue,
-            'payload' => $j->payload,
-            'attempts' => 0,
-            'reserved_at' => null,
-            'available_at' => now()->timestamp,
-            'created_at' => now()->timestamp,
-        ])->toArray();
-
-        DB::table('jobs')->insert($inserts);
-        DB::table('failed_jobs')->truncate();
 
         SecurityLogger::logSecurityEvent('failed_jobs_retry_all', [
             'admin_id' => Auth::id(),
@@ -155,5 +144,33 @@ class Index extends Component
                 'title' => __('Jobs Fallidos - Admin - Agro365'),
                 'description' => __('Monitor y gestión de jobs fallidos de la cola de trabajos'),
             ]);
+    }
+
+    private function requeue(?int $id = null): Collection
+    {
+        return DB::transaction(function () use ($id) {
+            $jobs = DB::table('failed_jobs')
+                ->when($id !== null, fn ($q) => $q->where('id', $id))
+                ->lockForUpdate()
+                ->get(['id', 'queue', 'payload']);
+
+            if ($jobs->isEmpty()) {
+                return $jobs;
+            }
+
+            foreach ($jobs->chunk(500) as $chunk) {
+                DB::table('failed_jobs')->whereIn('id', $chunk->pluck('id')->all())->delete();
+                DB::table('jobs')->insert($chunk->map(fn ($j) => [
+                    'queue' => $j->queue,
+                    'payload' => $j->payload,
+                    'attempts' => 0,
+                    'reserved_at' => null,
+                    'available_at' => now()->timestamp,
+                    'created_at' => now()->timestamp,
+                ])->all());
+            }
+
+            return $jobs;
+        });
     }
 }
