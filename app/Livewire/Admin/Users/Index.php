@@ -542,7 +542,15 @@ class Index extends Component
             return null;
         }
 
-        return Carbon::createFromFormat('Y-m-d', $this->betaEndsAt)->endOfDay();
+        $date = Carbon::createFromFormat('Y-m-d', $this->betaEndsAt)->endOfDay();
+
+        if ($date->isPast()) {
+            $this->toastError(__('La fecha de fin de beta ya ha pasado. Indica una fecha futura.'));
+
+            return null;
+        }
+
+        return $date;
     }
 
     /**

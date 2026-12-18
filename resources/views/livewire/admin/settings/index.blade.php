@@ -94,6 +94,11 @@
             @error('beta_end_date')
                 <p class="text-xs text-red-500">{{ $message }}</p>
             @enderror
+            @if($betaExpired)
+                <p class="text-xs text-amber-600">{{ __('Beta vencida') }}: {{ __('esta fecha ya ha pasado. Puedes conservarla, pero al activar beta a un usuario se exigirá una fecha futura.') }}</p>
+            @else
+                <p class="text-xs text-agro-600">{{ __('Beta vigente') }}</p>
+            @endif
         </div>
 
         <x-slot:footer>

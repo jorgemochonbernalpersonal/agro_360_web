@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\AppSetting;
 use App\Models\SecurityEvent;
 use App\Services\SecurityLogger;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -90,9 +91,15 @@ class Index extends Component
         if ($this->isReadOnly()) {
             return;
         }
-        $this->validateOnly('beta_end_date');
-
         $oldDate = AppSetting::get('beta_end_date', '');
+
+        $rules = ['required', 'date'];
+
+        if ($this->beta_end_date !== $oldDate) {
+            $rules[] = 'after:today';
+        }
+
+        $this->validate(['beta_end_date' => $rules]);
 
         AppSetting::set('beta_end_date', $this->beta_end_date);
 
@@ -178,6 +185,7 @@ class Index extends Component
     public function render()
     {
         return view('livewire.admin.settings.index', [
+            'betaExpired' => $this->betaExpired(),
             'lastPlatform' => $this->lastChangeFor('settings_platform_changed'),
             'lastBeta' => $this->lastChangeFor('settings_beta_date_changed'),
             'lastSecurity' => $this->lastChangeFor('settings_security_changed'),
@@ -204,6 +212,15 @@ class Index extends Component
             'password_min_length.min' => __('El mínimo permitido es 6 caracteres.'),
             'password_min_length.max' => __('El máximo permitido es 32 caracteres.'),
         ];
+    }
+
+    private function betaExpired(): bool
+    {
+        try {
+            return Carbon::parse($this->beta_end_date)->endOfDay()->isPast();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function lastChangeFor(string $event): ?SecurityEvent

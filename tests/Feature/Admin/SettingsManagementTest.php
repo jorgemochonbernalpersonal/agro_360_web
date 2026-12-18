@@ -74,6 +74,59 @@ class SettingsManagementTest extends TestCase
         $this->assertSame(1, SecurityEvent::where('event', 'settings_beta_date_changed')->count());
     }
 
+    public function test_a_historical_beta_date_can_be_kept_without_error_or_audit(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 18));
+        AppSetting::set('beta_end_date', '2026-06-30');
+
+        Livewire::actingAs($this->admin)->test(Index::class)
+            ->assertSet('beta_end_date', '2026-06-30')
+            ->call('saveBeta')
+            ->assertHasNoErrors();
+
+        $this->assertSame('2026-06-30', AppSetting::get('beta_end_date'));
+        $this->assertSame(0, SecurityEvent::where('event', 'settings_beta_date_changed')->count());
+    }
+
+    public function test_changing_to_another_past_date_is_still_rejected_and_a_future_date_is_accepted(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 18));
+        AppSetting::set('beta_end_date', '2026-06-30');
+
+        $component = Livewire::actingAs($this->admin)->test(Index::class);
+        $component->set('beta_end_date', '2026-07-15')->call('saveBeta')->assertHasErrors('beta_end_date');
+        $this->assertSame('2026-06-30', AppSetting::get('beta_end_date'));
+
+        $component->set('beta_end_date', '2027-03-31')->call('saveBeta')->assertHasNoErrors();
+        $this->assertSame('2027-03-31', AppSetting::get('beta_end_date'));
+    }
+
+    public function test_unrelated_settings_save_while_the_beta_date_is_historical(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 18));
+        AppSetting::set('beta_end_date', '2026-06-30');
+
+        Livewire::actingAs($this->admin)->test(Index::class)
+            ->set('support_email', 'nuevo@agro365.es')
+            ->call('savePlatform')
+            ->assertHasNoErrors();
+
+        $this->assertSame('nuevo@agro365.es', AppSetting::get('support_email'));
+        $this->assertSame('2026-06-30', AppSetting::get('beta_end_date'));
+    }
+
+    public function test_the_beta_status_is_reported_as_expired_or_active(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 18));
+        AppSetting::set('beta_end_date', '2026-06-30');
+
+        Livewire::actingAs($this->admin)->test(Index::class)->assertSee(__('Beta vencida'));
+
+        AppSetting::set('beta_end_date', '2027-03-31');
+
+        Livewire::actingAs($this->admin)->test(Index::class)->assertDontSee(__('Beta vencida'))->assertSee(__('Beta vigente'));
+    }
+
     public function test_password_length_is_bounded(): void
     {
         $component = Livewire::actingAs($this->admin)->test(Index::class);

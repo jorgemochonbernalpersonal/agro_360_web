@@ -87,6 +87,7 @@ class UserManagementTest extends TestCase
         $this->actingAs($this->admin);
 
         Livewire::test(AdminUsersIndex::class)
+            ->set('betaEndsAt', now()->addMonth()->toDateString())
             ->call('toggleBeta', $this->winery->id);
 
         $this->assertTrue($this->winery->fresh()->is_beta_user);
@@ -196,6 +197,7 @@ class UserManagementTest extends TestCase
         DB::beginTransaction();
 
         Livewire::test(AdminUsersIndex::class)
+            ->set('betaEndsAt', now()->addMonth()->toDateString())
             ->call('toggleBeta', $this->winery->id);
 
         // Within the same outer transaction, both updates should be visible

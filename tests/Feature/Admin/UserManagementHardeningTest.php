@@ -60,6 +60,35 @@ class UserManagementHardeningTest extends TestCase
         $this->assertFalse($this->winery->fresh()->is_beta_user);
     }
 
+    public function test_enabling_beta_with_a_past_date_changes_nothing(): void
+    {
+        $past = now()->subDay()->toDateString();
+
+        Livewire::actingAs($this->admin)
+            ->test(AdminUsersIndex::class)
+            ->set('betaEndsAt', $past)
+            ->set('selectedUsers', [$this->winery->id])
+            ->call('bulkEnableBeta');
+
+        Livewire::actingAs($this->admin)
+            ->test(AdminUsersIndex::class)
+            ->set('betaEndsAt', $past)
+            ->call('toggleBeta', $this->winery->id);
+
+        $this->assertFalse($this->winery->fresh()->is_beta_user);
+        $this->assertNull($this->winery->fresh()->beta_ends_at);
+    }
+
+    public function test_enabling_beta_with_today_or_a_future_date_still_works(): void
+    {
+        Livewire::actingAs($this->admin)
+            ->test(AdminUsersIndex::class)
+            ->set('betaEndsAt', now()->toDateString())
+            ->call('toggleBeta', $this->winery->id);
+
+        $this->assertTrue($this->winery->fresh()->is_beta_user);
+    }
+
     public function test_toggle_beta_with_invalid_date_changes_nothing_and_does_not_crash(): void
     {
         Livewire::actingAs($this->admin)
@@ -97,6 +126,7 @@ class UserManagementHardeningTest extends TestCase
             ->test(AdminUsersIndex::class)
             ->set('selectedUsers', [$this->winery->id])
             ->call('bulkActivate')
+            ->set('betaEndsAt', now()->addMonth()->toDateString())
             ->set('selectedUsers', [$this->winery->id])
             ->call('bulkEnableBeta')
             ->set('selectedUsers', [$this->winery->id])
