@@ -397,3 +397,16 @@ El catálogo de este documento sigue siendo conceptual para la parte visual. U2 
 | `EconomicEngine` | `calculateLine()` y `totals()`; sin constructor ni estado |
 
 Los componentes `LineEditor`, `TaxSelector`, `x-agro.billing.totals-summary` y `x-agro.billing.breakdown-table` de este catálogo deben consumir `LineResult`/`DocumentTotals` a través de un adaptador cuando se construyan; ninguno existe todavía.
+
+## Anexo: clases reales creadas en AGRO-BILLING-U3 (2026-12-18)
+
+Capa Laravel en `app/Services/Billing/`, separada de `Economics/` (que sigue sin dependencias del framework). Siguen sin existir componentes Blade ni Livewire nuevos.
+
+| Clase | Responsabilidad |
+|---|---|
+| `InvoiceEconomicsAdapter` | Único adaptador para los documentos con IVA: convierte cadenas, enteros y números JSON exactos a las escalas del motor, aplica el concepto IVA explícito, rechaza negativos y devuelve las mismas claves que `InvoiceService::calculateVatLine/Totals` con cadenas decimales. No contiene fórmulas |
+| `BillingEngineSelector` | Interruptor temporal de servidor; lista fija de flujos autorizados (`standard_invoice`, `product_sale`); vacío por defecto |
+| `EconomicInputException` | Error de validación visible con código estable y campo; distinto de los errores técnicos, que no se traducen |
+| `config/billing.php` | `engine_flows`, tomado de `BILLING_ENGINE_FLOWS` |
+
+Cambios en clases existentes: `InvoiceService` (parámetro opcional `$flow`, `persistLine`, `calculateVatTotalsForDisplay`, `engineSelected`) e `InvoiceItem` (marcador `economicsPrecomputed`). Un solo adaptador sirve a todos los roles; las diferencias fiscales y de convención de subtotal se resuelven en el consumidor, no duplicando el adaptador.

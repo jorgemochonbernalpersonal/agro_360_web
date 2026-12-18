@@ -314,3 +314,13 @@ Diseño: `agro-billing-u2-design-01.md`. Aceptación: `agro-billing-u2-acceptanc
 U2 implementó el motor económico en `app/Services/Billing/Economics/` (13 archivos, sin dependencias de Laravel) con pruebas en `tests/Unit/Services/Billing/`. No se conectó a ningún flujo, no hay interruptores ni cambios de configuración y no se tocaron modelos, servicios, migraciones ni el esquema. Detalle, evidencias y divergencias con el cálculo anterior en `agro-billing-u2-report-01.md`.
 
 Siguiente unidad recomendada y sus dependencias: ver §18 del informe de U2. Siguen pendientes del propietario: límite de cabecera y de líneas (constantes provisionales en `BillingLimits`), alcance del límite de línea a todos los importes, líneas negativas en documentos ordinarios, confirmación del `sql_mode` de producción, y D5/D6 con el asesor fiscal para adaptar compra de uva y venta de cosecha.
+
+## Estado tras AGRO-BILLING-U3 (2026-12-18)
+
+U3 del encargo (adaptador e integración controlada) **no es la U3 de este plan** (pertenencia y Policy): corresponde a la primera integración del motor de U2 y se solapa con U12 (adopción por tipo) para los tipos `wine_sale` (venta de producto) y el tipo nulo/`standard` del Viticultor, que este plan marcaba como 12a y 12e. Quedaron en `staging`, sin push:
+
+- `e190f251`: endurecimiento de los constructores públicos del motor (hallazgos de la revisión de U2).
+- `7e009253`: versionado de los 14 documentos de facturación de `odd/tasks/`.
+- `36b7a256`: adaptador `InvoiceEconomicsAdapter`, selector `BillingEngineSelector` (apagado por defecto, solo `standard_invoice` y `product_sale`), marcador `economicsPrecomputed` en `InvoiceItem`, y los cinco consumidores. Detalle, cifras y limitaciones en `agro-billing-u3-report-01.md`.
+
+Siguen sin migrar (calculan con la fórmula antigua): Productor (`producer_sale`), compra de uva, venta de cosecha y la API móvil `Api\Winery\InvoiceController`. Requisitos antes de activar en datos reales: `sql_mode` de producción [NV], alineación de reglas de formulario con las escalas, migración de la API móvil de venta de vino, decisión sobre `tax_id` inexistente, límites y líneas negativas [ABIERTO], D5/D6 para compra de uva y venta de cosecha. Retirada del interruptor: ver §9 del informe de U3.
