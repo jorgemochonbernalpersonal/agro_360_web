@@ -232,12 +232,12 @@ class Dashboard extends Component
     private function buildActivityHeatmap(): array
     {
         try {
-            $query = DB::table('agricultural_activities')
-                ->join('users', 'users.id', '=', 'agricultural_activities.viticulturist_id')
-                ->selectRaw('DATE(activity_date) as date, COUNT(*) as count')
-                ->where('activity_date', '>=', now()->subWeeks(51)->startOfWeek());
-
-            $raw = $query->groupBy('date')->get()->keyBy('date');
+            $raw = DB::table('agricultural_activities')
+                ->selectRaw('activity_date as date, COUNT(*) as count')
+                ->where('activity_date', '>=', now()->subWeeks(51)->startOfWeek())
+                ->groupBy('activity_date')
+                ->get()
+                ->keyBy('date');
 
             // Build 52 weeks × 7 days grid
             $start = now()->startOfWeek()->subWeeks(51);
@@ -308,21 +308,19 @@ class Dashboard extends Component
     private function buildActivationFunnel(): array
     {
         try {
-            $base = DB::table('users');
+            $row = DB::table('users')
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN email_verified_at IS NOT NULL THEN 1 ELSE 0 END) as verified')
+                ->selectRaw('SUM(CASE WHEN EXISTS (SELECT 1 FROM plots WHERE plots.viticulturist_id = users.id) THEN 1 ELSE 0 END) as with_plots')
+                ->selectRaw('SUM(CASE WHEN EXISTS (SELECT 1 FROM agricultural_activities WHERE agricultural_activities.viticulturist_id = users.id) THEN 1 ELSE 0 END) as with_activities')
+                ->selectRaw('SUM(CASE WHEN last_login_at >= ? THEN 1 ELSE 0 END) as active_30d', [now()->subDays(30)])
+                ->first();
 
-            $total = (clone $base)->count();
-            $verified = (clone $base)->whereNotNull('email_verified_at')->count();
-            $withPlots = (clone $base)
-                ->join('plots', 'plots.viticulturist_id', '=', 'users.id')
-                ->distinct('users.id')
-                ->count('users.id');
-            $withActivities = (clone $base)
-                ->join('agricultural_activities', 'agricultural_activities.viticulturist_id', '=', 'users.id')
-                ->distinct('users.id')
-                ->count('users.id');
-            $active30d = (clone $base)
-                ->where('last_login_at', '>=', now()->subDays(30))
-                ->count();
+            $total = (int) $row->total;
+            $verified = (int) $row->verified;
+            $withPlots = (int) $row->with_plots;
+            $withActivities = (int) $row->with_activities;
+            $active30d = (int) $row->active_30d;
 
             return [
                 ['label' => __('Registrados'),          'count' => $total,          'pct' => 100],
