@@ -67,6 +67,43 @@ try {
 
             return null;
         })(),
+        'emit_index' => (function () use ($spec) {
+            $screen = new App\Livewire\Viticulturist\Invoices\Index;
+            $screen->emitirInvoiceId = $spec['invoice'];
+            $screen->emitirDate = $spec['date'];
+            $screen->confirmEmitir();
+
+            return null;
+        })(),
+        'emit_winery' => (function () use ($spec) {
+            $screen = new App\Livewire\Winery\Billing\ProductSale\Index;
+            $screen->emitirId = $spec['invoice'];
+            $screen->emitirDate = $spec['date'];
+            $screen->confirmEmitir();
+
+            return null;
+        })(),
+        'probe_range' => DB::transaction(function () use ($spec) {
+            DB::select('select id from invoices where id = ? for update', [$spec['invoice']]);
+            DB::select('select count(*) as aggregate from invoices where user_id = ? and corrective = ? and year(invoice_date) = ? for update', [$spec['user'], 1, 2026]);
+
+            return null;
+        }),
+        'probe_counter' => DB::transaction(function () use ($spec) {
+            DB::select('select id from invoices where id = ? for update', [$spec['invoice']]);
+            DB::select('select id from invoicing_settings where user_id = ? for update', [$spec['user']]);
+            DB::update('update invoicing_settings set invoice_counter = invoice_counter + 1 where user_id = ?', [$spec['user']]);
+
+            return null;
+        }),
+        'rectify_winery' => (function () use ($spec) {
+            $screen = new App\Livewire\Winery\Billing\ProductSale\Index;
+            $screen->correctiveId = $spec['invoice'];
+            $screen->correctiveDate = $spec['date'];
+            $screen->confirmCorrective();
+
+            return null;
+        })(),
         'fixed' => DB::transaction(function () use ($spec) {
             Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $spec['number']]);
 
