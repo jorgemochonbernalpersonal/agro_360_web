@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\SigpacCode;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -38,15 +39,13 @@ class Index extends Component
             return;
         }
 
-        $count = SigpacCode::doesntHave('plots')->count();
+        $count = SigpacCode::doesntHave('plots')->doesntHave('plotsOld')->delete();
 
         if ($count === 0) {
             $this->toastError(__('No hay códigos SIGPAC huérfanos.'));
 
             return;
         }
-
-        SigpacCode::doesntHave('plots')->delete();
 
         SecurityLogger::logSecurityEvent('sigpac_orphaned_deleted', [
             'admin_id' => Auth::id(),
@@ -62,7 +61,21 @@ class Index extends Component
             return;
         }
 
-        $sigpac = SigpacCode::findOrFail($sigpacId);
+        $sigpacId = (int) $sigpacId;
+
+        $sigpac = DB::transaction(function () use ($sigpacId) {
+            $sigpac = SigpacCode::whereKey($sigpacId)->doesntHave('plots')->doesntHave('plotsOld')->lockForUpdate()->first();
+            $sigpac?->delete();
+
+            return $sigpac;
+        });
+
+        if (! $sigpac) {
+            $this->toastError(__('El código SIGPAC no existe o tiene parcelas asociadas.'));
+
+            return;
+        }
+
         $code = $sigpac->code;
 
         SecurityLogger::logSecurityEvent('sigpac_deleted', [
@@ -71,7 +84,6 @@ class Index extends Component
             'code' => $code,
         ]);
 
-        $sigpac->delete();
         $this->toastSuccess("Código SIGPAC {$code} eliminado.");
     }
 
