@@ -112,7 +112,9 @@ class Create extends Component
 
     protected function rules(): array
     {
-        return $this->invoiceCreateRules('harvest,wine,service,other');
+        return array_merge($this->invoiceCreateRules('harvest,wine,service,other'), [
+            'client_address_id' => $this->ownClientAddressRule(),
+        ]);
     }
 
     protected function messages(): array

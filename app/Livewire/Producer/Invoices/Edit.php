@@ -223,6 +223,7 @@ class Edit extends Component
 
         return array_merge($this->invoiceUnlockedBaseRules('harvest,wine,service,other'), [
             'payment_type' => 'nullable|in:cash,transfer,check,other',
+            'client_address_id' => $this->ownClientAddressRule(),
         ]);
     }
 }

@@ -20,6 +20,8 @@ class UnifiedStockService
      */
     public function reserveOrSell(Invoice $invoice, InvoiceItem $item, int $userId, float $qty): void
     {
+        $this->assertCoherentReferences($item);
+
         if ($item->harvest_id) {
             $harvest = Harvest::whereHas('activity', fn ($q) => $q->where('viticulturist_id', $userId))
                 ->find($item->harvest_id);
@@ -36,9 +38,10 @@ class UnifiedStockService
             }
         } elseif ($item->wine_lot_id) {
             $lot = ProductLot::where('user_id', $userId)->lockForUpdate()->find($item->wine_lot_id);
-            if ($lot) {
-                ProductStockService::moveOnCreate($invoice, $item, $lot, $qty);
+            if (! $lot) {
+                throw new \RuntimeException("El lote #{$item->wine_lot_id} no te pertenece.");
             }
+            ProductStockService::moveOnCreate($invoice, $item, $lot, $qty);
         }
     }
 
@@ -107,6 +110,21 @@ class UnifiedStockService
             if ($item->harvest_id && $item->harvest) {
                 $this->containerStock->releaseFromInvoice($item->harvest, $item, $fromStatus);
             }
+        }
+    }
+
+    private function assertCoherentReferences(InvoiceItem $item): void
+    {
+        if ($item->harvest_id && $item->wine_lot_id) {
+            throw new \RuntimeException('Una línea no puede referenciar a la vez una cosecha y un lote.');
+        }
+
+        if ($item->harvest_id && $item->concept_type !== 'harvest') {
+            throw new \RuntimeException('La línea con cosecha debe ser de tipo cosecha.');
+        }
+
+        if ($item->wine_lot_id && $item->concept_type !== 'wine') {
+            throw new \RuntimeException('La línea con lote debe ser de tipo vino.');
         }
     }
 }

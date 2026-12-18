@@ -326,7 +326,8 @@ class InvoiceObserver
         $address = null;
 
         if ($invoice->client_address_id) {
-            $address = \App\Models\ClientAddress::with(['municipality', 'province'])
+            $address = $client->addresses()
+                ->with(['municipality', 'province'])
                 ->find($invoice->client_address_id);
         }
 

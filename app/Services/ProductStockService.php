@@ -7,6 +7,7 @@ use App\Models\InvoiceItem;
 use App\Models\InvoiceStockMovement;
 use App\Models\ProductLot;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -37,7 +38,19 @@ class ProductStockService
                 continue;
             }
 
-            $lot = ProductLot::lockForUpdate()->findOrFail($item->wine_lot_id);
+            $lot = ProductLot::where('user_id', $invoice->user_id)->lockForUpdate()->find($item->wine_lot_id);
+
+            if (! $lot) {
+                Log::warning('Línea de factura con lote ajeno: movimiento de existencias omitido.', [
+                    'invoice_id' => $invoice->id,
+                    'invoice_item_id' => $item->id,
+                    'wine_lot_id' => $item->wine_lot_id,
+                    'action' => $action,
+                ]);
+
+                continue;
+            }
+
             self::apply($invoice, $item, $lot, (float) $item->quantity, $action);
         }
     }

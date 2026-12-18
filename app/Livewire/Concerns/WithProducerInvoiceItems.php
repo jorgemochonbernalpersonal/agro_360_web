@@ -9,6 +9,7 @@ use App\Models\ProductLot;
 use App\Models\Tax;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 trait WithProducerInvoiceItems
 {
@@ -108,7 +109,7 @@ trait WithProducerInvoiceItems
                 'addresses.municipality',
                 'addresses.province',
                 'addresses.autonomousCommunity',
-            ])->find($value);
+            ])->forUser(Auth::id())->find($value);
 
             if ($client) {
                 $primary = $client->addresses->firstWhere('is_default', true)
@@ -138,7 +139,8 @@ trait WithProducerInvoiceItems
             return;
         }
 
-        $harvest = Harvest::with(['activity.plot', 'plotPlanting.grapeVariety'])
+        $harvest = Harvest::whereHas('activity', fn ($q) => $q->where('viticulturist_id', Auth::id()))
+            ->with(['activity.plot', 'plotPlanting.grapeVariety'])
             ->find($this->selectedHarvestId);
 
         if (! $harvest) {
@@ -281,6 +283,14 @@ trait WithProducerInvoiceItems
     public function getTotalAmountProperty(): float
     {
         return $this->vatTotals()['total'];
+    }
+
+    protected function ownClientAddressRule(): array
+    {
+        return [
+            'required',
+            Rule::exists('client_addresses', 'id')->where('client_id', (int) $this->client_id),
+        ];
     }
 
     private function vatTotals(): array
