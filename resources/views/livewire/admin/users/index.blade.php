@@ -263,11 +263,13 @@
                                     <x-agro.action-button
                                         variant="view"
                                         href="{{ route('admin.users.show', $user->id) }}"
+                                        aria-label="{{ __('Ver detalle') }}"
                                     />
 
                                     @if(!$user->isAdmin() || $user->id === auth()->id())
                                         <x-agro.action-button
                                             :variant="$user->can_login ? 'deactivate' : 'activate'"
+                                            :aria-label="$user->can_login ? __('Desactivar usuario') : __('Activar usuario')"
                                             wireClick="toggleActive({{ $user->id }})"
                                             :wireConfirm="$user->can_login ? '¿Desactivar este usuario?' : '¿Activar este usuario?'"
                                         />
