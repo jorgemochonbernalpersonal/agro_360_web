@@ -26,7 +26,7 @@ class CheckCanLogin
             SecurityLogger::logAccessDenied($user->id, $request->path(), 'can_login=false');
 
             // API → JSON 403. Web → cerrar sesión y redirigir al login.
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if (($request->expectsJson() && ! $request->hasHeader('X-Livewire')) || $request->is('api/*')) {
                 return response()->json(['message' => __('Cuenta desactivada. Contacta con soporte.')], 403);
             }
 

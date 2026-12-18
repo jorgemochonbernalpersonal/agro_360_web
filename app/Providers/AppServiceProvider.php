@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\CheckCanLogin;
 use App\Models\AgriculturalActivity;
 use App\Models\BottlingAuthorization;
 use App\Models\Campaign;
@@ -101,6 +102,7 @@ use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
@@ -156,6 +158,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerEmailRedirect();
+
+        Livewire::addPersistentMiddleware(CheckCanLogin::class);
 
         (new \App\Macros\CollectionMacros)->register();
         \App\Macros\StringMacros::register();
