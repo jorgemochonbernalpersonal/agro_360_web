@@ -7,12 +7,12 @@ P1
 - [HECHO a8699e46] ADMIN-BUG-04 FailedJobs `retryAll`: insert + `truncate()` sin atomicidad; `deleteJob` sin auditoría.
 
 P2
-- ADMIN-SEC-03 Plots `reassignViticulturist` acepta cualquier user id (incluido admin); Sigpac `deleteSigpac` sin comprobar parcelas asociadas.
+- [HECHO ca401505 y 049251df] ADMIN-SEC-03 Plots `reassignViticulturist` acepta cualquier user id (incluido admin); Sigpac `deleteSigpac` sin comprobar parcelas asociadas. Ambos confirmados con rojo.
 - ADMIN-SEC-04 Exportaciones de PII sin auditoría ni límite (Dashboard, Plots, Support, Subscriptions, Users).
-- ADMIN-BUG-05 Settings: `saveBeta` exige fecha posterior a hoy y el valor por defecto guardado (2026-06-30) ya pasó.
+- ADMIN-BUG-05 [ABIERTO, decisión] Settings: `saveBeta` exige fecha posterior a hoy y el valor por defecto guardado (2026-06-30) ya pasó. Confirmado en navegador; cambiar la regla es de negocio.
 - ADMIN-PERF-02 Organizations carga todos los usuarios candidatos en cada render; Plots/Sigpac/Subscriptions con varios COUNT por render; Health `information_schema` sin throttle.
-- ADMIN-SEC-05 Scheduler `runNow` ejecuta comandos destructivos en la petición, sin auditoría y cachea `last_run` aunque falle.
-- ADMIN-TEST-01 Sin cobertura: Announcements, CannedResponses, FailedJobs, Health, Notifications, Plots, Scheduler, SecurityLog, Settings, Sigpac, Support y los 4 controladores API de Admin.
+- [HECHO parcial 4f93cc0e] ADMIN-SEC-05 Scheduler `runNow`: ahora audita y no cachea `last_run` si falla (excepción o código ≠ 0). Pendiente: ejecución dentro de la petición HTTP (infraestructura compartida).
+- [HECHO parcial] ADMIN-TEST-01 Cubiertos ya FailedJobs, Plots, Scheduler, Settings, Sigpac y Support. Pendientes: ver `test-coverage.md`.
 
 P3/P4 (propuesta, requiere decisión)
 - Leads: `abort_if` 403 en vez de toast (inconsistente con el resto).
@@ -21,10 +21,21 @@ P3/P4 (propuesta, requiere decisión)
 - Producto: onboarding, auditoría centralizada con filtros, alertas de calidad de datos, panel de salud con histórico (ver product-ideas por hacer).
 
 Nuevos candidatos (iteración 2)
-- ADMIN-SEC-06 La desactivación web no revoca tokens Sanctum (la API sí). Deducido.
-- ADMIN-SEC-07 Política de desactivar a otro admin distinta en web (bloquea) y API (permite). Decisión de negocio.
-- ADMIN-BUG-06 Reintento de jobs ignora `failed_jobs.connection`. Requiere conocer el driver real de producción.
-- ADMIN-BUG-07 Auditoría de jobs fallidos sin ids/colas; `deleteJob` sin evento.
+- [HECHO b388bdc5] ADMIN-SEC-06 La desactivación web no revocaba tokens Sanctum (la API sí). Confirmado por ejecución, incluida la reactivación que resucitaba el token. Pendiente de autorización: `/livewire/update` no pasa por `check.can_login` (ver `security-decisions.md`).
+- ADMIN-SEC-07 [ABIERTO, decisión] Política de desactivar a otro admin distinta en web (bloquea) y API (permite). Recomendación A + invariante "último admin activo" en `security-decisions.md`.
+- [HECHO ab7b491e] ADMIN-BUG-06 Reintento de jobs ignoraba `failed_jobs.connection`: ahora solo reencola conexiones `database` compatibles (tabla y conexión de BD configuradas) y deja el resto intacto. Reencolar a redis u otros drivers desde Admin queda como propuesta: no puede ser atómico con la BD.
+- [HECHO ab7b491e] ADMIN-BUG-07 Auditoría de jobs fallidos con ids acotados (100), recuento exacto, por cola y por clase, sin payload; `deleteJob` y `deleteAll` auditados; `deleteAll` ya no usa `truncate`.
 - ADMIN-PERF-03 Dashboard: heatmap, geo, parcelas huérfanas y conteos siguen por render; evaluar caché por contexto con invalidación.
 - ADMIN-UX-01 Soporte: lectura-solo falla en silencio en algunas acciones; añadir contadores por estado en filtros y asignación masiva.
-- ADMIN-TEST-02 Cobertura pendiente: Plots, Sigpac, Settings, Scheduler, Announcements, CannedResponses, Notifications, Health, SecurityLog y API Admin.
+- [HECHO parcial] ADMIN-TEST-02 Hechos Plots, Sigpac, Settings, Scheduler. Pendientes por prioridad: Notifications (alta), API Admin (alta), SecurityLog, Announcements, Health, CannedResponses.
+
+Nuevos candidatos (iteración 3)
+- ADMIN-SET-01 [ABIERTO, decisión, ALTA] Los ajustes `registration_open`, `maintenance_mode`, `password_min_length`, `require_strong_password`, `module_silicie` y `module_pac` no los lee ningún código; la pantalla promete efectos que no existen. Ver `security-decisions.md`.
+- [HECHO aba600fb] ADMIN-UX-02 Dashboard no mostraba los productores en "Usuarios por Rol".
+- [HECHO ff500425] ADMIN-UX-03 Acciones con solo icono sin nombre accesible en la lista de usuarios. Propuesta compartida pendiente en `components.md`.
+- [HECHO 8c40b6a2] ADMIN-UX-04 Botón "Vaciar cola" con efecto distinto al que anuncia.
+- ADMIN-UX-05 Usuarios: columna de acciones recortada a 1440 px y filtros que ocupan la primera pantalla en móvil.
+- ADMIN-COMP-01 Migrar 6 tablas crudas a `x-agro.data-table` y filtros crudos a `x-agro.filter-select`; una unidad por vista con captura antes y después.
+- ADMIN-COMP-02 [requiere autorización] Nombre accesible por defecto en `x-agro.action-button` (91 vistas, todos los roles).
+- ADMIN-SEC-08 [requiere autorización] Registrar `check.can_login` como middleware persistente de Livewire.
+- ADMIN-FACT-01 Dependencias de Admin respecto a la futura facturación: solo documentadas en `integration.md`; sin cambios.

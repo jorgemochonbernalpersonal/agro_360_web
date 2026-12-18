@@ -9,6 +9,16 @@
 - ADMIN-BUG-04 `a8699e46`: reintentar uno/todos en una transacción con `lockForUpdate`, borrando solo los ids reencolados (antes `truncate` eliminaba jobs fallidos llegados durante la operación y un fallo de inserción dejaba estado parcial). `FailedJobsManagementTest` (8). Rojo observado: 2 (todo-o-nada y pérdida por truncate). Revisión independiente: sin bloqueantes; aplicadas columnas mínimas, borrado por lotes y tests de más de 500 filas. Pendiente documentado: se ignora `failed_jobs.connection`.
 - ADMIN-PERF-01 `9ffe8c5c`: embudo de activación en 1 consulta y mapa de actividad sin JOIN; consultas por render 11→7 (caliente), 20→16 (frío); tiempo no demostrado (ver `metrics.md`). `DashboardMetricsTest` (3) caracteriza antes y después. Sin caché añadida.
 
+## Iteración 3 (2026-12-18)
+
+- ADMIN-SEC-06 `b388bdc5`: desactivar por web (lista, detalle y masivo) revoca los tokens Sanctum en la misma transacción y audita `tokens_revoked`; la API pasa a transaccional con la misma auditoría. `AccountDeactivationTest` (9). Rojo observado: 4 fallos y 1 error. Revisión independiente: sin bloqueantes.
+- ADMIN-BUG-06/07 `ab7b491e`: trabajos fallidos respetan la conexión y la tabla de cola configuradas, auditan ids acotados, colas y clases sin contenido, `deleteJob` y `deleteAll` auditados, `deleteAll` por ids exactos. `FailedJobsTraceabilityTest` (12; el rótulo del botón se añadió en `8c40b6a2`). Rojo: 6 de 8 iniciales. Revisión independiente: sin bloqueantes; aplicadas la acotación de grupos y los tests de ramas.
+- ADMIN-SEC-03 Sigpac `049251df`: no borra códigos con parcelas (pivote nuevo y antiguo). `SigpacManagementTest` (8). Rojo observado: se borraba un código en uso.
+- ADMIN-SEC-03 Plots `ca401505`: reasignación solo a viticultor, bodega, productor o supervisor. `PlotsManagementTest` (6). Rojo observado: se aceptaba un administrador.
+- ADMIN-SEC-05 Scheduler `4f93cc0e`: auditoría de éxito y fallo; código de salida ≠ 0 es fallo. `SchedulerTest` (6). Rojo: 2 errores por falta de evento. Sigpac, Plots y Scheduler pasaron una revisión independiente conjunta sin bloqueantes; aplicadas sus tres notas.
+- ADMIN-TEST-02 Settings `1cc8175e`: `SettingsManagementTest` (8), solo tests; no hay defecto de código. Los 4 fallos iniciales eran del propio test (ajustes sembrados en la BD de tests).
+- Revisión visual: `aba600fb` (productores en el dashboard, rojo observado), `ff500425` (`UsersListAccessibilityTest`, 1), `8c40b6a2` (rótulo del botón destructivo). Ver `ui-audit.md`.
+
 ## Línea base de la suite de Admin (archivo a archivo, BD aislada, 0 fallos)
 CatalogsManagement 2/6 · CsvExportSafety 9/30 · DashboardMetrics 3/8 · FailedJobsManagement 8/18 · GlobalSearch 4/7 · OrganizationsManagement 5/21 · ReadOnlyAdminSharedWrites 8/25 · Subscriptions 10/11 · SupportManagement 8/22 · ToolLeads 7/17 · UserManagementHardening 7/15 · UserManagement 11/22 (tests/aserciones). Total tests/Feature/Admin: 82 tests, 202 aserciones. Relacionados: CheckRoleMiddleware 11/15, SupportTicket (unit) 24/48, NavigationMenu 24/113. Fallos 0, errores 0, omitidos 0, preexistentes 0. Un fichero de Support/ToolLeads tardó varios minutos por carga de la máquina. No se ejecutó la suite completa del proyecto ni PHPStan global.
 
