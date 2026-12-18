@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\Admin\SecurityEventResource;
 use App\Models\SecurityEvent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,15 +43,26 @@ class SecurityLogController extends BaseApiController
         }
 
         if ($request->filled('from')) {
-            $query->where('created_at', '>=', $request->input('from'));
+            $this->applyDateBound($query, '>=', (string) $request->input('from'));
         }
 
         if ($request->filled('to')) {
-            $query->where('created_at', '<=', $request->input('to'));
+            $this->applyDateBound($query, '<=', (string) $request->input('to'));
         }
 
         $items = $query->paginate($perPage);
 
         return $this->paginated($items, SecurityEventResource::collection($items));
+    }
+
+    private function applyDateBound(Builder $query, string $operator, string $value): void
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+            $query->whereDate('created_at', $operator, $value);
+
+            return;
+        }
+
+        $query->where('created_at', $operator, $value);
     }
 }
