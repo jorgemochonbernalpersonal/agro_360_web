@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Users;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Livewire\Concerns\WithUserAdminActions;
 use App\Models\AppSetting;
@@ -17,7 +18,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications, WithUserAdminActions;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications, WithUserAdminActions;
 
     // Filters
     public $currentTab = 'all';
@@ -463,7 +464,7 @@ class Index extends Component
             fputcsv($handle, ['ID', 'Nombre', 'Email', 'Rol', 'Estado', 'Email Verificado', 'Beta', 'Fin Beta', 'Fundador', 'Registro']);
 
             foreach ($users as $user) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $user->id,
                     $user->name,
                     $user->email,
@@ -474,7 +475,7 @@ class Index extends Component
                     $user->beta_ends_at ? $user->beta_ends_at->format('d/m/Y') : '',
                     $user->is_founder ? 'Sí' : 'No',
                     $user->created_at->format('d/m/Y H:i'),
-                ]);
+                ]));
             }
 
             fclose($handle);

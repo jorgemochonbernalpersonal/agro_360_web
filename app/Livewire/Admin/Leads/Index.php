@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Leads;
 
 use App\Http\Controllers\ToolsController;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Models\ToolLead;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class Index extends Component
 {
-    use WithPagination;
+    use WithPagination, WithSafeCsvExport;
 
     public string $search = '';
 
@@ -101,22 +102,6 @@ class Index extends Component
     public function toolTitle(string $tool): string
     {
         return $this->toolOptions()[$tool] ?? $tool;
-    }
-
-    /**
-     * Neutraliza la inyección de fórmulas CSV (Excel/Sheets/DDE): si el valor empieza
-     * por =, +, - o @, Excel puede interpretarlo como fórmula. Los datos provienen de un
-     * formulario público (captación de leads), así que no son de confianza.
-     */
-    private function csvSafe(string $value): string
-    {
-        if ($value === '') {
-            return $value;
-        }
-
-        return in_array(mb_substr($value, 0, 1), ['=', '+', '-', '@'], true)
-            ? "'".$value
-            : $value;
     }
 
     /** @return array<string, string> */

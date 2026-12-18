@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Subscriptions;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -15,7 +16,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
 
     public string $search = '';
 
@@ -80,7 +81,7 @@ class Index extends Component
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['ID', 'Usuario', 'Email', 'Plan', 'Estado', 'Importe (€)', 'Inicio', 'Fin', 'Cancelado', 'PayPal ID']);
             foreach ($subscriptions as $s) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $s->id,
                     $s->user->name ?? '',
                     $s->user->email ?? '',
@@ -91,7 +92,7 @@ class Index extends Component
                     $s->ends_at->format('d/m/Y'),
                     $s->cancelled_at?->format('d/m/Y') ?? '',
                     $s->paypal_subscription_id ?? '',
-                ]);
+                ]));
             }
             fclose($handle);
         }, 'suscripciones-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);

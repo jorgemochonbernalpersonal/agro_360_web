@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Support;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\CannedResponse;
 use App\Models\SupportTicket;
@@ -13,7 +14,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
 
     public $search = '';
 
@@ -203,7 +204,7 @@ class Index extends Component
             fputcsv($handle, ['ID', 'Título', 'Usuario', 'Email', 'Estado', 'Prioridad', 'Tipo', 'Creado']);
 
             foreach ($tickets as $ticket) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $ticket->id,
                     $ticket->title,
                     $ticket->user->name ?? '',
@@ -212,7 +213,7 @@ class Index extends Component
                     $ticket->priority,
                     $ticket->type,
                     $ticket->created_at->format('d/m/Y H:i'),
-                ]);
+                ]));
             }
 
             fclose($handle);

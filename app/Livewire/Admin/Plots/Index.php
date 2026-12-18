@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Plots;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Plot;
 use App\Models\User;
@@ -13,7 +14,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
 
     public $search = '';
 
@@ -116,7 +117,7 @@ class Index extends Component
             fputcsv($handle, ['ID', 'Nombre', 'Viticultor', 'Email Viticultor', 'Rol', 'Municipio', 'Provincia', 'Área (ha)', 'Estado', 'Registro']);
 
             foreach ($plots as $plot) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $plot->id,
                     $plot->name,
                     $plot->viticulturist->name ?? '',
@@ -127,7 +128,7 @@ class Index extends Component
                     number_format((float) ($plot->area ?? 0), 2),
                     $plot->active ? 'Activa' : 'Inactiva',
                     $plot->created_at->format('d/m/Y'),
-                ]);
+                ]));
             }
 
             fclose($handle);

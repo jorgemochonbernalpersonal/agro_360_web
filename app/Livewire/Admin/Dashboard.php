@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Models\SecurityEvent;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -10,6 +11,8 @@ use Livewire\Component;
 
 class Dashboard extends Component
 {
+    use WithSafeCsvExport;
+
     public function exportCsv()
     {
         $users = User::orderBy('created_at', 'desc')->get();
@@ -21,7 +24,7 @@ class Dashboard extends Component
             fputcsv($handle, ['ID', 'Nombre', 'Email', 'Rol', 'Estado', 'Email Verificado', 'Beta', 'Fin Beta', 'Última Conexión', 'Registro']);
 
             foreach ($users as $user) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $user->id,
                     $user->name,
                     $user->email,
@@ -32,7 +35,7 @@ class Dashboard extends Component
                     $user->beta_ends_at ? $user->beta_ends_at->format('d/m/Y') : '',
                     $user->last_login_at ? $user->last_login_at->format('d/m/Y H:i') : 'Nunca',
                     $user->created_at->format('d/m/Y H:i'),
-                ]);
+                ]));
             }
 
             fclose($handle);
