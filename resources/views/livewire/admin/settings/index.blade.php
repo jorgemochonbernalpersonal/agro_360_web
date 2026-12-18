@@ -88,6 +88,7 @@
             <p class="text-xs text-zinc-400">{{ __('Se aplica al activar beta desde el panel de usuarios si no se especifica otra fecha') }}</p>
             <flux:input
                 wire:model="beta_end_date"
+                aria-label="{{ __('Fecha límite beta por defecto') }}"
                 type="date"
                 class="max-w-xs"
             />
@@ -138,6 +139,7 @@
                 <div class="flex items-center gap-3">
                     <flux:input
                         wire:model="password_min_length"
+                        aria-label="{{ __('Longitud mínima de contraseña') }}"
                         type="number"
                         min="8"
                         max="32"

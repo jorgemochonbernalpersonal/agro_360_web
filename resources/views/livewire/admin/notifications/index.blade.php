@@ -52,7 +52,7 @@
                 <div class="space-y-4">
                     <div>
                         <label class="block text-xs font-medium text-zinc-700 mb-1">{{ __('Rol') }}</label>
-                        <flux:select wire:model.live="audienceRole">
+                        <flux:select wire:model.live="audienceRole" aria-label="{{ __('Rol') }}">
                             <option value="all">{{ __('Todos los roles') }}</option>
                             <option value="viticulturist">{{ __('Viticultores') }}</option>
                             <option value="winery">{{ __('Bodegas') }}</option>
@@ -64,7 +64,7 @@
 
                     <div>
                         <label class="block text-xs font-medium text-zinc-700 mb-1">{{ __('Email verificado') }}</label>
-                        <flux:select wire:model.live="audienceVerified">
+                        <flux:select wire:model.live="audienceVerified" aria-label="{{ __('Email verificado') }}">
                             <option value="">{{ __('Todos') }}</option>
                             <option value="1">{{ __('Solo verificados') }}</option>
                             <option value="0">{{ __('Solo no verificados') }}</option>
@@ -73,7 +73,7 @@
 
                     <div>
                         <label class="block text-xs font-medium text-zinc-700 mb-1">{{ __('Estado') }}</label>
-                        <flux:select wire:model.live="audienceActive">
+                        <flux:select wire:model.live="audienceActive" aria-label="{{ __('Estado') }}">
                             <option value="1">{{ __('Solo activos') }}</option>
                             <option value="">{{ __('Todos') }}</option>
                             <option value="0">{{ __('Solo inactivos') }}</option>

@@ -22,18 +22,20 @@
         <div class="flex items-center gap-2">
             <flux:input
                 wire:model.live="filterDateFrom"
+                aria-label="{{ __('Desde') }}"
                 type="date"
                 class="text-xs"
             />
             <span class="text-zinc-400 text-xs">—</span>
             <flux:input
                 wire:model.live="filterDateTo"
+                aria-label="{{ __('Hasta') }}"
                 type="date"
                 class="text-xs"
             />
         </div>
 
-        <x-agro.filter-select wire:model.live="filterLevel">
+        <x-agro.filter-select wire:model.live="filterLevel" aria-label="{{ __('Nivel') }}">
             <option value="">{{ __('Todos los niveles') }}</option>
             <option value="info">{{ __('Info') }}</option>
             <option value="notice">{{ __('Notice') }}</option>
@@ -43,7 +45,7 @@
             <option value="critical">{{ __('Critical') }}</option>
         </x-agro.filter-select>
 
-        <x-agro.filter-select wire:model.live="filterEvent">
+        <x-agro.filter-select wire:model.live="filterEvent" aria-label="{{ __('Evento') }}">
             <option value="">{{ __('Todos los eventos') }}</option>
             <option value="failed_login">{{ __('Login fallido') }}</option>
             <option value="rate_limit_reached">{{ __('Rate limit') }}</option>

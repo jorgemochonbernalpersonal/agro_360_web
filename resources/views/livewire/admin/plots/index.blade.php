@@ -67,12 +67,12 @@
             wire:model.live="search"
             placeholder="{{ __('Buscar por nombre, descripción o usuario...') }}"
         />
-        <x-agro.filter-select wire:model.live="activeFilter">
+        <x-agro.filter-select wire:model.live="activeFilter" aria-label="{{ __('Estado') }}">
             <option value="">{{ __('Todas las parcelas') }}</option>
             <option value="1">{{ __('Activas') }}</option>
             <option value="0">{{ __('Inactivas') }}</option>
         </x-agro.filter-select>
-        <x-agro.filter-select wire:model.live="roleFilter">
+        <x-agro.filter-select wire:model.live="roleFilter" aria-label="{{ __('Rol') }}">
             <option value="all">{{ __('Todos los roles') }}</option>
             <option value="viticulturist">{{ __('Viticultores') }}</option>
             <option value="winery">{{ __('Bodegas') }}</option>

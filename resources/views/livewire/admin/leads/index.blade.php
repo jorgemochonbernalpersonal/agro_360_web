@@ -16,20 +16,20 @@
     </div>
 
     <x-agro.filter-bar>
-        <x-agro.filter-select wire:model.live="filterStatus">
+        <x-agro.filter-select wire:model.live="filterStatus" aria-label="{{ __('Estado de contacto') }}">
             <option value="">Todos</option>
             <option value="pending">Sin contactar</option>
             <option value="contacted">Contactados</option>
         </x-agro.filter-select>
 
-        <x-agro.filter-select wire:model.live="filterTool">
+        <x-agro.filter-select wire:model.live="filterTool" aria-label="{{ __('Herramienta') }}">
             <option value="">Todas las herramientas</option>
             @foreach ($tools as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
         </x-agro.filter-select>
 
-        <x-agro.filter-select wire:model.live="filterProfile">
+        <x-agro.filter-select wire:model.live="filterProfile" aria-label="{{ __('Perfil') }}">
             <option value="">Todos los perfiles</option>
             @foreach ($profiles as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>

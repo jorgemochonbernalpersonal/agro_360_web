@@ -222,13 +222,13 @@
             wire:model.live="search"
             placeholder="{{ __('Buscar por nombre o email...') }}"
         />
-        <x-agro.filter-select wire:model.live="filterStatus">
+        <x-agro.filter-select wire:model.live="filterStatus" aria-label="{{ __('Estado') }}">
             <option value="all">{{ __('Todos los estados') }}</option>
             <option value="active">{{ __('Activas') }}</option>
             <option value="cancelled">{{ __('Canceladas') }}</option>
             <option value="expired">{{ __('Expiradas') }}</option>
         </x-agro.filter-select>
-        <x-agro.filter-select wire:model.live="filterPlan">
+        <x-agro.filter-select wire:model.live="filterPlan" aria-label="{{ __('Plan') }}">
             <option value="all">{{ __('Todos los planes') }}</option>
             <option value="monthly">{{ __('Mensual') }}</option>
             <option value="yearly">{{ __('Anual') }}</option>

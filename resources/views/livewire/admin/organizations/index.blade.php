@@ -22,7 +22,7 @@
         <div class="px-6 py-4">
             <x-agro.filter-bar>
                 <x-agro.filter-input wire:model.live="search" :placeholder="__('Buscar por nombre, CIF, ciudad...')" />
-                <x-agro.filter-select wire:model.live="typeFilter">
+                <x-agro.filter-select wire:model.live="typeFilter" aria-label="{{ __('Tipo de organización') }}">
                     <option value="">{{ __('Todos los tipos') }}</option>
                     <option value="winery">{{ __('Bodegas') }}</option>
                     <option value="denomination_of_origin">{{ __('Denominaciones de Origen') }}</option>

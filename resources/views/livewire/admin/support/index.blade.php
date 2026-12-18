@@ -48,21 +48,21 @@
             wire:model.live="search"
             placeholder="{{ __('Buscar por título, descripción, nombre o email...') }}"
         />
-        <x-agro.filter-select wire:model.live="filterStatus">
+        <x-agro.filter-select wire:model.live="filterStatus" aria-label="{{ __('Estado') }}">
             <option value="all">{{ __('Todos los estados') }}</option>
             <option value="open">{{ __('Abiertos') }}</option>
             <option value="in_progress">{{ __('En Progreso') }}</option>
             <option value="resolved">{{ __('Resueltos') }}</option>
             <option value="closed">{{ __('Cerrados') }}</option>
         </x-agro.filter-select>
-        <x-agro.filter-select wire:model.live="filterType">
+        <x-agro.filter-select wire:model.live="filterType" aria-label="{{ __('Tipo') }}">
             <option value="all">{{ __('Todos los tipos') }}</option>
             <option value="bug">{{ __('Bugs') }}</option>
             <option value="feature">{{ __('Nuevas Funcionalidades') }}</option>
             <option value="improvement">{{ __('Mejoras') }}</option>
             <option value="question">{{ __('Preguntas') }}</option>
         </x-agro.filter-select>
-        <x-agro.filter-select wire:model.live="filterPriority">
+        <x-agro.filter-select wire:model.live="filterPriority" aria-label="{{ __('Prioridad') }}">
             <option value="all">{{ __('Todas las prioridades') }}</option>
             <option value="low">{{ __('Baja') }}</option>
             <option value="medium">{{ __('Media') }}</option>
