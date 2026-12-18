@@ -61,6 +61,20 @@ class DashboardMetricsTest extends TestCase
         $this->assertSame(3, $byDate->sum());
     }
 
+    public function test_users_by_role_card_lists_every_role_so_the_parts_add_up_to_the_total(): void
+    {
+        foreach (['viticulturist' => 2, 'winery' => 3, 'supervisor' => 4, 'producer' => 5] as $role => $n) {
+            User::factory()->count($n)->create(['role' => $role, 'email_verified_at' => now()]);
+        }
+
+        $component = Livewire::actingAs($this->admin)->test(Dashboard::class);
+
+        $byRole = $component->viewData('stats')['users']['by_role'];
+        $this->assertSame(5, $byRole['producer']);
+        $this->assertSame(15, array_sum($byRole));
+        $component->assertSeeHtmlInOrder(['Productores', '<span class="font-semibold text-zinc-900">5</span>']);
+    }
+
     public function test_orphaned_plots_and_geo_distribution(): void
     {
         $active = User::factory()->create(['role' => 'viticulturist', 'can_login' => true]);

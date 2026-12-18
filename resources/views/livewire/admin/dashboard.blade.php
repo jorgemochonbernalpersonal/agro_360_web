@@ -73,6 +73,10 @@
                     <span class="font-semibold text-zinc-900">{{ $stats['users']['by_role']['winery'] }}</span>
                 </div>
                 <div class="flex justify-between items-center">
+                    <span class="text-sm text-zinc-600">{{ __('Productores') }}</span>
+                    <span class="font-semibold text-zinc-900">{{ $stats['users']['by_role']['producer'] }}</span>
+                </div>
+                <div class="flex justify-between items-center">
                     <span class="text-sm text-zinc-600">{{ __('Supervisores') }}</span>
                     <span class="font-semibold text-zinc-900">{{ $stats['users']['by_role']['supervisor'] }}</span>
                 </div>
