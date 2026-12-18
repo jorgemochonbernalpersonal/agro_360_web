@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Resources\Api\UserResource;
 use App\Models\User;
 use App\Services\SecurityLogger;
+use App\Services\UserRegistrationService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Illuminate\Auth\Events\Verified;
@@ -29,6 +30,10 @@ class AuthController extends BaseApiController
 
     public function register(Request $request): JsonResponse
     {
+        if (! app(UserRegistrationService::class)->isPublicRegistrationOpen()) {
+            return $this->registrationClosedResponse();
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email:rfc,dns|max:255|unique:users,email',
@@ -543,7 +548,10 @@ class AuthController extends BaseApiController
                 $user->update(['google_id' => $googleId]);
             }
         } else {
-            // Crear nuevo usuario — Google ya verificó el email
+            if (! app(UserRegistrationService::class)->isPublicRegistrationOpen()) {
+                return $this->registrationClosedResponse();
+            }
+
             $user = User::create([
                 'name' => $name ?? $email,
                 'email' => $email,
@@ -645,6 +653,10 @@ class AuthController extends BaseApiController
                 ], 422);
             }
 
+            if (! app(UserRegistrationService::class)->isPublicRegistrationOpen()) {
+                return $this->registrationClosedResponse();
+            }
+
             $user = User::create([
                 'name' => $email,  // Apple no siempre provee nombre
                 'email' => $email,
@@ -713,6 +725,11 @@ class AuthController extends BaseApiController
         return response()->json([
             'message' => __('Contraseña actualizada correctamente. Por favor, inicia sesión de nuevo.'),
         ]);
+    }
+
+    private function registrationClosedResponse(): JsonResponse
+    {
+        return response()->json(['message' => __('El registro de nuevas cuentas está cerrado temporalmente.')], 403);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

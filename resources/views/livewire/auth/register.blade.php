@@ -13,6 +13,12 @@
 
     <x-agro.card>
 
+        @if($registrationClosed)
+            <div class="mb-6 p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800" role="status">
+                {{ __('El registro de nuevas cuentas está cerrado temporalmente. Si te han invitado, puedes activar tu cuenta con el email de la invitación.') }}
+            </div>
+        @endif
+
         <div class="text-center mb-6">
             <flux:heading size="xl">
                 @auth {{ __('Crear Usuario') }} @else {{ __('Registro') }} @endauth

@@ -160,6 +160,12 @@ class Register extends Component
             }
         }
 
+        if (! Auth::check() && ! $service->isPublicRegistrationOpen()) {
+            $this->addError('email', __('El registro de nuevas cuentas está cerrado temporalmente.'));
+
+            return;
+        }
+
         $isViticulturistCreatingViticulturist = Auth::check()
             && Auth::user()->hasViticulturistAccess()
             && $this->role === 'viticulturist';
@@ -248,7 +254,9 @@ class Register extends Component
 
     public function render()
     {
-        return view('livewire.auth.register')->layout(\Illuminate\Support\Facades\Auth::check() ? 'layouts.app' : 'layouts.guest');
+        return view('livewire.auth.register', [
+            'registrationClosed' => ! Auth::check() && ! app(UserRegistrationService::class)->isPublicRegistrationOpen(),
+        ])->layout(\Illuminate\Support\Facades\Auth::check() ? 'layouts.app' : 'layouts.guest');
     }
 
     protected function rules(): array
@@ -305,5 +313,4 @@ class Register extends Component
             default => 'home',
         };
     }
-
 }

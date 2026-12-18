@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\SecurityLogger;
+use App\Services\UserRegistrationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -66,7 +67,11 @@ class GoogleAuthController extends Controller
             }
         }
 
-        // 3. Create new user
+        if (! $user && ! app(UserRegistrationService::class)->isPublicRegistrationOpen()) {
+            return redirect()->route('login')
+                ->withErrors(['email' => __('El registro de nuevas cuentas está cerrado temporalmente.')]);
+        }
+
         if (! $user) {
             $user = User::create([
                 'name' => $googleUser->getName(),

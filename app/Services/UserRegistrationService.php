@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\SupervisorWinery;
 use App\Models\User;
 use App\Models\WineryViticulturist;
@@ -10,6 +11,11 @@ use Illuminate\Support\Facades\Hash;
 
 class UserRegistrationService
 {
+    public function isPublicRegistrationOpen(): bool
+    {
+        return AppSetting::getBool('registration_open', true);
+    }
+
     /**
      * Activa un viticultor "ghost" (can_login=false) cuyo email ya existía.
      * Devuelve el usuario fresco tras la actualización.
