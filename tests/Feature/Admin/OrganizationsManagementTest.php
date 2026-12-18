@@ -23,6 +23,18 @@ class OrganizationsManagementTest extends TestCase
         $this->admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now(), 'can_login' => true]);
     }
 
+    public function test_row_actions_have_accessible_names_that_include_the_organization(): void
+    {
+        $org = $this->makeOrg();
+
+        Livewire::actingAs($this->admin)
+            ->test(Index::class)
+            ->assertSeeHtml('aria-label="Editar organización '.$org->name.'"')
+            ->assertSeeHtml('aria-label="Eliminar organización '.$org->name.'"')
+            ->assertSeeHtml('openEdit('.$org->id.')')
+            ->assertSeeHtml('delete('.$org->id.')');
+    }
+
     public function test_audit_log_keeps_real_changes_when_the_name_changes(): void
     {
         $org = $this->makeOrg();

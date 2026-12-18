@@ -165,6 +165,7 @@
                                 icon="arrow-path"
                                 wire:click="openReassignModal({{ $plot->id }})"
                                 tooltip="{{ __('Reasignar viticultor') }}"
+                                aria-label="{{ __('Reasignar viticultor de :name', ['name' => $plot->name]) }}"
                             />
                         </div>
                     </x-agro.table-cell>

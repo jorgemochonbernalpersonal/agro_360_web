@@ -39,4 +39,17 @@ class CatalogsManagementTest extends TestCase
             ->assertStatus(200)
             ->assertSet('activeTab', 'pest');
     }
+
+    public function test_catalog_tabs_use_the_shared_component_and_ignore_unknown_tabs(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now(), 'can_login' => true]);
+
+        Livewire::actingAs($admin)->test(Index::class)
+            ->assertSeeHtml('overflow-x-auto')
+            ->assertSeeHtml("switchTab('grape_variety')")
+            ->call('switchTab', 'grape_variety')
+            ->assertSet('activeTab', 'grape_variety')
+            ->call('switchTab', 'no-existe')
+            ->assertSet('activeTab', 'grape_variety');
+    }
 }

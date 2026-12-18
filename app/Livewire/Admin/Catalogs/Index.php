@@ -84,6 +84,13 @@ class Index extends Component
         $this->showModal = false;
     }
 
+    public function switchTab(string $tab): void
+    {
+        if (array_key_exists($tab, $this->catalogs())) {
+            $this->activeTab = $tab;
+        }
+    }
+
     public function render()
     {
         $catalogs = $this->catalogs();

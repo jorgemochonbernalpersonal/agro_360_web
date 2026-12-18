@@ -85,14 +85,16 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-2 justify-end">
-                                <flux:button wire:click="openEdit({{ $org->id }})" variant="ghost" size="sm" icon="pencil" />
-                                <flux:button
+                                <x-agro.action-button
+                                    variant="edit"
+                                    wire:click="openEdit({{ $org->id }})"
+                                    aria-label="{{ __('Editar organización :name', ['name' => $org->name]) }}"
+                                />
+                                <x-agro.action-button
+                                    variant="delete"
                                     wire:click="delete({{ $org->id }})"
                                     wire:confirm="{{ __('¿Eliminar \':name\'? Los usuarios vinculados quedarán sin organización.', ['name' => $org->name]) }}"
-                                    variant="ghost"
-                                    size="sm"
-                                    icon="trash"
-                                    class="text-red-500 hover:text-red-600"
+                                    aria-label="{{ __('Eliminar organización :name', ['name' => $org->name]) }}"
                                 />
                             </div>
                         </td>

@@ -5,20 +5,7 @@
         :description="__('Gestiona las traducciones ES / EN / CA de los catálogos del sistema.')"
     />
 
-    {{-- Tabs de catálogo --}}
-    <div class="flex gap-1 border-b border-zinc-200">
-        @foreach($catalogs as $key => $cat)
-            <button
-                wire:click="$set('activeTab', '{{ $key }}')"
-                class="px-4 py-2 text-sm font-medium rounded-t-lg transition
-                    {{ $activeTab === $key
-                        ? 'bg-white border border-b-white border-zinc-200 text-zinc-900 -mb-px'
-                        : 'text-zinc-500 hover:text-zinc-700' }}"
-            >
-                {{ $cat['label'] }}
-            </button>
-        @endforeach
-    </div>
+    <x-agro.tabs :tabs="collect($catalogs)->map(fn ($cat) => $cat['label'])->all()" :active="$activeTab" />
 
     {{-- Tabla de registros --}}
     @if($records->isEmpty())
