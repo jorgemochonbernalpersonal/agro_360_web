@@ -3,6 +3,15 @@
     @keydown.window.ctrl.k.prevent="$wire.openModal()"
     @keydown.window.meta.k.prevent="$wire.openModal()"
 >
+    <button
+        type="button"
+        wire:click="openModal"
+        aria-label="{{ __('Búsqueda global') }}"
+        class="lg:hidden p-2 text-zinc-500 hover:text-zinc-800 rounded-lg"
+    >
+        <flux:icon icon="magnifying-glass" class="size-5" />
+    </button>
+
     {{-- Trigger button (visible en la topbar) --}}
     <button
         wire:click="openModal"

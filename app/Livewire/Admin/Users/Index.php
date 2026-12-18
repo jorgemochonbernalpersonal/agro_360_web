@@ -531,7 +531,20 @@ class Index extends Component
             'users' => $users,
             'stats' => $stats,
             'pageUserIds' => $users->pluck('id')->toArray(),
+            'filterCount' => $this->activeFilterCount(),
         ])->layout('layouts.app');
+    }
+
+    private function activeFilterCount(): int
+    {
+        return collect([
+            $this->filterActive,
+            $this->filterVerified,
+            $this->filterBeta,
+            $this->filterFounder,
+            $this->filterDateFrom,
+            $this->filterDateTo,
+        ])->filter(fn ($value) => $value !== '' && $value !== null)->count();
     }
 
     private function parseBetaEndDate(): ?Carbon
