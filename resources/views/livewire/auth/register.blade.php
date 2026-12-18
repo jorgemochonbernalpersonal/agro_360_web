@@ -175,7 +175,7 @@
                     <flux:input wire:model="password"
                                 :type="'password'"
                                 x-bind:type="showPassword ? 'text' : 'password'"
-                                :placeholder="__('Mínimo 8 caracteres')"
+                                :placeholder="app(\App\Services\Security\PasswordPolicy::class)->hint()"
                                 required autocomplete="new-password" />
                     <button type="button"
                             @click="showPassword = !showPassword"

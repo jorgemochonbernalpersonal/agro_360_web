@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
+use App\Services\Security\PasswordPolicy;
 use App\Services\UserRegistrationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -292,7 +293,7 @@ class Register extends Component
             'email.max' => __('El email no puede tener más de 255 caracteres.'),
             'password.required' => __('El campo contraseña es obligatorio.'),
             'password.confirmed' => __('Las contraseñas no coinciden. Por favor, verifica que ambas contraseñas sean iguales.'),
-            'password.min' => __('La contraseña debe tener al menos 8 caracteres.'),
+            'password.min' => __('La contraseña debe tener al menos :min caracteres.', ['min' => app(PasswordPolicy::class)->minLength()]),
             'role.required' => __('Debes seleccionar un rol.'),
             'role.in' => __('El rol seleccionado no es válido.'),
             'dni.max' => __('El DNI no puede tener más de 20 caracteres.'),

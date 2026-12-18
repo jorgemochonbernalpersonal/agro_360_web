@@ -173,6 +173,64 @@ class PasswordPolicySettingTest extends TestCase
         $this->putJson('/api/v1/admin/settings', ['password_min_length' => 10])->assertOk();
     }
 
+    public function test_requirements_describe_the_effective_policy(): void
+    {
+        $this->assertSame(['Mínimo 8 caracteres'], $this->policy()->requirements());
+        $this->assertSame('Mínimo 8 caracteres', $this->policy()->hint());
+
+        AppSetting::set('password_min_length', '12');
+        AppSetting::set('require_strong_password', '1');
+
+        $this->assertSame(
+            ['Mínimo 12 caracteres', 'Mayúsculas y minúsculas', 'Al menos un número', 'Al menos un símbolo'],
+            $this->policy()->requirements()
+        );
+        $this->assertSame('Mínimo 12 caracteres, Mayúsculas y minúsculas, Al menos un número, Al menos un símbolo', $this->policy()->hint());
+    }
+
+    public function test_a_stored_value_below_the_floor_is_never_advertised(): void
+    {
+        AppSetting::set('password_min_length', '3');
+
+        $this->assertSame('Mínimo 8 caracteres', $this->policy()->hint());
+    }
+
+    public function test_forms_show_the_effective_minimum_instead_of_a_fixed_text(): void
+    {
+        AppSetting::set('password_min_length', '14');
+
+        Livewire::test(Register::class)->assertSeeHtml('Mínimo 14 caracteres')->assertDontSeeHtml('Mínimo 8 caracteres');
+
+        $admin = User::factory()->create(['role' => 'admin', 'can_login' => true, 'email_verified_at' => now(), 'is_readonly_admin' => false]);
+        Livewire::actingAs($admin)->test(AdminUsersIndex::class)->assertSeeHtml('Mínimo 14 caracteres');
+        Livewire::actingAs($admin)->test(Edit::class)->set('activeTab', 'password')->assertSeeHtml('Mínimo 14 caracteres');
+    }
+
+    public function test_profile_requirements_do_not_promise_rules_that_are_not_enforced(): void
+    {
+        $user = User::factory()->create(['role' => 'viticulturist', 'can_login' => true, 'email_verified_at' => now()]);
+
+        Livewire::actingAs($user)->test(Edit::class)->set('activeTab', 'password')
+            ->assertDontSee('Al menos una letra mayúscula');
+
+        AppSetting::set('require_strong_password', '1');
+
+        Livewire::actingAs($user)->test(Edit::class)->set('activeTab', 'password')
+            ->assertSee('Mayúsculas y minúsculas')
+            ->assertSee('Al menos un símbolo');
+    }
+
+    public function test_the_too_short_message_names_the_effective_minimum(): void
+    {
+        AppSetting::set('password_min_length', '12');
+
+        Livewire::test(Register::class)
+            ->set('password', 'Corta1!a')
+            ->set('password_confirmation', 'Corta1!a')
+            ->call('register')
+            ->assertSee('al menos 12 caracteres');
+    }
+
     private function accepts(object|array|string $rule, string $password): bool
     {
         return Validator::make(['p' => $password], ['p' => $rule])->passes();

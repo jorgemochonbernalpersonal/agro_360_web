@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -68,7 +69,7 @@ class ForcePasswordReset extends Component
             'current_password.required' => __('El campo contraseña temporal es obligatorio.'),
             'new_password.required' => __('El campo nueva contraseña es obligatorio.'),
             'new_password.confirmed' => __('Las contraseñas no coinciden. Por favor, verifica que ambas contraseñas sean iguales.'),
-            'new_password.min' => __('La contraseña debe tener al menos 8 caracteres.'),
+            'new_password.min' => __('La contraseña debe tener al menos :min caracteres.', ['min' => app(PasswordPolicy::class)->minLength()]),
         ];
     }
 

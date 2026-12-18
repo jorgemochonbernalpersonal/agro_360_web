@@ -48,7 +48,7 @@
                         <flux:input wire:model="password"
                                     :type="'password'"
                                     x-bind:type="showPassword ? 'text' : 'password'"
-                                    :placeholder="__('Mínimo 8 caracteres')"
+                                    :placeholder="app(\App\Services\Security\PasswordPolicy::class)->hint()"
                                     required autocomplete="new-password" />
                         <button type="button"
                                 @click="showPassword = !showPassword"
@@ -59,7 +59,7 @@
                         </button>
                     </div>
                     <flux:error name="password" />
-                    <flux:description>{{ __('Mínimo 8 caracteres') }}</flux:description>
+                    <flux:description>{{ app(\App\Services\Security\PasswordPolicy::class)->hint() }}</flux:description>
                 </flux:field>
 
                 <flux:field>

@@ -36,6 +36,24 @@ class PasswordPolicy
         return $rule;
     }
 
+    public function requirements(): array
+    {
+        $requirements = [__('Mínimo :min caracteres', ['min' => $this->minLength()])];
+
+        if ($this->requiresStrong()) {
+            $requirements[] = __('Mayúsculas y minúsculas');
+            $requirements[] = __('Al menos un número');
+            $requirements[] = __('Al menos un símbolo');
+        }
+
+        return $requirements;
+    }
+
+    public function hint(): string
+    {
+        return implode(', ', $this->requirements());
+    }
+
     public function minLengthSettingRule(): string
     {
         return 'integer|min:'.self::FLOOR.'|max:'.self::CEILING;

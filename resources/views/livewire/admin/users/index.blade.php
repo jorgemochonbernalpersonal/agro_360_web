@@ -338,7 +338,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-zinc-700 mb-1">{{ __('Contraseña') }}</label>
-                    <flux:input wire:model="createPassword" type="password" :placeholder="__('Mínimo 8 caracteres')" />
+                    <flux:input wire:model="createPassword" type="password" :placeholder="app(\App\Services\Security\PasswordPolicy::class)->hint()" />
                     @error('createPassword') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
 
