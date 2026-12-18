@@ -8,6 +8,7 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Campaign;
 use App\Models\Client;
 use App\Models\InvoicingSetting;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\ProducerInvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -112,7 +113,7 @@ class Create extends Component
 
     protected function rules(): array
     {
-        return array_merge($this->invoiceCreateRules('harvest,wine,service,other'), [
+        return array_merge($this->invoiceCreateRules('harvest,wine,service,other', BillingEngineSelector::PRODUCER_SALE), [
             'client_address_id' => $this->ownClientAddressRule(),
         ]);
     }

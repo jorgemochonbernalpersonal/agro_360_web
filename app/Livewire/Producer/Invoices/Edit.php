@@ -11,6 +11,7 @@ use App\Models\Campaign;
 use App\Models\Client;
 use App\Models\HarvestStock;
 use App\Models\Invoice;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\ProducerInvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -221,7 +222,7 @@ class Edit extends Component
             return $this->invoiceLockedRules();
         }
 
-        return array_merge($this->invoiceUnlockedBaseRules('harvest,wine,service,other'), [
+        return array_merge($this->invoiceUnlockedBaseRules('harvest,wine,service,other', BillingEngineSelector::PRODUCER_SALE), [
             'payment_type' => 'nullable|in:cash,transfer,check,other',
             'client_address_id' => $this->ownClientAddressRule(),
         ]);

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\Billing\BillingEngineSelector;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ class ProducerInvoiceService
                 $invoiceFields['delivery_note_code_custom'] ?? '',
             );
 
-            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates);
+            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates, BillingEngineSelector::PRODUCER_SALE);
 
             $invoice = Invoice::create(array_merge(
                 array_diff_key($invoiceFields, array_flip(['delivery_note_code_modified', 'delivery_note_code_custom'])),
@@ -75,12 +76,12 @@ class ProducerInvoiceService
         app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice, $invoiceFields, $items, $taxRates, $userId) {
             $invoice->load('items.harvest', 'items.wineLot');
 
+            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates, BillingEngineSelector::PRODUCER_SALE);
+
             $stockService = app(UnifiedStockService::class);
             $stockService->cancelAllForEdit($invoice);
 
             InvoiceItem::withoutEvents(fn () => $invoice->items()->delete());
-
-            $totals = $this->invoiceService->calculateVatTotals($items, $taxRates);
 
             $invoice->update(array_merge($invoiceFields, [
                 'subtotal' => $totals['gross_subtotal'],
@@ -107,7 +108,7 @@ class ProducerInvoiceService
     {
         foreach ($items as $item) {
             $tax = ($item['tax_id'] ?? null) ? ($taxRates[$item['tax_id']] ?? null) : null;
-            $line = $this->invoiceService->calculateVatLine($item, $tax);
+            $line = $this->invoiceService->calculateVatLine($item, $tax, BillingEngineSelector::PRODUCER_SALE);
             $qty = $line['quantity'];
 
             $createdItem = $invoice->items()->create([

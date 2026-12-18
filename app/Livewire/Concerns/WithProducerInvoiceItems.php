@@ -7,6 +7,7 @@ use App\Models\Harvest;
 use App\Models\HarvestStock;
 use App\Models\ProductLot;
 use App\Models\Tax;
+use App\Services\Billing\BillingEngineSelector;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -267,22 +268,22 @@ trait WithProducerInvoiceItems
 
     public function getSubtotalProperty(): float
     {
-        return $this->vatTotals()['tax_base'];
+        return (float) $this->vatTotals()['tax_base'];
     }
 
     public function getDiscountAmountProperty(): float
     {
-        return $this->vatTotals()['discount_amount'];
+        return (float) $this->vatTotals()['discount_amount'];
     }
 
     public function getTaxAmountProperty(): float
     {
-        return $this->vatTotals()['tax_amount'];
+        return (float) $this->vatTotals()['tax_amount'];
     }
 
     public function getTotalAmountProperty(): float
     {
-        return $this->vatTotals()['total'];
+        return (float) $this->vatTotals()['total'];
     }
 
     protected function ownClientAddressRule(): array
@@ -295,9 +296,10 @@ trait WithProducerInvoiceItems
 
     private function vatTotals(): array
     {
-        return $this->invoiceService->calculateVatTotals(
+        return $this->invoiceService->calculateVatTotalsForDisplay(
             $this->items,
             $this->availableTaxes->keyBy('id'),
+            BillingEngineSelector::PRODUCER_SALE,
         );
     }
 }
