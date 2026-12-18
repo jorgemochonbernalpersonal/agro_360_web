@@ -275,79 +275,39 @@ class Index extends Component
 
     public function bulkActivate()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update(['can_login' => true]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("{$count} usuario(s) activados.");
+        $this->applyBulkUpdate('users_bulk_activated', ['can_login' => true], 'usuario(s) activados.');
     }
 
     public function bulkDeactivate()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update(['can_login' => false]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("{$count} usuario(s) desactivados.");
+        $this->applyBulkUpdate('users_bulk_deactivated', ['can_login' => false], 'usuario(s) desactivados.');
     }
 
     public function bulkEnableBeta()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
+        if ($this->isReadOnly() || empty($this->selectedUsers)) {
             return;
         }
 
-        $betaDate = Carbon::parse($this->betaEndsAt.' 23:59:59');
+        $betaDate = $this->parseBetaEndDate();
 
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update([
-                'is_beta_user' => true,
-                'beta_ends_at' => $betaDate,
-                'beta_access_granted' => true,
-            ]);
+        if ($betaDate === null) {
+            return;
+        }
 
-        $this->selectedUsers = [];
-        $this->toastSuccess("Beta activado para {$count} usuario(s).");
+        $this->applyBulkUpdate('users_bulk_beta_enabled', [
+            'is_beta_user' => true,
+            'beta_ends_at' => $betaDate,
+            'beta_access_granted' => true,
+        ], 'usuario(s) con beta activado.');
     }
 
     public function bulkDisableBeta()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update([
-                'is_beta_user' => false,
-                'beta_ends_at' => null,
-            ]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("Beta desactivado para {$count} usuario(s).");
+        $this->applyBulkUpdate('users_bulk_beta_disabled', [
+            'is_beta_user' => false,
+            'beta_ends_at' => null,
+        ], 'usuario(s) con beta desactivado.');
     }
 
     // ─── Toggle founder ───────────────────────────────────────────────────────
@@ -403,9 +363,7 @@ class Index extends Component
 
         $user = User::findOrFail($userId);
 
-        if ($user->isAdmin() && $user->id !== Auth::id()) {
-            $this->toastError(__('No puedes desactivar a otro administrador.'));
-
+        if (! $this->canToggleActive($user)) {
             return;
         }
 
@@ -430,7 +388,12 @@ class Index extends Component
 
         $user = User::findOrFail($userId);
         $enabling = ! $user->is_beta_user;
-        $betaDate = Carbon::parse($this->betaEndsAt.' 23:59:59');
+        $betaDate = $enabling ? $this->parseBetaEndDate() : null;
+
+        if ($enabling && $betaDate === null) {
+            return;
+        }
+
         $cascadeCount = 0;
 
         DB::transaction(function () use ($user, $enabling, $betaDate, &$cascadeCount) {
@@ -563,6 +526,45 @@ class Index extends Component
             'stats' => $stats,
             'pageUserIds' => $users->pluck('id')->toArray(),
         ])->layout('layouts.app');
+    }
+
+    private function parseBetaEndDate(): ?Carbon
+    {
+        if (! Carbon::canBeCreatedFromFormat((string) $this->betaEndsAt, 'Y-m-d')) {
+            $this->toastError(__('La fecha de fin de beta no es válida.'));
+
+            return null;
+        }
+
+        return Carbon::createFromFormat('Y-m-d', $this->betaEndsAt)->endOfDay();
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private function applyBulkUpdate(string $event, array $attributes, string $message): void
+    {
+        if ($this->isReadOnly() || empty($this->selectedUsers)) {
+            return;
+        }
+
+        $ids = User::whereIn('id', $this->selectedUsers)
+            ->where('role', '!=', 'admin')
+            ->pluck('id')
+            ->all();
+
+        $count = $ids === [] ? 0 : User::whereIn('id', $ids)->where('role', '!=', 'admin')->update($attributes);
+
+        if ($count > 0) {
+            SecurityLogger::logSecurityEvent($event, [
+                'admin_id' => Auth::id(),
+                'user_ids' => $ids,
+                'count' => $count,
+            ]);
+        }
+
+        $this->selectedUsers = [];
+        $this->toastSuccess("{$count} {$message}");
     }
 
     private function canDelete(User $user): bool

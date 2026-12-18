@@ -29,6 +29,23 @@ trait WithUserAdminActions
         return true;
     }
 
+    protected function canToggleActive(User $user): bool
+    {
+        if ($user->id === Auth::id()) {
+            $this->toastError(__('No puedes desactivarte a ti mismo.'));
+
+            return false;
+        }
+
+        if ($user->isAdmin()) {
+            $this->toastError(__('No puedes desactivar a otro administrador.'));
+
+            return false;
+        }
+
+        return true;
+    }
+
     /**
      * Counts of cascade-deleted data for a user. Only non-zero entries returned.
      *

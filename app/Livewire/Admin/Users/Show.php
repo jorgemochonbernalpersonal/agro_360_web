@@ -232,9 +232,7 @@ class Show extends Component
             return;
         }
 
-        if ($this->user->isAdmin() && $this->user->id !== Auth::id()) {
-            $this->toastError(__('No puedes desactivar a otro administrador.'));
-
+        if (! $this->canToggleActive($this->user)) {
             return;
         }
 
