@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\CannedResponse;
 use App\Models\SupportTicket;
+use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -15,6 +16,8 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
+
+    private const STATUSES = ['open', 'in_progress', 'resolved', 'closed'];
 
     public $search = '';
 
@@ -85,8 +88,16 @@ class Index extends Component
             return;
         }
 
+        $assigneeId = $this->assignTo === '' || $this->assignTo === null ? null : (int) $this->assignTo;
+
+        if ($assigneeId !== null && ! User::where('role', User::ROLE_ADMIN)->whereKey($assigneeId)->exists()) {
+            $this->toastError(__('El responsable debe ser un administrador.'));
+
+            return;
+        }
+
         $previousAssignee = $this->selectedTicket->assigned_to;
-        $this->selectedTicket->update(['assigned_to' => $this->assignTo ?: null]);
+        $this->selectedTicket->update(['assigned_to' => $assigneeId]);
         $this->selectedTicket = $this->selectedTicket->fresh(['assignedTo']);
 
         SecurityLogger::logSecurityEvent('support_ticket_assigned', [
@@ -94,7 +105,7 @@ class Index extends Component
             'ticket_id' => $this->selectedTicket->id,
             'ticket_title' => $this->selectedTicket->title,
             'from_user_id' => $previousAssignee,
-            'to_user_id' => $this->assignTo ?: null,
+            'to_user_id' => $assigneeId,
         ]);
 
         $this->toastSuccess(__('Ticket asignado correctamente.'));
@@ -112,14 +123,22 @@ class Index extends Component
             return;
         }
 
-        $previousStatus = $this->selectedTicket->status;
-        $this->selectedTicket->update(['status' => $status]);
+        if (! in_array($status, self::STATUSES, true)) {
+            $this->toastError(__('Estado no válido.'));
 
-        if ($status === 'resolved') {
-            $this->selectedTicket->resolve();
-        } elseif ($status === 'closed') {
-            $this->selectedTicket->close();
+            return;
         }
+
+        $previousStatus = $this->selectedTicket->status;
+        $this->selectedTicket->update([
+            'status' => $status,
+            'resolved_at' => match ($status) {
+                'resolved' => now(),
+                'closed' => $this->selectedTicket->resolved_at,
+                default => null,
+            },
+            'closed_at' => $status === 'closed' ? now() : null,
+        ]);
 
         $this->selectedTicket = $this->selectedTicket->fresh();
 
@@ -195,7 +214,7 @@ class Index extends Component
 
     public function exportCsv()
     {
-        $tickets = SupportTicket::with('user')->latest()->get();
+        $tickets = $this->filteredQuery()->get();
         $filename = 'tickets_'.now()->format('Y-m-d_H-i-s').'.csv';
 
         return response()->streamDownload(function () use ($tickets) {
@@ -221,6 +240,33 @@ class Index extends Component
     }
 
     public function render()
+    {
+        $tickets = $this->filteredQuery()->paginate(20);
+
+        $realBase = SupportTicket::query();
+        $stats = [
+            'total' => $realBase->count(),
+            'open' => (clone $realBase)->open()->count(),
+            'in_progress' => (clone $realBase)->where('status', 'in_progress')->count(),
+            'resolved' => (clone $realBase)->where('status', 'resolved')->count(),
+            'closed' => (clone $realBase)->where('status', 'closed')->count(),
+        ];
+
+        $cannedResponses = \Illuminate\Support\Facades\Schema::hasTable('canned_responses')
+            ? CannedResponse::orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'category'])
+            : collect();
+
+        return view('livewire.admin.support.index', [
+            'tickets' => $tickets,
+            'stats' => $stats,
+            'cannedResponses' => $cannedResponses,
+        ])->layout('layouts.app', [
+            'title' => __('Tickets de Soporte - Admin - Agro365'),
+            'description' => __('Gestiona todos los tickets de soporte del sistema'),
+        ]);
+    }
+
+    private function filteredQuery()
     {
         $query = SupportTicket::with(['user', 'assignedTo'])->latest();
 
@@ -251,28 +297,6 @@ class Index extends Component
             $query->where('priority', $this->filterPriority);
         }
 
-        $tickets = $query->paginate(20);
-
-        $realBase = SupportTicket::query();
-        $stats = [
-            'total' => $realBase->count(),
-            'open' => (clone $realBase)->open()->count(),
-            'in_progress' => (clone $realBase)->where('status', 'in_progress')->count(),
-            'resolved' => (clone $realBase)->where('status', 'resolved')->count(),
-            'closed' => (clone $realBase)->where('status', 'closed')->count(),
-        ];
-
-        $cannedResponses = \Illuminate\Support\Facades\Schema::hasTable('canned_responses')
-            ? CannedResponse::orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'category'])
-            : collect();
-
-        return view('livewire.admin.support.index', [
-            'tickets' => $tickets,
-            'stats' => $stats,
-            'cannedResponses' => $cannedResponses,
-        ])->layout('layouts.app', [
-            'title' => __('Tickets de Soporte - Admin - Agro365'),
-            'description' => __('Gestiona todos los tickets de soporte del sistema'),
-        ]);
+        return $query;
     }
 }
