@@ -59,6 +59,13 @@ class Index extends Component
     {
         $query = $this->baseQuery()->orderByDesc('created_at');
 
+        $this->auditCsvExport('leads', $query->count(), [
+            'tool' => $this->filterTool,
+            'profile' => $this->filterProfile,
+            'status' => $this->filterStatus,
+            'search' => $this->search,
+        ]);
+
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM para que Excel lea bien los acentos

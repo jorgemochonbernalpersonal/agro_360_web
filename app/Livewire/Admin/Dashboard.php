@@ -18,6 +18,8 @@ class Dashboard extends Component
         $users = User::orderBy('created_at', 'desc')->get();
         $filename = 'usuarios_'.now()->format('Y-m-d_H-i-s').'.csv';
 
+        $this->auditCsvExport('dashboard_users', $users->count());
+
         return response()->streamDownload(function () use ($users) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel

@@ -217,6 +217,8 @@ class Index extends Component
         $tickets = $this->filteredQuery()->get();
         $filename = 'tickets_'.now()->format('Y-m-d_H-i-s').'.csv';
 
+        $this->auditCsvExport('support_tickets', $tickets->count(), ['status' => $this->filterStatus, 'search' => $this->search]);
+
         return response()->streamDownload(function () use ($tickets) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");

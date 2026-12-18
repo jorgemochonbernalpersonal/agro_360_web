@@ -114,6 +114,8 @@ class Index extends Component
         $plots = Plot::with(['viticulturist', 'municipality.province'])->orderBy('created_at', 'desc')->get();
         $filename = 'parcelas_'.now()->format('Y-m-d_H-i-s').'.csv';
 
+        $this->auditCsvExport('plots', $plots->count());
+
         return response()->streamDownload(function () use ($plots) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");

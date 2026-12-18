@@ -76,6 +76,8 @@ class Index extends Component
             ->orderByDesc('created_at')
             ->get();
 
+        $this->auditCsvExport('subscriptions', $subscriptions->count(), ['status' => $this->filterStatus, 'plan' => $this->filterPlan]);
+
         return response()->streamDownload(function () use ($subscriptions) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");

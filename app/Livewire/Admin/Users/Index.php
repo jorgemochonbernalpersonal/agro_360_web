@@ -449,19 +449,19 @@ class Index extends Component
 
     public function exportCsv()
     {
-        $activeFilters = array_filter([
-            $this->currentTab !== 'all' ? $this->currentTab : null,
-            $this->search,
-            $this->filterActive,
-            $this->filterVerified,
-            $this->filterBeta,
-            $this->filterFounder,
-            $this->filterDateFrom,
-            $this->filterDateTo,
-        ]);
-
         $users = $this->buildFilteredQuery()->orderBy('created_at', 'desc')->get();
         $filename = 'usuarios_'.now()->format('Y-m-d_H-i-s').'.csv';
+
+        $this->auditCsvExport('users', $users->count(), [
+            'tab' => $this->currentTab,
+            'search' => $this->search,
+            'active' => $this->filterActive,
+            'verified' => $this->filterVerified,
+            'beta' => $this->filterBeta,
+            'founder' => $this->filterFounder,
+            'date_from' => $this->filterDateFrom,
+            'date_to' => $this->filterDateTo,
+        ]);
 
         return response()->streamDownload(function () use ($users) {
             $handle = fopen('php://output', 'w');
