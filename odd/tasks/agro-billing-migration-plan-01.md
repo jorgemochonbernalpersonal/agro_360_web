@@ -341,3 +341,7 @@ Investigación y diseño, sin cambios en `app/`, tests ni datos. Documentos: `ag
 | Después | U7 emisión y snapshot; U13 compatibilidad histórica (reglas A–D) | emisión transaccional; conversión de borradores | sin autorizar |
 
 Hallazgos que cambian el plan: el cliente móvil es compatible con el contrato actual (no requiere versionar la API); la regla de recalcular solo si cambia una entrada económica (B) debe entrar antes de activar `product_sale`; la numeración puede avanzar sin esperar al motor ni a D5/D6.
+
+## U5-A (2026-12-18) — Numeración común, primera fase
+
+Pruebas y documentación, sin cambios en `app/`. Informe: `agro-billing-u5a-report-01.md`. La causa del interbloqueo de la rectificativa del viticultor queda confirmada (recuento con rango tras el bloqueo de la factura) y se reproducen cuatro defectos más (doble emisión desde el listado, `markAsSent` sobre emitida, doble rectificativa de bodega, rectificativa de rectificativa). Siguiente: U5-B, tabla de series y `DocumentNumberAllocator`, empezando por `R-` y la guardia de emisión; necesita autorizar la migración aditiva.
