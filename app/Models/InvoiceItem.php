@@ -138,6 +138,10 @@ class InvoiceItem extends Model
                 return;
             }
 
+            if ($item->exists && ! $item->isDirty(['quantity', 'unit_price', 'discount_percentage', 'tax_rate'])) {
+                return;
+            }
+
             // Calcular subtotal (cantidad * precio - descuento)
             // Redondeo a 2 decimales a nivel de línea (ver auditoría fix #11).
             $subtotal = $item->quantity * $item->unit_price;

@@ -301,7 +301,11 @@ class InvoiceService
     {
         $item = $invoice->items()->make($attributes);
         $item->economicsPrecomputed = $this->engineSelected($flow);
-        $invoice->items()->save($item);
+        try {
+            $invoice->items()->save($item);
+        } finally {
+            $item->economicsPrecomputed = false;
+        }
 
         return $item;
     }
