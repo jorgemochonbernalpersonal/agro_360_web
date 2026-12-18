@@ -65,7 +65,7 @@ class Index extends Component
             'title' => 'required|string|max:120',
             'message' => 'required|string|max:1000',
             'type' => 'required|in:info,warning,success,danger',
-            'expires_at' => 'nullable|date|after:today',
+            'expires_at' => $this->expiryRules(),
         ], [
             'title.required' => __('El título es obligatorio.'),
             'message.required' => __('El mensaje es obligatorio.'),
@@ -127,5 +127,19 @@ class Index extends Component
                 'title' => __('Anuncios - Admin - Agro365'),
                 'description' => __('Gestiona los banners de anuncio visibles para los usuarios'),
             ]);
+    }
+
+    private function expiryRules(): array
+    {
+        $rules = ['nullable', 'date'];
+        $stored = $this->editingId
+            ? AdminAnnouncement::find($this->editingId)?->expires_at?->format('Y-m-d')
+            : null;
+
+        if ($this->expires_at !== '' && $this->expires_at !== $stored) {
+            $rules[] = 'after:today';
+        }
+
+        return $rules;
     }
 }
