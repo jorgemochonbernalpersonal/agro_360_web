@@ -421,3 +421,17 @@ Cambios en clases existentes: `InvoiceService` (parámetro opcional `$flow`, `pe
 | `WineSaleApiTotals` | Orquestación de la API móvil plana: ¿motor?, campos obligatorios, coherencia de líneas; traduce errores a 422 |
 
 El adaptador ganó `flat()` (documento plano) y `fieldError()`; rechaza referencias tributarias inexistentes. `BillingEngineSelector` autoriza además `producer_sale`. `InvoiceItem` recalcula en `saving` solo líneas nuevas o con una entrada económica modificada.
+
+## Estado de componentes hasta U4 y reutilización futura (2026-12-18)
+
+| Pieza | Ubicación | Reutilizable por |
+|---|---|---|
+| Motor económico de precisión fija | `app/Services/Billing/Economics/` | cálculo en emisión; presupuestos y albaranes valorados |
+| Adaptador | `InvoiceEconomicsAdapter` | todos los flujos autorizados; duplicado y rectificación solo leen |
+| Validaciones compartidas | `EconomicDecimal`, `EconomicItemRules`, `EconomicInputMessages` | formularios web y API; futuros presupuestos |
+| Protección de importes | guardia en `InvoiceItem::booted`, reinicio en `InvoiceService::persistLine` | persistencia durante la emisión |
+| Selector temporal | `BillingEngineSelector`, `config/billing.php` | ninguna: se retira junto con las fórmulas antiguas |
+| Reglas de API | `WineSaleApiTotals` | única API plana; no extender a nuevas APIs |
+| Pendientes de diseño | `DocumentNumberAllocator`, `InvoiceSnapshotBuilder`, adaptador de lectura de convención | ver `agro-billing-numbering-design-01.md` §6-7 y `agro-billing-historical-compatibility-01.md` §6 |
+
+No se crearon componentes en esta intervención.

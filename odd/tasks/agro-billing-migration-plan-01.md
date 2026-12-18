@@ -328,3 +328,16 @@ U3 del encargo (adaptador e integración controlada) **no es la U3 de este plan*
 - `36b7a256`: adaptador `InvoiceEconomicsAdapter`, selector `BillingEngineSelector` (apagado por defecto, solo `standard_invoice` y `product_sale`), marcador `economicsPrecomputed` en `InvoiceItem`, y los cinco consumidores. Detalle, cifras y limitaciones en `agro-billing-u3-report-01.md`.
 
 Siguen sin migrar (calculan con la fórmula antigua): Productor (`producer_sale`), compra de uva, venta de cosecha y la API móvil `Api\Winery\InvoiceController`. Requisitos antes de activar en datos reales: `sql_mode` de producción [NV], alineación de reglas de formulario con las escalas, migración de la API móvil de venta de vino, decisión sobre `tax_id` inexistente, límites y líneas negativas [ABIERTO], D5/D6 para compra de uva y venta de cosecha. Retirada del interruptor: ver §9 del informe de U3.
+
+## U5-PREP (2026-12-18) — Compatibilidad móvil, datos históricos y numeración común
+
+Investigación y diseño, sin cambios en `app/`, tests ni datos. Documentos: `agro-billing-mobile-compatibility-01.md`, `agro-billing-historical-compatibility-01.md`, `agro-billing-numbering-design-01.md`.
+
+| Encargo | Plan original | Contenido | Estado |
+|---|---|---|---|
+| U1–U4 ejecutadas | ver `agro-billing-u4-report-01.md` §3 | caracterización, motor, adaptador, Productor, API móvil, validaciones | cerradas, motor apagado |
+| U5-PREP | preparación de U4 (series) y U13 (histórico) | cliente móvil, estrategia histórica, diseño de numeración y emisión | **este documento** |
+| Siguiente propuesta: **U5 numeración común** | U4 del plan (series y numeración) | caracterización, experimento del interbloqueo, `DocumentNumberAllocator`, migración de flujos | sin autorizar |
+| Después | U7 emisión y snapshot; U13 compatibilidad histórica (reglas A–D) | emisión transaccional; conversión de borradores | sin autorizar |
+
+Hallazgos que cambian el plan: el cliente móvil es compatible con el contrato actual (no requiere versionar la API); la regla de recalcular solo si cambia una entrada económica (B) debe entrar antes de activar `product_sale`; la numeración puede avanzar sin esperar al motor ni a D5/D6.
