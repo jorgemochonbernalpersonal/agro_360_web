@@ -67,6 +67,37 @@ class ToolLeadsTest extends TestCase
             ->assertDontSee('hecho@example.com');
     }
 
+    public function test_leads_table_uses_shared_data_table_with_empty_state(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(LeadsIndex::class)
+            ->assertSee('Sin contactos')
+            ->assertDontSeeHtml('<table');
+
+        $this->makeLead(['email' => 'tabla@example.com']);
+
+        Livewire::test(LeadsIndex::class)
+            ->assertSee('tabla@example.com')
+            ->assertSeeHtml('<table')
+            ->assertSee('Herramienta')
+            ->assertDontSee('Sin contactos');
+    }
+
+    public function test_leads_table_paginates_with_shared_pagination(): void
+    {
+        foreach (range(1, 60) as $i) {
+            $this->makeLead(['email' => "lead{$i}@example.com"]);
+        }
+
+        $this->actingAs($this->admin);
+
+        Livewire::test(LeadsIndex::class)
+            ->assertSee('Mostrando 1 a')
+            ->call('gotoPage', 2)
+            ->assertSee('Mostrando 51 a');
+    }
+
     public function test_admin_toggles_contacted(): void
     {
         $lead = $this->makeLead();
