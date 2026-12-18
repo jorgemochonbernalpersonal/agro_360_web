@@ -39,3 +39,13 @@ Nuevos candidatos (iteración 3)
 - ADMIN-COMP-02 [requiere autorización] Nombre accesible por defecto en `x-agro.action-button` (91 vistas, todos los roles).
 - ADMIN-SEC-08 [requiere autorización] Registrar `check.can_login` como middleware persistente de Livewire.
 - ADMIN-FACT-01 Dependencias de Admin respecto a la futura facturación: solo documentadas en `integration.md`; sin cambios.
+
+## Pendiente tras la cuarta iteración
+- No iniciadas en esta iteración: ADMIN-COMP-01 (seis tablas HTML crudas), ADMIN-COMP-02 (`x-agro.action-button`, ~91 consumidores, commit propio), ADMIN-UX-05 (columna de acciones a 1440 px, filtros y búsqueda global a 390 px), ADMIN-UX-AUDIT-02 (revisión visual con Playwright), ADMIN-TEST-03 (Notificaciones, API Admin, SecurityLog, Anuncios, Health, CannedResponses) y la revisión independiente de ADMIN-BUG-03 (Soporte).
+- Scheduler: la ejecución asíncrona de comandos de admin sigue solo documentada (sin cambios).
+- ADMIN-SESSION-01: decisión A/B/C/D en `session-analysis.md`; faltan datos de despliegue (driver y vida de sesión reales).
+- Política de contraseñas: contraseña de firma digital (`WithSettingsSignature`), textos estáticos «Mínimo 8 caracteres», asimetría web/API, `beta_end_date` de la API Admin sin alinear.
+- Mantenimiento y módulos: solo propuestas.
+- Registro: la rama Apple no tiene test de ejecución (requiere JWT firmado); la API `/register` no activa fantasmas.
+- Rutas con solo `auth` sin `check.can_login` (cambio de contraseña obligatorio, verificación de email, `stop-impersonate`) no están cubiertas por SEC-08.
+- Read-only admins cuentan como admins activos; `Duplicates::merge` no usa transacción (preexistente).

@@ -23,3 +23,20 @@
 CatalogsManagement 2/6 · CsvExportSafety 9/30 · DashboardMetrics 3/8 · FailedJobsManagement 8/18 · GlobalSearch 4/7 · OrganizationsManagement 5/21 · ReadOnlyAdminSharedWrites 8/25 · Subscriptions 10/11 · SupportManagement 8/22 · ToolLeads 7/17 · UserManagementHardening 7/15 · UserManagement 11/22 (tests/aserciones). Total tests/Feature/Admin: 82 tests, 202 aserciones. Relacionados: CheckRoleMiddleware 11/15, SupportTicket (unit) 24/48, NavigationMenu 24/113. Fallos 0, errores 0, omitidos 0, preexistentes 0. Un fichero de Support/ToolLeads tardó varios minutos por carga de la máquina. No se ejecutó la suite completa del proyecto ni PHPStan global.
 
 Comprobaciones: Pint y PHPStan (sin errores) sobre lo tocado; regresión `UserManagementTest` 11, `ReadOnlyAdminSharedWritesTest` 8. No se ejecutó la suite completa.
+
+## Cuarta iteración (commits locales, sin push)
+| Unidad | Commit | Resultado |
+|---|---|---|
+| ADMIN-SEC-08 | `16c88e2e` | `check.can_login` también en acciones Livewire (middleware persistente) |
+| ADMIN-SEC-07 | `03027b8b` | política única `UserDeactivationGuard` (web y API); API 200→422 al desactivar a otro admin o quitar el rol de admin |
+| ADMIN-SEC-07b | `78cf70e7` | `Approvals::reject/approve` solo sobre pendientes no admin; `Duplicates::merge` rechaza fusionar una cuenta consigo misma; los comandos `users:delete-unverified` (programado a diario) y `users:cleanup-unverified` ya no borran administradores sin verificar |
+| ADMIN-SESSION-01 | `69eb8f7f` | investigación en `session-analysis.md`; sin cambios de código |
+| ADMIN-SET-BETA-01 | `d7a1ac22` | fecha histórica conservable; cambiarla o conceder beta exige fecha futura; estado «Beta vencida/vigente» |
+| ADMIN-SET-REGISTRATION-01 | `072bc4e7` | `registration_open` operativo para altas públicas nuevas (web, API, Google/Apple) |
+| ADMIN-SET-PASSWORD-01 | `3fbaa571` | `PasswordPolicy` central; suelo 8; la API nunca baja de 10 |
+| ADMIN-SET-01 (UI) | `0f71a1d0` | etiqueta «No operativo todavía» en mantenimiento, SILICIE y PAC |
+| ADMIN-SET-01 (docs) | `a0268b2d` | `settings-contracts.md` con matriz y propuestas de mantenimiento y módulos |
+| ADMIN-SEC-04 | `5e61f10b` | `admin_csv_exported` (actor, tipo, nº de registros, nombres de filtros; sin contenido) en las 6 exportaciones |
+
+Validación: `tests/Feature/Admin` 184 tests verdes (línea base de la iteración: 133); regresiones de login, logout, roles, cambio de contraseña obligatorio, `CheckCanLoginWebTest`, navegación y API de roles verdes.
+Fallos preexistentes comprobados contra la base (no causados por estos cambios): `ClaimAccountTest::test_activate_sets_email_verified_at` y 3 tests `verify_email` de `AuthApiTest`.
