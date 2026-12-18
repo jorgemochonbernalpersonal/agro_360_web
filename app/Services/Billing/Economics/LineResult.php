@@ -59,6 +59,20 @@ final class LineResult
         if (! array_is_list($this->taxes) || array_filter($this->taxes, fn ($t) => ! $t instanceof TaxAmount) !== []) {
             BillingArithmeticException::raise(BillingArithmeticException::INVALID_NUMBER, 'taxes');
         }
+        foreach ($this->taxes as $tax) {
+            $this->assertTax($tax, $max);
+        }
+    }
+
+    private function assertTax(TaxAmount $tax, int $max): void
+    {
+        if ($tax->amountCents > $max || $tax->amountCents < -$max) {
+            BillingArithmeticException::raise(BillingArithmeticException::LINE_LIMIT_EXCEEDED, 'tax', ['max' => $max]);
+        }
+        $expected = Rounding::divide(FixedPoint::multiply($tax->baseCents, $tax->concept->rate), BillingLimits::PERCENT_DIVISOR);
+        if ($tax->baseCents !== $this->base || $tax->amountCents !== $expected) {
+            BillingArithmeticException::raise(BillingArithmeticException::INVARIANT_VIOLATED, 'tax');
+        }
     }
 
     private function sumTaxes(TaxEffect $effect): int

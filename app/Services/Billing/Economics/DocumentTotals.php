@@ -16,10 +16,12 @@ final class DocumentTotals
         public readonly int $lineCount,
         public readonly array $breakdown = [],
     ) {
+        $this->assertShape();
         $expectedTotal = FixedPoint::subtract(FixedPoint::add($base, $added), $subtracted);
         $consistent = $base === FixedPoint::subtract($subtotal, $discount)
             && $total === $expectedTotal
-            && ($breakdown === [] || ($added === $this->sumRows(TaxEffect::Add) && $subtracted === $this->sumRows(TaxEffect::Subtract)));
+            && $added === $this->sumRows(TaxEffect::Add)
+            && $subtracted === $this->sumRows(TaxEffect::Subtract);
         if (! $consistent) {
             BillingArithmeticException::raise(BillingArithmeticException::INVARIANT_VIOLATED, 'document');
         }
@@ -49,6 +51,26 @@ final class DocumentTotals
             'subtracted' => FixedPoint::format($this->subtracted),
             'total' => FixedPoint::format($this->total),
         ];
+    }
+
+    private function assertShape(): void
+    {
+        if ($this->lineCount < 0 || $this->lineCount > BillingLimits::MAX_LINES) {
+            BillingArithmeticException::raise(BillingArithmeticException::OUT_OF_RANGE, 'lineCount');
+        }
+        if (! array_is_list($this->breakdown) || array_filter($this->breakdown, fn ($row) => ! $row instanceof TaxAmount) !== []) {
+            BillingArithmeticException::raise(BillingArithmeticException::INVALID_NUMBER, 'breakdown');
+        }
+        $values = [$this->subtotal, $this->discount, $this->base, $this->added, $this->subtracted, $this->total];
+        foreach ($this->breakdown as $row) {
+            array_push($values, $row->baseCents, $row->amountCents);
+        }
+        $max = BillingLimits::documentMaxCents();
+        foreach ($values as $value) {
+            if ($value > $max || $value < -$max) {
+                BillingArithmeticException::raise(BillingArithmeticException::DOCUMENT_LIMIT_EXCEEDED, 'document', ['max' => $max]);
+            }
+        }
     }
 
     private function sumRows(TaxEffect $effect): int

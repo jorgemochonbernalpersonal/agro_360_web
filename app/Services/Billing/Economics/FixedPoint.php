@@ -8,6 +8,13 @@ final class FixedPoint
 {
     private const MAX_DIGITS = 18;
 
+    private const OVERFLOW_CODES = [
+        BillingArithmeticException::INTEGER_OVERFLOW,
+        BillingArithmeticException::GROSS_OVERFLOW,
+        BillingArithmeticException::LINE_LIMIT_EXCEEDED,
+        BillingArithmeticException::DOCUMENT_LIMIT_EXCEEDED,
+    ];
+
     private const DECIMAL = '/\A-?[0-9]+(\.[0-9]+)?\z/';
 
     public static function parse(mixed $value, int $scale, int $maxIntDigits, string $field = 'value'): int
@@ -32,6 +39,9 @@ final class FixedPoint
 
     public static function format(int $value, int $scale = BillingLimits::MONEY_SCALE): string
     {
+        if ($scale < 0 || $scale > self::MAX_DIGITS) {
+            BillingArithmeticException::raise(BillingArithmeticException::OUT_OF_RANGE, 'scale');
+        }
         if ($value === PHP_INT_MIN) {
             BillingArithmeticException::raise(BillingArithmeticException::INTEGER_OVERFLOW, 'format');
         }
@@ -43,6 +53,9 @@ final class FixedPoint
 
     public static function negateDecimalString(string $value): string
     {
+        if (strlen($value) > BillingLimits::MAX_STRING_LENGTH) {
+            BillingArithmeticException::raise(BillingArithmeticException::OUT_OF_RANGE, 'decimal');
+        }
         if (preg_match(self::DECIMAL, $value) !== 1) {
             BillingArithmeticException::raise(BillingArithmeticException::INVALID_NUMBER, 'decimal');
         }
@@ -91,6 +104,9 @@ final class FixedPoint
 
     public static function multiply(int $a, int $b, int $max = PHP_INT_MAX, string $code = BillingArithmeticException::INTEGER_OVERFLOW): int
     {
+        if ($max < 1 || ! in_array($code, self::OVERFLOW_CODES, true)) {
+            BillingArithmeticException::raise(BillingArithmeticException::OUT_OF_RANGE, 'multiply');
+        }
         if ($a === 0 || $b === 0) {
             return 0;
         }
