@@ -4,7 +4,9 @@ namespace App\Livewire\Admin\Scheduler;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
@@ -48,10 +50,20 @@ class Index extends Component
         }
 
         try {
-            Artisan::call($command);
+            $exitCode = Artisan::call($command);
+
+            if ($exitCode !== 0) {
+                $this->auditRun($command, 'failed');
+                $this->dispatch('toast', message: __('El comando terminó con errores (código :code).', ['code' => $exitCode]), type: 'error');
+
+                return;
+            }
+
             Cache::put("scheduler.last_run.{$command}", now()->timestamp, now()->addDays(7));
+            $this->auditRun($command, 'ok');
             $this->dispatch('toast', message: 'Comando ejecutado.', type: 'success');
         } catch (\Throwable $e) {
+            $this->auditRun($command, 'failed');
             $this->dispatch('toast', message: __('Error: :message', ['message' => $e->getMessage()]), type: 'error');
         }
     }
@@ -79,5 +91,14 @@ class Index extends Component
                 'title' => 'Scheduler - Admin - Agro365',
                 'description' => 'Monitor de tareas programadas del sistema',
             ]);
+    }
+
+    private function auditRun(string $command, string $result): void
+    {
+        SecurityLogger::logSecurityEvent('scheduler_command_run', [
+            'admin_id' => Auth::id(),
+            'command' => $command,
+            'result' => $result,
+        ]);
     }
 }
