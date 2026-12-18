@@ -269,7 +269,7 @@ class Create extends Component
 
     protected function rules(): array
     {
-        return $this->invoiceCreateRules('harvest,service,product,other');
+        return $this->invoiceCreateRules('harvest,service,product,other', BillingEngineSelector::STANDARD_INVOICE);
     }
 
     protected function messages(): array

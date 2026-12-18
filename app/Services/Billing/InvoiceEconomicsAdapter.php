@@ -22,6 +22,12 @@ final class InvoiceEconomicsAdapter
 {
     public const NEGATIVE_NOT_ALLOWED = 'NEGATIVE_NOT_ALLOWED';
 
+    public const TAX_REFERENCE_INVALID = 'TAX_REFERENCE_INVALID';
+
+    public const NOT_POSITIVE = 'NOT_POSITIVE';
+
+    public const ABOVE_MAXIMUM = 'ABOVE_MAXIMUM';
+
     private const VALIDATION_CODES = [
         BillingArithmeticException::INVALID_NUMBER,
         BillingArithmeticException::FLOAT_NOT_ALLOWED,
@@ -32,13 +38,17 @@ final class InvoiceEconomicsAdapter
         BillingArithmeticException::DOCUMENT_LIMIT_EXCEEDED,
         BillingArithmeticException::TOO_MANY_LINES,
         self::NEGATIVE_NOT_ALLOWED,
+        self::TAX_REFERENCE_INVALID,
+        self::NOT_POSITIVE,
+        self::ABOVE_MAXIMUM,
     ];
 
-    private const LABELS = [
-        'quantity' => 'cantidad',
-        'unit_price' => 'precio unitario',
-        'discount' => 'descuento',
-        'rate' => 'tipo impositivo',
+    private const FIELDS = [
+        'quantity' => [BillingLimits::SCALE_QUANTITY, BillingLimits::QUANTITY_INT_DIGITS],
+        'unit_price' => [BillingLimits::SCALE_PRICE, BillingLimits::PRICE_INT_DIGITS],
+        'discount' => [BillingLimits::SCALE_PERCENT, BillingLimits::PERCENT_INT_DIGITS],
+        'tax_rate' => [BillingLimits::SCALE_PERCENT, BillingLimits::PERCENT_INT_DIGITS],
+        'subtotal' => [2, BillingLimits::PRICE_INT_DIGITS],
     ];
 
     private EconomicEngine $engine;
@@ -64,8 +74,43 @@ final class InvoiceEconomicsAdapter
             $tax = $taxRatesById->get($item['tax_id'] ?? null);
             $results[] = $this->guard($index, fn () => $this->engine->calculateLine($this->input($item, $tax)));
         }
-        $totals = $this->guard(null, fn () => $this->engine->totals($results));
 
+        return $this->totalsArray($this->guard(null, fn () => $this->engine->totals($results)));
+    }
+
+    public function flat(mixed $subtotal, mixed $taxRate): array
+    {
+        return $this->guard(null, function () use ($subtotal, $taxRate) {
+            $cents = $this->field($subtotal, 'subtotal');
+            $rate = $this->field($taxRate, 'tax_rate');
+            $this->assertNotNegative(['subtotal' => $cents, 'tax_rate' => $rate]);
+            $concept = TaxConcept::fromString(TaxKind::Vat, FixedPoint::format($rate, BillingLimits::SCALE_PERCENT), TaxEffect::Add);
+            $input = new LineInput(1000, $cents * 100, 0, [$concept]);
+
+            return $this->totalsArray($this->engine->totals([$this->engine->calculateLine($input)]));
+        });
+    }
+
+    public function fieldError(mixed $value, string $field, bool $positive = false, ?int $maximum = null): ?string
+    {
+        try {
+            $scaled = $this->field($value, $field);
+            $this->assertNotNegative([$field => $scaled]);
+            if ($positive && $scaled === 0) {
+                throw new BillingArithmeticException(self::NOT_POSITIVE, $field);
+            }
+            if ($maximum !== null && $scaled > $maximum) {
+                throw new BillingArithmeticException(self::ABOVE_MAXIMUM, $field);
+            }
+
+            return null;
+        } catch (BillingArithmeticException $e) {
+            return in_array($e->errorCode, self::VALIDATION_CODES, true) ? ucfirst(EconomicInputMessages::for($e)) : 'Valor no válido.';
+        }
+    }
+
+    private function totalsArray(DocumentTotals $totals): array
+    {
         return [
             'gross_subtotal' => FixedPoint::format($totals->subtotal),
             'discount_amount' => FixedPoint::format($totals->discount),
@@ -78,16 +123,39 @@ final class InvoiceEconomicsAdapter
 
     private function input(array $item, ?Tax $tax): LineInput
     {
-        $quantity = $this->scaled($item['quantity'] ?? null, BillingLimits::SCALE_QUANTITY, BillingLimits::QUANTITY_INT_DIGITS, 'quantity');
-        $price = $this->scaled($item['unit_price'] ?? null, BillingLimits::SCALE_PRICE, BillingLimits::PRICE_INT_DIGITS, 'unit_price');
-        $discount = $this->scaled($item['discount_percentage'] ?? null, BillingLimits::SCALE_PERCENT, BillingLimits::PERCENT_INT_DIGITS, 'discount');
-        foreach (['quantity' => $quantity, 'unit_price' => $price, 'discount' => $discount] as $field => $value) {
+        $this->assertTaxReference($item['tax_id'] ?? null, $tax);
+        $quantity = $this->field($item['quantity'] ?? null, 'quantity');
+        $price = $this->field($item['unit_price'] ?? null, 'unit_price');
+        $discount = $this->field($item['discount_percentage'] ?? null, 'discount');
+        $this->assertNotNegative(['quantity' => $quantity, 'unit_price' => $price, 'discount' => $discount]);
+
+        return new LineInput($quantity, $price, $discount, $this->concepts($tax));
+    }
+
+    private function assertTaxReference(mixed $reference, ?Tax $tax): void
+    {
+        if ($reference === null || $reference === '') {
+            return;
+        }
+        if ($tax === null || (string) $tax->id !== (string) $reference) {
+            throw new BillingArithmeticException(self::TAX_REFERENCE_INVALID, 'tax_id');
+        }
+    }
+
+    private function assertNotNegative(array $values): void
+    {
+        foreach ($values as $field => $value) {
             if ($value < 0) {
                 throw new BillingArithmeticException(self::NEGATIVE_NOT_ALLOWED, $field);
             }
         }
+    }
 
-        return new LineInput($quantity, $price, $discount, $this->concepts($tax));
+    private function field(mixed $value, string $field): int
+    {
+        [$scale, $digits] = self::FIELDS[$field];
+
+        return $this->scaled($value, $scale, $digits, $field);
     }
 
     private function concepts(?Tax $tax): array
@@ -150,30 +218,8 @@ final class InvoiceEconomicsAdapter
         $field = $index === null ? $e->field : "items.{$index}.{$e->field}";
         $prefix = $index === null ? '' : 'Línea '.($index + 1).': ';
 
-        $message = $this->message($e);
+        $message = EconomicInputMessages::for($e);
 
         return new EconomicInputException($e->errorCode, $field, $prefix.($prefix === '' ? ucfirst($message) : $message));
-    }
-
-    private function message(BillingArithmeticException $e): string
-    {
-        $label = self::LABELS[$e->field] ?? 'valor';
-
-        return match ($e->errorCode) {
-            BillingArithmeticException::INVALID_NUMBER => "el campo {$label} no es un número válido.",
-            BillingArithmeticException::FLOAT_NOT_ALLOWED,
-            BillingArithmeticException::PRECISION_EXCEEDED => "el campo {$label} tiene más decimales de los admitidos.",
-            BillingArithmeticException::OUT_OF_RANGE,
-            BillingArithmeticException::GROSS_OVERFLOW => "el campo {$label} excede el máximo admitido.",
-            BillingArithmeticException::LINE_LIMIT_EXCEEDED => 'el importe de la línea supera el máximo de '.$this->euros(BillingLimits::lineMaxCents()).' €.',
-            BillingArithmeticException::DOCUMENT_LIMIT_EXCEEDED => 'el total del documento supera el máximo de '.$this->euros(BillingLimits::documentMaxCents()).' €.',
-            BillingArithmeticException::TOO_MANY_LINES => 'el documento no puede tener más de '.BillingLimits::MAX_LINES.' líneas.',
-            default => "el campo {$label} no puede ser negativo.",
-        };
-    }
-
-    private function euros(int $cents): string
-    {
-        return number_format(intdiv($cents, 100), 0, ',', '.').','.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }

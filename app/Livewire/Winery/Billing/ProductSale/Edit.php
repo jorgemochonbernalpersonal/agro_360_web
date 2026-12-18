@@ -262,7 +262,7 @@ class Edit extends Component
 
     protected function rules(): array
     {
-        return array_merge($this->productSaleBaseRules(allowArchivedLots: true), [
+        return array_merge($this->productSaleBaseRules(allowArchivedLots: true, flow: BillingEngineSelector::PRODUCT_SALE), [
             'payment_status' => 'required|in:unpaid,partial,paid',
         ]);
     }

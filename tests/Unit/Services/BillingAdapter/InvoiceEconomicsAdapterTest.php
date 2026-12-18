@@ -89,7 +89,7 @@ class InvoiceEconomicsAdapterTest extends TestCase
     public function test_totals_are_the_sum_of_rounded_lines(): void
     {
         $item = ['quantity' => '0.333', 'unit_price' => '1.0000', 'tax_id' => 1];
-        $totals = $this->adapter->totals([$item, $item, $item], new Collection([1 => $this->tax(21)]));
+        $totals = $this->adapter->totals([$item, $item, $item], new Collection([1 => $this->tax(21)->forceFill(['id' => 1])]));
 
         $this->assertSame('0.99', $totals['gross_subtotal']);
         $this->assertSame('0.00', $totals['discount_amount']);
@@ -143,7 +143,7 @@ class InvoiceEconomicsAdapterTest extends TestCase
         $this->assertFalse($selector->enabledFor(BillingEngineSelector::PRODUCT_SALE));
 
         config(['billing.engine_flows' => ['producer_sale', 'grape_purchase', 'harvest_sale']]);
-        $this->assertFalse($selector->enabledFor('producer_sale'));
+        $this->assertTrue($selector->enabledFor('producer_sale'));
         $this->assertFalse($selector->enabledFor('grape_purchase'));
         $this->assertFalse($selector->enabledFor('harvest_sale'));
     }

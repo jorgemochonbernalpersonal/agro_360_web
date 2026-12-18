@@ -2,11 +2,12 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Services\Billing\EconomicItemRules;
 use Illuminate\Support\Facades\Auth;
 
 trait WithProductSaleFormRules
 {
-    protected function productSaleBaseRules(bool $allowArchivedLots = false): array
+    protected function productSaleBaseRules(bool $allowArchivedLots = false, ?string $flow = null): array
     {
         return [
             'client_id' => [
@@ -39,10 +40,8 @@ trait WithProductSaleFormRules
                     }
                 },
             ],
-            'items.*.quantity' => 'required|numeric|min:0.001',
-            'items.*.unit_price' => 'required|numeric|min:0',
+            ...EconomicItemRules::lineRules($flow),
             'items.*.tax_id' => 'nullable|exists:taxes,id',
-            'items.*.discount_percentage' => 'nullable|numeric|min:0|max:100',
             'items.*.description' => 'nullable|string',
             'items.*.sku' => 'nullable|string|max:100',
         ];

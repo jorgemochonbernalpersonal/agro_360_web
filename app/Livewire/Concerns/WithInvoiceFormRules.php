@@ -2,11 +2,12 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Services\Billing\EconomicItemRules;
 use Illuminate\Support\Facades\Auth;
 
 trait WithInvoiceFormRules
 {
-    protected function invoiceCreateRules(string $conceptTypes): array
+    protected function invoiceCreateRules(string $conceptTypes, ?string $flow = null): array
     {
         return [
             'client_id' => [
@@ -30,9 +31,7 @@ trait WithInvoiceFormRules
             'items.*.name' => 'required|string|max:255',
             'items.*.description' => 'nullable|string',
             'items.*.sku' => 'nullable|string|max:255',
-            'items.*.quantity' => 'required|numeric|min:0.001',
-            'items.*.unit_price' => 'required|numeric|min:0',
-            'items.*.discount_percentage' => 'nullable|numeric|min:0|max:100',
+            ...EconomicItemRules::lineRules($flow),
             'items.*.tax_id' => 'nullable|exists:taxes,id',
             'items.*.unit' => 'nullable|string|max:20',
             'items.*.concept_type' => "nullable|in:{$conceptTypes}",

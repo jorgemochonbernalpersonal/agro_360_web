@@ -365,7 +365,7 @@ class Edit extends Component
             return $this->invoiceLockedRules();
         }
 
-        return $this->invoiceUnlockedBaseRules('harvest,service,product,other');
+        return $this->invoiceUnlockedBaseRules('harvest,service,product,other', BillingEngineSelector::STANDARD_INVOICE);
     }
 
     private function vatTotals(): array

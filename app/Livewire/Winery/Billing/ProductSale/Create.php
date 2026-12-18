@@ -243,7 +243,7 @@ class Create extends Component
 
     protected function rules(): array
     {
-        return array_merge($this->productSaleBaseRules(), [
+        return array_merge($this->productSaleBaseRules(flow: BillingEngineSelector::PRODUCT_SALE), [
             'client_address_id' => [
                 'required',
                 function ($attribute, $value, $fail) {

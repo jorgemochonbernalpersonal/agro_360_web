@@ -8,7 +8,9 @@ final class BillingEngineSelector
 
     public const PRODUCT_SALE = 'product_sale';
 
-    private const AUTHORIZED = [self::STANDARD_INVOICE, self::PRODUCT_SALE];
+    public const PRODUCER_SALE = 'producer_sale';
+
+    private const AUTHORIZED = [self::STANDARD_INVOICE, self::PRODUCT_SALE, self::PRODUCER_SALE];
 
     public function enabledFor(?string $flow): bool
     {
