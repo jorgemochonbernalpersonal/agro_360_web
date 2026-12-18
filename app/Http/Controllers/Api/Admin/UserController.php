@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\Admin\AdminUserResource;
 use App\Models\AdminNote;
 use App\Models\User;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -122,6 +123,14 @@ class UserController extends BaseApiController
             ])],
         ]);
 
+        if (isset($validated['role'])) {
+            $roleReason = app(UserDeactivationGuard::class)->roleChangeBlockReason($user, $validated['role']);
+
+            if ($roleReason !== null) {
+                abort(422, $roleReason);
+            }
+        }
+
         // Si cambia email, revocar verificación
         if (isset($validated['email']) && $validated['email'] !== $user->email) {
             $validated['email_verified_at'] = null;
@@ -189,8 +198,10 @@ class UserController extends BaseApiController
 
         $user = User::findOrFail($id);
 
-        if ($user->id === $admin->id) {
-            abort(422, __('No puedes desactivarte a ti mismo.'));
+        $reason = app(UserDeactivationGuard::class)->blockReason($admin, $user);
+
+        if ($reason !== null) {
+            abort(422, $reason);
         }
 
         $revoked = DB::transaction(function () use ($user) {

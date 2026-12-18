@@ -11,6 +11,7 @@ use App\Models\SupervisorViticulturist;
 use App\Models\SupervisorWinery;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use App\Services\UserStatisticsService;
 use Illuminate\Database\QueryException;
@@ -100,6 +101,14 @@ class Show extends Component
             'editEmail.unique' => __('Ya existe un usuario con este email.'),
             'editRole.required' => __('El rol es obligatorio.'),
         ]);
+
+        $roleReason = app(UserDeactivationGuard::class)->roleChangeBlockReason($this->user, $this->editRole);
+
+        if ($roleReason !== null) {
+            $this->toastError($roleReason);
+
+            return;
+        }
 
         $emailChanged = $this->editEmail !== $this->user->email;
 

@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\User;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -43,14 +44,10 @@ trait WithUserAdminActions
 
     protected function canToggleActive(User $user): bool
     {
-        if ($user->id === Auth::id()) {
-            $this->toastError(__('No puedes desactivarte a ti mismo.'));
+        $reason = app(UserDeactivationGuard::class)->blockReason(Auth::user(), $user);
 
-            return false;
-        }
-
-        if ($user->isAdmin()) {
-            $this->toastError(__('No puedes desactivar a otro administrador.'));
+        if ($reason !== null) {
+            $this->toastError($reason);
 
             return false;
         }
