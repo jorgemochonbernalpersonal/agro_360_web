@@ -24,6 +24,17 @@ class UsersListAccessibilityTest extends TestCase
             ->assertSeeHtml('aria-label="Activar usuario"');
     }
 
+    public function test_selection_checkboxes_and_the_beta_date_have_an_accessible_name(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now(), 'can_login' => true]);
+        User::factory()->create(['role' => 'winery', 'name' => 'Marta Prueba', 'email_verified_at' => now(), 'can_login' => true]);
+
+        Livewire::actingAs($admin)->test(Index::class)
+            ->assertSeeHtml('aria-label="Fecha de fin de beta"')
+            ->assertSeeHtml('aria-label="Seleccionar todos los usuarios de la página"')
+            ->assertSeeHtml('aria-label="Seleccionar a Marta Prueba"');
+    }
+
     public function test_secondary_row_actions_live_in_a_labelled_menu_without_losing_any_action(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now(), 'can_login' => true]);

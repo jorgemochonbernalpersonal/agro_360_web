@@ -26,7 +26,6 @@
 --}}
 
 <x-agro.modal :name="$name" :maxWidth="$maxWidth">
-    {{-- Header --}}
     <div class="px-6 py-4 border-b border-zinc-200">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -35,7 +34,7 @@
                 </div>
                 <h3 class="text-base font-semibold text-zinc-900">{{ $title ?? __('Filtros') }}</h3>
             </div>
-            <flux:button x-on:click="$dispatch('close-modal', '{{ $name }}')" variant="ghost" size="sm" icon="x-mark" />
+            <flux:button x-on:click="$dispatch('close-modal', '{{ $name }}')" variant="ghost" size="sm" icon="x-mark" aria-label="{{ __('Cerrar') }}" />
         </div>
     </div>
 

@@ -67,13 +67,13 @@
             </x-agro.filter-bar>
         </div>
 
-        {{-- Fecha fin beta configurable --}}
         <div class="px-6 pb-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-100 pt-3">
             <flux:icon icon="clock" class="size-3.5 flex-shrink-0" />
             <span>{{ __('Fecha fin beta para nuevas activaciones:') }}</span>
             <input
                 type="date"
                 wire:model.live="betaEndsAt"
+                aria-label="{{ __('Fecha de fin de beta') }}"
                 class="text-xs border border-zinc-200 rounded-md px-2 py-1 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500"
             />
         </div>
@@ -104,7 +104,6 @@
         </div>
         @endif
 
-        {{-- Tabla --}}
         <div class="overflow-x-auto border-t border-zinc-100">
             <table class="min-w-full divide-y divide-zinc-200">
                 <thead class="bg-zinc-50">
@@ -114,6 +113,7 @@
                                 type="checkbox"
                                 class="rounded border-zinc-300 text-agro-600 focus:ring-agro-500"
                                 x-data="{}"
+                                aria-label="{{ __('Seleccionar todos los usuarios de la página') }}"
                                 :checked="$wire.selectedUsers.length === {{ count($pageUserIds) }} && {{ count($pageUserIds) }} > 0"
                                 @change="$event.target.checked
                                     ? $wire.selectedUsers = @js($pageUserIds)
@@ -147,6 +147,7 @@
                                     type="checkbox"
                                     class="rounded border-zinc-300 text-agro-600 focus:ring-agro-500"
                                     wire:model.live="selectedUsers"
+                                    aria-label="{{ __('Seleccionar a :name', ['name' => $user->name]) }}"
                                     value="{{ $user->id }}"
                                 />
                             </x-agro.table-cell>
