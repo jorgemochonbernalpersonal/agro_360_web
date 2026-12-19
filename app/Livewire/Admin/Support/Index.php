@@ -260,7 +260,7 @@ class Index extends Component
             'closed' => (clone $realBase)->where('status', 'closed')->count(),
         ];
 
-        $cannedResponses = \Illuminate\Support\Facades\Schema::hasTable('canned_responses')
+        $cannedResponses = \Illuminate\Support\Facades\Schema::hasTable('support_canned_responses')
             ? CannedResponse::orderBy('sort_order')->orderBy('title')->get(['id', 'title', 'category'])
             : collect();
 

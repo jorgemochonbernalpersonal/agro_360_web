@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CannedResponse extends Model
 {
+    protected $table = 'support_canned_responses';
+
     protected $fillable = ['admin_id', 'title', 'body', 'category', 'sort_order'];
 
     protected $casts = [
