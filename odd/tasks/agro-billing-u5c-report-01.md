@@ -28,7 +28,7 @@ Preservado: pertenencia (`mount` y guardia), clientes y referencias (no se tocó
 
 - Feature: `tests/Feature/Producer` + `tests/Feature/Billing`: 266 tests, 665 aserciones, 1 fallo (`MixedInvoiceEditTest`, preexistente), 1 Incomplete (borradores API, fuera de alcance), 0 errores.
 - Tests nuevos del Productor: emisión asigna el siguiente número una vez; pantalla obsoleta no reemite ni consume contador; la guardia rechaza propietario y tipo ajenos.
-- Concurrencia: doble emisión del Productor consume exactamente un número (tras corregir mi propia barrera: `for update` dejaba esperando al compañero bloqueado). Subconjunto repetido: 7 tests, 89 aserciones, exit 0, más 3 pasadas previas sin fallos. Hay una suite completa de 60 tests de U5-B; no se repitió entera tras estos cambios, solo el subconjunto afectado.
+- Concurrencia: doble emisión del Productor consume exactamente un número (tras corregir mi propia barrera: `for update` dejaba esperando al compañero bloqueado). Subconjunto repetido: 7 tests, 89 aserciones, exit 0, más 3 pasadas previas sin fallos. Verificación posterior (2026-12-19, sobre `e82cc5f9`): como el arnés compartido cambió en `5d3e0a98`, se repitió la suite completa de concurrencia en una base desechable propia (MariaDB 10.11, puerto 3391): 62 tests, 931 aserciones, exit 0, en primer plano. Es una sola pasada.
 - Regresiones: ver informe de U5-B. Los seis fallos preexistentes siguen identificados y no se atribuyen a U5-B ni a U5-C.
 - Estática: Pint `--test` (6 archivos), PHPStan (archivo de aplicación modificado) y `php -l` limpios; `git diff --check` limpio.
 
