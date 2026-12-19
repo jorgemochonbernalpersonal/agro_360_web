@@ -80,20 +80,31 @@ class AccountRetentionTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $winery->id]);
     }
 
-    public function test_a_pending_notebook_request_does_not_retain_an_empty_account(): void
+    public static function requestParties(): array
     {
-        $winery = $this->makeUser('winery');
-        $ghost = $this->makeUser('viticulturist', false);
+        return [
+            'requesting winery' => ['winery'],
+            'requested grower' => ['viticulturist'],
+        ];
+    }
+
+    #[DataProvider('requestParties')]
+    public function test_a_pending_notebook_request_does_not_retain_an_empty_account(string $party): void
+    {
+        $accounts = [
+            'winery' => $this->makeUser('winery'),
+            'viticulturist' => $this->makeUser('viticulturist', false),
+        ];
         DB::table('notebook_access_requests')->insert([
-            'winery_id' => $winery->id,
-            'viticulturist_id' => $ghost->id,
+            'winery_id' => $accounts['winery']->id,
+            'viticulturist_id' => $accounts['viticulturist']->id,
             'requested_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        $this->assertNull($this->service()->delete($ghost));
-        $this->assertNull($this->service()->delete($winery));
+        $this->assertNull($this->service()->delete($accounts[$party]));
+        $this->assertDatabaseMissing('users', ['id' => $accounts[$party]->id]);
     }
 
     public function test_every_classified_reference_exists_in_the_schema(): void
