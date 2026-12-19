@@ -83,3 +83,7 @@ Recomendación [REC, no decisión]: tratar la numeración de rectificativas como
 ## 10. No se hace ahora
 
 No se modifica `app/`, no se crean migraciones, no se toca producción.
+
+## Estado tras U5-B (2026-12-19)
+
+Corregido. La numeración `R-` toma su número de una fila de serie (sin `count(*) … for update` sobre un rango), con lo que desaparece el interbloqueo 1213 entre rectificaciones de facturas distintas: las dos ahora terminan con números consecutivos (probado con dos procesos). `confirmCorrective` comprueba en servidor que el original esté emitido, no sea rectificativa y no tenga rectificativa, bajo el bloqueo de la factura. La rectificativa de Bodega relee y bloquea el original, por lo que dos envíos simultáneos crean un único documento; sigue numerándose con `FAC-` (D7 abierta). No se añadió ninguna restricción única en `corrected_invoice_id`, para no fijar una política provisional.

@@ -147,3 +147,7 @@ Necesita autorización de la tabla nueva. Orden, cada paso con su commit:
 ## 17. Estado final de Git y limitaciones
 
 Commits y estado: ver el mensaje final de la sesión. Limitaciones: pruebas solo con MariaDB 10.11.18 y `REPEATABLE-READ`; datos sintéticos; no se midió producción; los seis fallos preexistentes no se investigaron; la suite de concurrencia completa no se repitió tras la última clase añadida.
+
+## Actualización tras U5-B (2026-12-19)
+
+Los defectos de §8–9 que U5-B resuelve (doble emisión del listado, `Edit::markAsSent` sobre emitida, hueco en `R-`, rectificativa de rectificativa, doble rectificativa de Bodega, interbloqueo del rango) están corregidos y sus pruebas de aceptación activadas; los diagnósticos correspondientes se sustituyeron. Siguen abiertos los borradores API (F, G) y la hipótesis E.

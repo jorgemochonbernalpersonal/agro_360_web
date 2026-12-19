@@ -799,3 +799,7 @@ Ninguna está tomada. Las recomendaciones son argumentos, no aprobaciones. Evide
 ## Nota de estado tras AGRO-BILLING-U4 (2026-12-18)
 
 Consumidores ya conectados al adaptador común (con interruptor, apagado por defecto): factura estándar del Viticultor, venta de producto web, Productor (cálculo) y API móvil de venta de vino (documentos planos). Pendientes de migrar: compra de uva y venta de cosecha (D5/D6). Ver la matriz en `agro-billing-u4-report-01.md` §4.
+
+## Nota de estado tras AGRO-BILLING-U5-B (2026-12-19)
+
+La numeración documental tiene ahora un núcleo común: la tabla aditiva `document_series` (una fila por emisor, serie y año) y el servicio `DocumentNumberAllocator`, que asigna el siguiente número bajo bloqueo de esa única fila, al final del orden de bloqueos, y dentro de la transacción del consumidor. Solo la serie `R-` del Viticultor lo usa; `FAC-`, `HS-` y `GP-` siguen con sus contadores. `InvoiceEmissionGuard` bloquea y relee el estado persistido del documento antes de emitirlo o rectificarlo. Detalle en `agro-billing-u5b-report-01.md`.

@@ -435,3 +435,11 @@ El adaptador ganó `flat()` (documento plano) y `fieldError()`; rechaza referenc
 | Pendientes de diseño | `DocumentNumberAllocator`, `InvoiceSnapshotBuilder`, adaptador de lectura de convención | ver `agro-billing-numbering-design-01.md` §6-7 y `agro-billing-historical-compatibility-01.md` §6 |
 
 No se crearon componentes en esta intervención.
+
+## Anexo: clases creadas en AGRO-BILLING-U5-B (2026-12-19)
+
+- `App\Models\DocumentSeries` y tabla `document_series` (`user_id`, `series`, `year`, `last_number`, `UNIQUE(user_id, series, year)`).
+- `App\Services\DocumentNumberAllocator`: `next(userId, series, year)` exige transacción abierta, inicializa con el mayor sufijo numérico histórico, bloquea solo su fila y rechaza (sin avanzar) un número ya ocupado. No calcula importes, no emite, no mueve existencias, no autoriza.
+- `App\Services\InvoiceEmissionGuard`: `lockDraftForEmission`, `lockForRectification` y `assertRectifiable`; política única de «borrador emitible» y «factura rectificable» (emitida, no rectificativa, sin rectificativa asociada).
+- `App\Exceptions\DocumentNumberException`: errores de numeración con mensaje propio, distinto del de existencias.
+- `InvoiceObserver::updating` impide cambiar el número de una factura que ya no es borrador.

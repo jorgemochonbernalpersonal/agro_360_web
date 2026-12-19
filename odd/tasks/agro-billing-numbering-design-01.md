@@ -187,3 +187,7 @@ Ver `agro-billing-components-01.md`. Piezas disponibles: motor económico (`Serv
 3. **El orden de bloqueos es parte del diseño.** El recurso más disputado se toma el último.
 4. **Una hipótesis no es una causa.** Antes de cambiar el código se reproduce el interbloqueo y se lee el estado del motor.
 5. **No hay que reescribir lo que funciona.** Un único punto de entrada puede envolver los contadores verificados sin sustituirlos.
+
+## Actualización tras U5-B (2026-12-19)
+
+El diseño de §6–8 se implementó para la serie `R-` (flujo K): `document_series` + `DocumentNumberAllocator` (inicialización por máximo sufijo, no por recuento) y `InvoiceEmissionGuard` para los flujos A, B, D, H y K. Matriz de consumidores actualizada: A, B, C/D (D ya bloqueaba), H y K con relectura bajo bloqueo del estado persistido; K con serie común; E (observer) queda protegido frente a sobrescritura pero su doble numeración sigue siendo hipótesis; F, G, I, J sin cambios. D7 sigue abierta.

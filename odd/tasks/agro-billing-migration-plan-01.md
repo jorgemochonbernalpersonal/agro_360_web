@@ -345,3 +345,7 @@ Hallazgos que cambian el plan: el cliente móvil es compatible con el contrato a
 ## U5-A (2026-12-18) — Numeración común, primera fase
 
 Pruebas y documentación, sin cambios en `app/`. Informe: `agro-billing-u5a-report-01.md`. La causa del interbloqueo de la rectificativa del viticultor queda confirmada (recuento con rango tras el bloqueo de la factura) y se reproducen cuatro defectos más (doble emisión desde el listado, `markAsSent` sobre emitida, doble rectificativa de bodega, rectificativa de rectificativa). Siguiente: U5-B, tabla de series y `DocumentNumberAllocator`, empezando por `R-` y la guardia de emisión; necesita autorizar la migración aditiva.
+
+## U5-B (2026-12-19) — Numeración común: tabla de series, serie R- y guardia de emisión
+
+Implementado: migración aditiva `2026_12_18_100001_create_document_series_table`, `DocumentNumberAllocator`, `InvoiceEmissionGuard`, serie `R-` del Viticultor sobre el allocator, protección de emisión única (listado, edición, venta de producto), protección del número definitivo en el observer y creación única de rectificativas de Bodega (que sigue en la serie `FAC-`). Pruebas de aceptación de U5-A activadas (sin `markTestIncomplete` salvo el de borradores API, fuera de alcance). Pendiente fuera de U5-B: borradores API, serie propia de rectificativas de Bodega (D7), año del número, migrar `FAC-`/`HS-`/`GP-`, retirada de contadores. Detalle y estrategia de despliegue en `agro-billing-u5b-report-01.md`.
