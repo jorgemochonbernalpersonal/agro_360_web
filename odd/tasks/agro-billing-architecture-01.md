@@ -803,3 +803,7 @@ Consumidores ya conectados al adaptador común (con interruptor, apagado por def
 ## Nota de estado tras AGRO-BILLING-U5-B (2026-12-19)
 
 La numeración documental tiene ahora un núcleo común: la tabla aditiva `document_series` (una fila por emisor, serie y año) y el servicio `DocumentNumberAllocator`, que asigna el siguiente número bajo bloqueo de esa única fila, al final del orden de bloqueos, y dentro de la transacción del consumidor. Solo la serie `R-` del Viticultor lo usa; `FAC-`, `HS-` y `GP-` siguen con sus contadores. `InvoiceEmissionGuard` bloquea y relee el estado persistido del documento antes de emitirlo o rectificarlo. Detalle en `agro-billing-u5b-report-01.md`.
+
+## Actualización tras U5-C (2026-12-19)
+
+El Productor se incorpora a la guardia común de emisión. Contrato de bloqueos observado: factura → `invoicing_settings` → (observer) cosechas → contenedores en la emisión; factura → cosechas → contenedores → serie en la rectificativa del viticultor. Pendientes: emisión común única, fin de los contadores antiguos, protección de persistencia del número definitivo y entrega repetida del Productor (unidad aparte).

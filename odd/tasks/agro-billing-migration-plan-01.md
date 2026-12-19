@@ -349,3 +349,11 @@ Pruebas y documentación, sin cambios en `app/`. Informe: `agro-billing-u5a-repo
 ## U5-B (2026-12-19) — Numeración común: tabla de series, serie R- y guardia de emisión
 
 Implementado: migración aditiva `2026_12_18_100001_create_document_series_table`, `DocumentNumberAllocator`, `InvoiceEmissionGuard`, serie `R-` del Viticultor sobre el allocator, protección de emisión única (listado, edición, venta de producto), protección del número definitivo en el observer y creación única de rectificativas de Bodega (que sigue en la serie `FAC-`). Pruebas de aceptación de U5-A activadas (sin `markTestIncomplete` salvo el de borradores API, fuera de alcance). Pendiente fuera de U5-B: borradores API, serie propia de rectificativas de Bodega (D7), año del número, migrar `FAC-`/`HS-`/`GP-`, retirada de contadores. Detalle y estrategia de despliegue en `agro-billing-u5b-report-01.md`.
+
+## Actualización tras U5-C (2026-12-19)
+
+**Matriz de consumidores y requisitos de activación**: ver la matriz de `agro-billing-numbering-design-01.md` (sección «Actualización tras U5-C»). El Productor emite ya con la guardia común; sigue pendiente el resto de consumidores.
+
+**Requisitos de activación del nuevo mecanismo** (sin cambios en BILLING_ENGINE_FLOWS, que permanece apagado): migración `document_series` aplicada sin datos; informe previo de solo lectura de irregularidades `R-` por emisor; decisiones D5, D6, D7 y política de series (continuidad entre años) cerradas por el propietario antes de activar series nuevas; revisión fiscal independiente; procedimiento de recuperación cuando existe un número mayor que `last_number` (el allocator se niega a avanzar). Numeración y guardia funcionan con independencia del motor económico.
+
+**Siguiente unidad**: servicio común de emisión que reutilice motor, adaptador, validaciones, allocator, guardia y libro de existencias; unidad separada `PRODUCER-INVOICE-DELIVERY-INTEGRITY-01` para la entrega repetida.

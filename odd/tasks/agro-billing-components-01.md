@@ -443,3 +443,10 @@ No se crearon componentes en esta intervención.
 - `App\Services\InvoiceEmissionGuard`: `lockDraftForEmission`, `lockForRectification` y `assertRectifiable`; política única de «borrador emitible» y «factura rectificable» (emitida, no rectificativa, sin rectificativa asociada).
 - `App\Exceptions\DocumentNumberException`: errores de numeración con mensaje propio, distinto del de existencias.
 - `InvoiceObserver::updating` impide cambiar el número de una factura que ya no es borrador.
+
+## Consumidores reales tras U5-C (2026-12-19)
+
+- `DocumentNumberAllocator`: solo `WithCorrectiveInvoice` (serie `R-` del viticultor). No es un servicio general de facturación.
+- `InvoiceEmissionGuard`: `Viticulturist\Invoices\Index::confirmEmitir`, `Viticulturist\Invoices\Edit::markAsSent`, `WithEmitirModal` (Bodega), `WithProducerInvoiceStatuses::markAsSent` (Productor, U5-C), `WithCorrectiveModal` (Bodega, `lockForRectification`) y `WithCorrectiveInvoice` (`assertRectifiable`).
+- Duplicaciones restantes: el bloqueo y relectura del estado ya no está duplicado en los flujos A, B, C y D; sigue duplicado el uso de `generateAndIncrementInvoiceCode` en seis lugares y la numeración del observer. Mecanismos antiguos pendientes de retirada: fallback numérico del observer, `wine_sale_seq`, contadores `harvest_sale_seq`/`grape_purchase_seq`.
+- Reutilización futura: la emisión común puede componer guardia + allocator + libro de existencias; el allocator necesita un adaptador de política por serie si los contadores del emisor han de migrar.

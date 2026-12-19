@@ -191,3 +191,34 @@ Ver `agro-billing-components-01.md`. Piezas disponibles: motor económico (`Serv
 ## Actualización tras U5-B (2026-12-19)
 
 El diseño de §6–8 se implementó para la serie `R-` (flujo K): `document_series` + `DocumentNumberAllocator` (inicialización por máximo sufijo, no por recuento) y `InvoiceEmissionGuard` para los flujos A, B, D, H y K. Matriz de consumidores actualizada: A, B, C/D (D ya bloqueaba), H y K con relectura bajo bloqueo del estado persistido; K con serie común; E (observer) queda protegido frente a sobrescritura pero su doble numeración sigue siendo hipótesis; F, G, I, J sin cambios. D7 sigue abierta.
+
+## Actualización tras U5-C (2026-12-19)
+
+**Matriz de consumidores (estado real)**
+
+| Flujo | Contador | Guardia de emisión | Estado |
+|---|---|---|---|
+| A viticultor, listado | `invoicing_settings` (`FAC-`) | `lockDraftForEmission` | protegido |
+| B viticultor, `Edit::markAsSent` | `FAC-` | `lockDraftForEmission` | protegido |
+| C Productor, `markAsSent` | `FAC-` | `lockDraftForEmission` (tipo `producer_sale`) | protegido en U5-C |
+| D Bodega, venta de producto | `FAC-` | `lockDraftForEmission` | protegido |
+| E fallback del observer | `FAC-` | no | pendiente |
+| F, G API de Bodega | `FAC-` al crear borrador | no | pendiente |
+| H rectificativa Bodega | `FAC-` | `lockForRectification` | guardia sí, serie propia pendiente (D7) |
+| I `HS-`, J `GP-` | `users.*_seq` | transacción propia | pendiente |
+| K rectificativa viticultor | `document_series` (`R-`) | `assertRectifiable` | migrado en U5-B |
+
+El allocator solo se usa en K: los demás contadores son contadores del emisor, no series por año con inicialización por máximo histórico, y cambiarlos altera el formato o la continuidad. No se migraron.
+
+**D7, rectificativas de Bodega (diseño, sin activar)**
+- Formato actual: comparten `FAC-AAAA-NNNN` con las facturas normales y consumen el mismo contador.
+- Dependencias: `invoicing_settings.invoice_counter`, `UNIQUE(user_id, invoice_number)`, `WithCorrectiveModal`, el PDF y las exportaciones que muestran el número.
+- Continuidad histórica: las rectificativas existentes quedan con su `FAC-`; no se renumera.
+- Alternativa de transición: nuevas rectificativas de Bodega con `document_series` serie `R-` (o prefijo propio) desde una fecha de corte; el código ya la soporta con `DocumentNumberAllocator::next(userId, 'R-', year)` sin duplicar lógica. Hasta una decisión, no se activa.
+- Requisitos fiscales pendientes: si la serie rectificativa debe ser distinta, si puede compartir la de otro rol del mismo emisor y qué continuidad se exige. No decididos.
+
+**Identificador visible de borradores (solo diseño)**
+- Hoy los borradores API (F, G) consumen `FAC-` al crearse, y un borrador descartado deja hueco.
+- Propuesta: tres identidades. Interna: `invoices.id`. Visible de borrador: referencia no documental, por ejemplo `BOR-{id}` derivada del identificador interno (no consume contador y no puede colisionar). Definitivo: `invoice_number`, asignado solo al emitir por el servicio común.
+- Compatibilidad: la API móvil devuelve `invoice_number` en borradores; mientras exista el contrato actual se mantiene el comportamiento. La transición exige versionar el campo o añadir `draft_reference` de forma aditiva y que el cliente móvil lo acepte (M1 a M3). No se modifica contrato ni cliente.
+- Impacto a revisar antes de implementar: PDF, listados, exportaciones, búsquedas por número, integraciones y documentos históricos con número ya consumido.
