@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Models\Invoice;
 use App\Models\InvoicingSetting;
 use App\Services\ContainerStockService;
+use App\Services\InvoiceDeliveryGuard;
 use App\Services\InvoiceEmissionGuard;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Log;
  */
 trait WithProducerInvoiceStatuses
 {
+    use PersistsInvoiceStatuses;
+
     public bool $showInvoiceModal = false;
 
     public string $invoice_date_modal = '';
@@ -108,14 +111,9 @@ trait WithProducerInvoiceStatuses
 
         try {
             app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () use ($newStatus) {
+                app(InvoiceDeliveryGuard::class)->assertCanMove($this->invoice, $newStatus);
                 $this->invoice->load('items.harvest', 'items.wineLot');
 
-                // Solo se mueve aquí el stock de producto/vino embotellado: los
-                // items de cosecha los gestiona InvoiceObserver::handleDeliveryStatusChange()
-                // al disparar el update() de delivery_status de abajo. Llamar también
-                // a UnifiedStockService::confirmDelivery()/cancelDelivery() aquí
-                // duplicaría ese movimiento de stock de cosecha (doble alta/baja de
-                // available_qty/sold_qty y de la capacidad física del contenedor).
                 if (! $this->invoice->corrective) {
                     ProductStockService::moveForInvoice(
                         $this->invoice,
@@ -203,29 +201,5 @@ trait WithProducerInvoiceStatuses
                 ? $e->getMessage()
                 : __('Error al facturar. Inténtalo de nuevo.'));
         }
-    }
-
-    // ── Persistence helpers ───────────────────────────────────────────────────
-
-    private function persistStatuses(): void
-    {
-        app(ContainerStockService::class)->withInvoiceLocked($this->invoice, fn () => $this->invoice->update([
-            'delivery_status' => $this->delivery_status,
-            'payment_status' => $this->payment_status,
-            'payment_type' => $this->payment_type ?: null,
-            'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]));
-        $this->invoice->refresh();
-        $this->toastSuccess(__('Estados actualizados correctamente.'));
-    }
-
-    private function persistPaymentStatus(): void
-    {
-        app(ContainerStockService::class)->withInvoiceLocked($this->invoice, fn () => $this->invoice->update([
-            'payment_status' => $this->payment_status,
-            'payment_type' => $this->payment_type ?: null,
-            'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]));
-        $this->invoice->refresh();
     }
 }
