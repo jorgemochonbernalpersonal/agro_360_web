@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 
-use App\Models\Invoice;
 use App\Models\InvoicingSetting;
+use App\Services\InvoiceEmissionGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -65,19 +65,7 @@ trait WithEmitirModal
 
         try {
             DB::transaction(function () use ($emitirId, &$invoiceNumber) {
-                // Re-fetch con lockForUpdate() dentro de la transacción: si dos
-                // submits concurrentes llegan aquí, el segundo espera a que el
-                // primero confirme, relee status='sent' y aborta sin consumir
-                // un número de más (evita huecos en la numeración correlativa).
-                $locked = Invoice::where('id', $emitirId)
-                    ->where('user_id', Auth::id())
-                    ->where('invoice_type', 'wine_sale')
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $locked || $locked->status !== 'draft') {
-                    throw new \RuntimeException(__('La factura ya no está en borrador.'));
-                }
+                $locked = app(InvoiceEmissionGuard::class)->lockDraftForEmission($emitirId, Auth::id(), 'wine_sale');
 
                 $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
                 $invoiceNumber = $settings->generateAndIncrementInvoiceCode();

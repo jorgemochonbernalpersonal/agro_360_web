@@ -2,6 +2,7 @@
 
 namespace Tests\Concurrency;
 
+use App\Models\DocumentSeries;
 use App\Models\Invoice;
 use App\Models\InvoicingSetting;
 use App\Models\User;
@@ -57,50 +58,50 @@ class NumberingRaceTest extends ConcurrencyTestCase
         $this->assertSame(1, Invoice::where('user_id', $this->winery->id)->where('invoice_number', 'DUP-2026-0001')->count());
     }
 
-    public function test_diagnostic_rectifications_of_different_invoices_keep_integrity_even_if_one_is_lost(): void
+    public function test_two_rectifications_of_different_invoices_both_succeed_with_consecutive_numbers(): void
     {
-        [$first, $second] = [$this->sentInvoiceWithLine(), $this->sentInvoiceWithLine()];
-
-        $this->raceNumbering(
-            ['action' => 'rectify', 'invoice' => $first->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
-            ['action' => 'rectify', 'invoice' => $second->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
-        );
-
-        $correctives = Invoice::where('user_id', $this->winery->id)->where('corrective', true)->get();
-        $this->assertGreaterThanOrEqual(1, $correctives->count());
-        $this->assertSame($correctives->count(), $correctives->pluck('invoice_number')->unique()->count());
-        foreach ($correctives as $corrective) {
-            $this->assertSame(1, $corrective->items()->count(), "Corrective {$corrective->invoice_number} must not be half-created.");
-        }
-        if (getenv('CONCURRENCY_VERBOSE')) {
-            fwrite(STDERR, "\nrectifications created: {$correctives->count()} of 2");
-        }
-    }
-
-    public function test_acceptance_two_rectifications_of_different_invoices_both_succeed(): void
-    {
-        $this->markTestIncomplete('Desired behavior pending AGRO-BILLING-RECTIFICATION-INTEGRITY-01: one of the two simultaneous rectifications is currently lost.');
-
         [$first, $second] = [$this->sentInvoiceWithLine(), $this->sentInvoiceWithLine()];
 
         $results = $this->raceNumbering(
-            ['action' => 'rectify', 'invoice' => $first->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
-            ['action' => 'rectify', 'invoice' => $second->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
+            ['action' => 'rectify', 'invoice' => $first->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'rectify', 'invoice' => $second->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
         );
 
+        $this->assertOverlapped($results);
         $this->assertSame(['ok', 'ok'], array_column($results, 'result'));
         $this->assertSame(2, Invoice::where('user_id', $this->winery->id)->where('corrective', true)->count());
+        $numbers = Invoice::whereIn('corrected_invoice_id', [$first->id, $second->id])->pluck('invoice_number')->sort()->values()->all();
+        $this->assertCount(2, $numbers);
+        $this->assertSame(1, (int) substr($numbers[1], -4) - (int) substr($numbers[0], -4));
+    }
+
+    public function test_two_rectifications_with_an_existing_series_row_both_succeed_without_deadlock(): void
+    {
+        [$first, $second] = [$this->sentInvoiceWithLine(), $this->sentInvoiceWithLine()];
+        DocumentSeries::create(['user_id' => $this->winery->id, 'series' => 'R-', 'year' => 2026, 'last_number' => 7]);
+
+        $results = $this->raceNumbering(
+            ['action' => 'rectify', 'invoice' => $first->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'rectify', 'invoice' => $second->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+        );
+
+        $this->assertOverlapped($results);
+        $this->assertSame(['ok', 'ok'], array_column($results, 'result'));
+        $numbers = Invoice::whereIn('corrected_invoice_id', [$first->id, $second->id])->pluck('invoice_number')->sort()->values()->all();
+        $this->assertSame(['R-2026-0008', 'R-2026-0009'], $numbers);
     }
 
     public function test_two_rectifications_of_the_same_invoice_create_exactly_one_document(): void
     {
         $invoice = $this->sentInvoiceWithLine();
 
-        $this->raceNumbering(
-            ['action' => 'rectify', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
-            ['action' => 'rectify', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
+        $results = $this->raceNumbering(
+            ['action' => 'rectify', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'rectify', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
         );
 
+        $this->assertOverlapped($results);
         $this->assertSame(1, Invoice::where('corrected_invoice_id', $invoice->id)->count());
+        $this->assertMatchesRegularExpression('/^R-2026-\d{4}$/', Invoice::where('corrected_invoice_id', $invoice->id)->value('invoice_number'));
     }
 }

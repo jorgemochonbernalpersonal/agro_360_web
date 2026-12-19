@@ -10,39 +10,17 @@ class EmissionRaceTest extends ConcurrencyTestCase
 {
     use RacesNumbering;
 
-    public function test_diagnostic_double_emission_from_the_invoice_list_keeps_one_invoice_and_unique_numbers(): void
+    public function test_double_emission_from_the_invoice_list_consumes_exactly_one_number(): void
     {
         $invoice = $this->draft('standard');
         $before = (int) InvoicingSetting::getOrCreateForUser($this->winery->id)->invoice_counter;
 
-        $this->raceNumbering(
-            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoicing_settings'],
-            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoicing_settings'],
+        $results = $this->raceNumbering(
+            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
         );
 
-        $invoice->refresh();
-        $this->assertSame('sent', $invoice->status);
-        $this->assertNotEmpty($invoice->invoice_number);
-        $numbers = Invoice::where('user_id', $this->winery->id)->whereNotNull('invoice_number')->pluck('invoice_number');
-        $this->assertSame($numbers->count(), $numbers->unique()->count());
-        if (getenv('CONCURRENCY_VERBOSE')) {
-            $after = (int) InvoicingSetting::where('user_id', $this->winery->id)->value('invoice_counter');
-            fwrite(STDERR, "\nlist emission: number {$invoice->invoice_number}, counter consumed ".($after - $before));
-        }
-    }
-
-    public function test_acceptance_double_emission_from_the_invoice_list_consumes_exactly_one_number(): void
-    {
-        $this->markTestIncomplete('Desired behavior pending U5-B: the list emission reads the draft without locking it, so two simultaneous emissions consume two numbers.');
-
-        $invoice = $this->draft('standard');
-        $before = (int) InvoicingSetting::getOrCreateForUser($this->winery->id)->invoice_counter;
-
-        $this->raceNumbering(
-            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoicing_settings'],
-            ['action' => 'emit_index', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoicing_settings'],
-        );
-
+        $this->assertOverlapped($results);
         $this->assertSame($before + 1, (int) InvoicingSetting::where('user_id', $this->winery->id)->value('invoice_counter'));
     }
 
@@ -51,11 +29,12 @@ class EmissionRaceTest extends ConcurrencyTestCase
         $invoice = $this->draft('wine_sale');
         $before = (int) InvoicingSetting::getOrCreateForUser($this->winery->id)->invoice_counter;
 
-        $this->raceNumbering(
-            ['action' => 'emit_winery', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
-            ['action' => 'emit_winery', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'invoices.*for update'],
+        $results = $this->raceNumbering(
+            ['action' => 'emit_winery', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'emit_winery', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
         );
 
+        $this->assertOverlapped($results);
         $invoice->refresh();
         $this->assertSame('sent', $invoice->status);
         $this->assertMatchesRegularExpression('/^FAC-\d{4}-'.str_pad((string) $before, 4, '0', STR_PAD_LEFT).'$/', $invoice->invoice_number);

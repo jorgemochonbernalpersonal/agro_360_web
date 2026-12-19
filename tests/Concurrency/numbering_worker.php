@@ -23,8 +23,10 @@ if (! str_ends_with((string) config('database.connections.mariadb.database'), '_
 Auth::loginUsingId($spec['user']);
 $directory = dirname($specFile);
 $reached = false;
+$peerArrived = false;
+$waitedMs = 0;
 
-DB::listen(function ($query) use ($spec, $directory, &$reached) {
+DB::listen(function ($query) use ($spec, $directory, &$reached, &$peerArrived, &$waitedMs) {
     if ($reached || ! preg_match('#'.$spec['barrier'].'#i', $query->sql)) {
         return;
     }
@@ -34,6 +36,8 @@ DB::listen(function ($query) use ($spec, $directory, &$reached) {
     while (! file_exists("$directory/ready_{$spec['peer']}") && microtime(true) - $start < $spec['wait']) {
         usleep(20000);
     }
+    $peerArrived = file_exists("$directory/ready_{$spec['peer']}");
+    $waitedMs = (int) round((microtime(true) - $start) * 1000);
 });
 
 $number = null;
@@ -119,4 +123,4 @@ if ($result === 'ok' && $logged) {
     $result = 'logged: '.substr($logged[0], 0, 200);
 }
 
-echo json_encode(['result' => $result, 'number' => $number, 'reached' => $reached]);
+echo json_encode(['result' => $result, 'number' => $number, 'reached' => $reached, 'peer_arrived' => $peerArrived, 'waited_ms' => $waitedMs]);

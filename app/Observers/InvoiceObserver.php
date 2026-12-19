@@ -59,6 +59,13 @@ class InvoiceObserver
         $oldDeliveryStatus = $invoice->getOriginal('delivery_status');
         $newDeliveryStatus = $invoice->delivery_status;
 
+        if ($oldStatus !== 'draft'
+            && $invoice->isDirty('invoice_number')
+            && $invoice->getOriginal('invoice_number') !== null
+            && $invoice->getOriginal('invoice_number') !== '') {
+            throw new \RuntimeException(__('El número de una factura emitida no se puede modificar.'));
+        }
+
         // Prohibir cancelar una factura ya enviada/emitida formalmente
         // Los borradores (draft) sí se pueden cancelar aunque tengan número asignado
         if ($newStatus === 'cancelled' && $oldStatus === 'sent') {

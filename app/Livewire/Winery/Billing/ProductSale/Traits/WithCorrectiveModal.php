@@ -5,6 +5,7 @@ namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicingSetting;
+use App\Services\InvoiceEmissionGuard;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +97,9 @@ trait WithCorrectiveModal
 
         try {
             DB::transaction(function () use ($original, &$invoiceNumber) {
+                app(InvoiceEmissionGuard::class)->lockForRectification($original->id, Auth::id());
+                $original->refresh();
+
                 $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
                 $invoiceNumber = $settings->generateAndIncrementInvoiceCode();
 

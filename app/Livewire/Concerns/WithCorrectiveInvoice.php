@@ -5,8 +5,9 @@ namespace App\Livewire\Concerns;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Services\ContainerStockService;
+use App\Services\DocumentNumberAllocator;
+use App\Services\InvoiceEmissionGuard;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 trait WithCorrectiveInvoice
@@ -77,6 +78,13 @@ trait WithCorrectiveInvoice
             return;
         }
 
+        if ($original->corrective) {
+            $this->toastError(__('Una rectificativa no puede rectificarse a sí misma.'));
+            $this->closeCorrectiveModal();
+
+            return;
+        }
+
         if (Invoice::where('corrected_invoice_id', $original->id)->exists()) {
             $this->toastError(__('Esta factura ya tiene una rectificativa asociada.'));
             $this->closeCorrectiveModal();
@@ -88,9 +96,20 @@ trait WithCorrectiveInvoice
 
         try {
             app(ContainerStockService::class)->withInvoiceLocked($original, function () use ($original, &$invoiceNumber) {
-                // Dentro del bloqueo: un envío repetido no crea una segunda rectificativa.
-                if (Invoice::where('corrected_invoice_id', $original->id)->exists()) {
-                    throw new \RuntimeException(__('Esta factura ya tiene una rectificativa asociada.'));
+                app(InvoiceEmissionGuard::class)->assertRectifiable($original);
+
+                // Restore stock: el estado de la reserva/venta depende de
+                // delivery_status, NO de invoice->status (que siempre es 'sent'
+                // aquí porque solo se rectifican facturas emitidas). Si aún no se
+                // había entregado, el stock estaba solo reservado ('draft'); si ya
+                // se entregó, estaba vendido ('sent'). Mismo criterio que
+                // InvoiceObserver::restoreDeliveryStock() (ver auditoría fix #9).
+                $stockService = app(ContainerStockService::class);
+                $fromStatus = $original->delivery_status === 'delivered' ? 'sent' : 'draft';
+                foreach ($original->items as $item) {
+                    if ($item->harvest_id && $item->harvest) {
+                        $stockService->releaseFromInvoice($item->harvest, $item, $fromStatus);
+                    }
                 }
 
                 $invoiceNumber = $this->nextCorrectiveNumber();
@@ -157,20 +176,6 @@ trait WithCorrectiveInvoice
                         ]);
                     }
                 });
-
-                // Restore stock: el estado de la reserva/venta depende de
-                // delivery_status, NO de invoice->status (que siempre es 'sent'
-                // aquí porque solo se rectifican facturas emitidas). Si aún no se
-                // había entregado, el stock estaba solo reservado ('draft'); si ya
-                // se entregó, estaba vendido ('sent'). Mismo criterio que
-                // InvoiceObserver::restoreDeliveryStock() (ver auditoría fix #9).
-                $stockService = app(ContainerStockService::class);
-                $fromStatus = $original->delivery_status === 'delivered' ? 'sent' : 'draft';
-                foreach ($original->items as $item) {
-                    if ($item->harvest_id && $item->harvest) {
-                        $stockService->releaseFromInvoice($item->harvest, $item, $fromStatus);
-                    }
-                }
             });
 
             $this->closeCorrectiveModal();
@@ -185,25 +190,10 @@ trait WithCorrectiveInvoice
         }
     }
 
-    /**
-     * Correctivas propias serie "R-{YEAR}-{0000}", separada del contador FAC- de
-     * las facturas ordinarias (InvoicingSetting::generateAndIncrementInvoiceCode())
-     * para no mezclar ambas numeraciones correlativas (ver auditoría fix #9).
-     * Debe llamarse dentro de una DB::transaction ya abierta: el conteo de
-     * correctivas del año se hace con lockForUpdate() para serializar altas
-     * concurrentes del mismo usuario.
-     */
     private function nextCorrectiveNumber(): string
     {
-        // Mismo año que la fecha de la rectificativa (no necesariamente "hoy").
         $year = $this->correctiveDate ? \Illuminate\Support\Carbon::parse($this->correctiveDate)->year : now()->year;
 
-        $count = Invoice::where('user_id', Auth::id())
-            ->where('corrective', true)
-            ->whereYear('invoice_date', $year)
-            ->lockForUpdate()
-            ->count();
-
-        return sprintf('R-%d-%04d', $year, $count + 1);
+        return app(DocumentNumberAllocator::class)->next(Auth::id(), 'R-', $year);
     }
 }

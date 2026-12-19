@@ -33,8 +33,15 @@ trait RacesNumbering
         return $invoice;
     }
 
+    protected function assertOverlapped(array $results): void
+    {
+        foreach ($results as $index => $result) {
+            $this->assertTrue($result['peer_arrived'], "Worker {$index} waited {$result['waited_ms']} ms and its peer never arrived: the overlap was not proven.");
+        }
+    }
+
     /**
-     * @return list<array{result: string, number: ?string}>
+     * @return list<array{result: string, number: ?string, reached: bool, peer_arrived: bool, waited_ms: int}>
      */
     protected function raceNumbering(array $first, array $second): array
     {
@@ -45,7 +52,7 @@ trait RacesNumbering
 
         foreach ([['one', 'two', $first], ['two', 'one', $second]] as [$name, $peer, $spec]) {
             file_put_contents("$directory/$name.json", json_encode($spec + [
-                'name' => $name, 'peer' => $peer, 'user' => $this->winery->id, 'client' => $client->id, 'wait' => 3,
+                'name' => $name, 'peer' => $peer, 'user' => $this->winery->id, 'client' => $client->id, 'wait' => 10,
             ]));
             $processes[$name] = proc_open(
                 [PHP_BINARY, __DIR__.'/numbering_worker.php', base_path(), "$directory/$name.json"],
@@ -54,10 +61,10 @@ trait RacesNumbering
             );
         }
 
-        $outputs = [];
+        $outputs = $exitCodes = [];
         foreach ($processes as $name => $process) {
             $outputs[$name] = stream_get_contents($pipes[$name][1]).stream_get_contents($pipes[$name][2]);
-            proc_close($process);
+            $exitCodes[$name] = proc_close($process);
         }
 
         array_map('unlink', glob("$directory/*"));
@@ -66,6 +73,7 @@ trait RacesNumbering
         $results = [];
         foreach ($outputs as $name => $output) {
             $decoded = json_decode(trim($output), true);
+            $this->assertSame(0, $exitCodes[$name], "Worker $name exited with {$exitCodes[$name]}: ".substr($output, 0, 600));
             $this->assertIsArray($decoded, "Worker $name failed: ".substr($output, 0, 600));
             $this->assertTrue($decoded['reached'] || $decoded['result'] === 'duplicate', "Worker $name never reached its barrier ({$decoded['result']}).");
             $results[] = $decoded;
