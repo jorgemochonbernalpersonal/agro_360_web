@@ -8,7 +8,7 @@ Worktree y contenedor MariaDB propios (puerto distinto de 3308, 3318 y 3391), `v
 
 1. `git status`, `git diff --check`, JSON de los cinco catálogos válido y con todas las claves de ambas ramas.
 2. Migraciones desde cero en la BD de integración; `migrate:status` sin pendientes.
-3. `tests/Feature/Admin` y `ValidationTranslationsTest`; añadir un caso que compruebe que una fila en `document_series` impide borrar la cuenta.
+3. `tests/Feature/Admin` y `ValidationTranslationsTest`; añadir el caso C12 de `integration-conflicts.md` sobre `document_series`.
 4. `tests/Feature/Auth`, `Api/AuthApiTest`, `CheckRoleMiddlewareTest`, `NavigationMenuTest`, `Api/ApiRoleMiddlewareTest`.
 5. `tests/Feature/Components`, `tests/Feature/View`, `Unit/i18n`, `SupportTicketTest`.
 6. Facturación: motor económico, adaptador, numeración, emisión, rectificativas y los tests de facturas por rol, con las órdenes que BILLING documente en sus informes `odd/tasks/agro-billing-*`.

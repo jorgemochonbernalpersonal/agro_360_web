@@ -1,6 +1,6 @@
 # Matriz de conflictos Admin ↔ staging
 
-Comparación: base `be688f59`, Admin `801403b6`, staging `714e2135` (2026-12-19, tras 05-A). Repetir antes de integrar. Método: `git diff` por rama y `git merge-tree --write-tree` con los objetos en un directorio temporal (no escribe en el repositorio).
+Comparación: base `be688f59`, Admin `79d6e33a`, staging `e1a901eb` (2026-12-19, tras 05-B; staging solo añade documentación desde `714e2135`). Repetir antes de integrar. Método: `git diff` por rama y `git merge-tree --write-tree` (no modifica ramas, índice ni árbol de trabajo; sí puede dejar objetos sueltos).
 
 Resultado textual: **5 conflictos, todos en los catálogos JSON**; ningún otro fichero está modificado en ambas ramas. Staging no usa `AppSetting`, `SecurityLogger`, `PasswordPolicy` ni `CheckCanLogin` en sus líneas nuevas.
 
@@ -25,3 +25,13 @@ La fusión no escribe nada. Las operaciones administrativas y las limpiezas pasa
 |---|---|
 | `public/build` | Admin sustituye CSS, JS de la aplicación y manifiesto. `staging` no los toca. Si cambia plantillas o JS, recompilar en la rama integrada |
 | `resources/lang/*/validation.php` | movidos desde `lang/`; `staging` no los ha modificado |
+
+## Tras 05-B
+
+Migraciones: Admin no añade ninguna; `staging` añade `create_document_series`. `config`, `bootstrap` y `routes` sin cambios en ninguna de las dos ramas. Modelos y servicios nuevos o modificados en `staging` (facturación, existencias) no se tocan en Admin. Los conflictos textuales siguen siendo solo los cinco JSON.
+
+| Id | Semántico | Verificación al integrar |
+|---|---|---|
+| C12 | `document_series.user_id` es `cascadeOnDelete`; la política la lista como económica pero la tabla no existe en la rama Admin | Cuenta sin facturas con una fila en `document_series`: `blockReason` devuelve motivo económico, el borrado administrativo no la elimina y la fila sigue; repetirlo quitando la tabla de `ECONOMIC_TABLES` para ver que el test falla |
+| C13 | Cualquier tabla nueva de BILLING que referencie `users` | Revisar su regla de borrado y si debe estar en `ECONOMIC_TABLES` |
+| C14 | Snapshots futuros frente a borrado de cuenta | El snapshot no sustituye a la conservación (política §7) |

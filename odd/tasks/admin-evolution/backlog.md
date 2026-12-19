@@ -100,3 +100,13 @@ Cerrado: fusión deshabilitada, borrado administrativo protegido, menú móvil y
 | P2 | rehacer la fusión (decisión funcional; propuesta en el informe 05-A) |
 | P2 | sesiones; errores de la API Admin en el móvil |
 | P3 | organización huérfana al borrar una cuenta vacía; autoría anulada en auditorías |
+
+## Estado tras ADMIN-EVOLUTION-05-B (propuesta; sin cambios de código)
+
+| Clase | Pendiente |
+|---|---|
+| Bloqueante de integración | Unir los cinco JSON; añadir y pasar la prueba de `document_series`; suite combinada |
+| Bloqueante de despliegue | **Urgente:** apropiación de cuentas desde el registro público con correo o DNI (reproducido); `DELETE /api/v1/account` destruye documentación (reproducido); reactivación de cuentas desactivadas por una bodega vinculada (reproducido); página `/eliminacion-cuenta` que promete borrar facturas; atender las solicitudes de supresión |
+| Decisión funcional | contrato 409; arreglo de la reactivación y si admite migración; borrado desde la pantalla Personal; retirar o no `Viticulturists\Index::delete`; si un ticket de soporte debe bloquear el borrado |
+| Decisión jurídica | `account-privacy-legal-questions.md` |
+| Mejora posterior | textos de la app; formulario de solicitudes; historial de relaciones; inventario de archivos; `RESTRICT` en claves económicas; fusión; sesiones; mantenimiento; PAC; SILICIE; scheduler; otros drivers de trabajos fallidos |
