@@ -64,3 +64,11 @@ Estado a 2026-12-18. Medido sobre `resources/views/livewire/admin` (21 vistas) y
 Duplicación eliminada: marcado de tabla, paginación y estado vacío de `leads`; filtros en línea de Usuarios; pestañas a mano de Catálogos. No se mide por líneas.
 
 Pendientes: 5 usos de `empty-:message` con errata fuera de Admin (`sigpac/uses-index`, `viticulturist/inventory/movements`, `viticulturist/personal/show`, `winery/viticulturists/show`); títulos genéricos «Ver» en `sigpac/uses-index` y `viticulturist/containers/show`; derivar `aria-label` de `title` (propuesta transversal opcional).
+
+## Estado actualizado el 19/12/2026
+- `x-agro.filter-modal`: el botón de cerrar tiene nombre accesible. 37 consumidores; `FilterModalAccessibilityTest`.
+- `x-agro.filter-button`: «Filtros» pasa por `__()`.
+- `x-agro.tabs`: el anillo de foco no se recorta en Chromium.
+- `x-agro.action-button`: no sobrescribe `aria-label`, `aria-labelledby` ni `title`.
+- `x-agro.pagination` / paginación de Livewire: anterior y siguiente sin nombre (pendiente, no tocado).
+- Posibles conflictos con staging: ninguno en componentes.

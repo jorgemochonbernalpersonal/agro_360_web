@@ -66,3 +66,26 @@ Nuevos candidatos (iteración 3)
 - Log de seguridad API: `whereDate` no usa índice; preferir rango `>= d` / `< d+1`.
 - Soporte: pulsar el mismo estado no da feedback.
 Limitación de la revisión: no ejecutó tests ni abrió vistas; revisó por muestra los consumidores de `data-table` fuera de Admin.
+
+## Backlog tras ADMIN-INTEGRATION-PREP-01
+| Área | Pendiente |
+|---|---|
+| Seguridad / integridad | **P1** fusión destructiva y no atómica; borrado sin guardia de facturación (C2) |
+| Seguridad | política de sesiones (A-D); solo lectura cuenta como admin activo |
+| Experiencia de usuario | **P1** menú móvil roto en carga completa (todos los roles); transiciones de estado en Soporte |
+| Accesibilidad | paginación sin nombre; contraste; `empty-:message` fuera de Admin |
+| Configuración | `validation.*` sin traducir por `resources/lang` (**P1**); mantenimiento; PAC; SILICIE |
+| Integraciones | móvil: mostrar el `message` del 422; `PasswordValidator` fijo; reencolado con otros drivers |
+| Infraestructura | scheduler asíncrono |
+| Rendimiento | ADMIN-PERF-02 y 03 (medir antes) |
+| Funcionalidad / política | firma digital; asimetría de contraseñas web/API |
+| Pruebas | causa de LoginTest; 4 fallos preexistentes de autenticación |
+| Deuda | `Users/Index` 670 líneas, `Show` 514 |
+
+### Propuesta de quinta iteración (tras integrar)
+1. Desactivar la fusión y guardar el borrado (exige decisión antes de integrar).
+2. Menú móvil.
+3. `validation.*` en los cinco idiomas.
+4. Sesiones B y después A o C, con datos de despliegue.
+5. Móvil: errores de la API Admin.
+6. Mantenimiento y módulos, solo con decisión de negocio.

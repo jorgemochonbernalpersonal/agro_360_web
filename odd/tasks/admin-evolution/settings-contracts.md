@@ -32,3 +32,6 @@ Fuente: `Livewire\Admin\Settings\Index`, `Api\Admin\SettingsController`, `App\Mo
 - Preguntas abiertas: ¿qué ocurre con los datos ya registrados y los informes oficiales firmados? ¿Se oculta o se bloquea la escritura manteniendo la lectura? ¿Afecta a obligaciones legales de conservación?
 - Dependencias: `routes/viticulturist.php`, `routes/winery.php`, menús, API móvil, alertas del dashboard (`DashboardAlertsService`), SIEX.
 - Mientras tanto la UI los marca como pendientes de implementación.
+
+## Estado actualizado el 19/12/2026
+`registration_open` con Apple ya tiene tests de ejecución (`ed0450f0`). Con `require_strong_password` los mensajes están traducidos (`070bf65d`). Los textos de Productor y Viticultor sobre «Mínimo 8 caracteres» son de la firma digital y son correctos.

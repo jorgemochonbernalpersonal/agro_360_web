@@ -44,3 +44,6 @@ Consumidores conocidos: el cliente móvil del Admin y cualquier script que llame
 - `App\Models\AppSetting::betaEndDateRules` (aditivo) y `App\Services\Security\PasswordPolicy::requirements/hint` (aditivo); textos y mensajes `password.min` dinámicos en Register, ChangePasswordRequired, ForcePasswordReset, ResetPassword y Profile\Edit.
 - `App\Models\CannedResponse` (tabla explícita `support_canned_responses`).
 - Contrato API Admin: beta nula → 422; booleanos de ajustes guardados como `'1'/'0'`; `GET security-log?to=YYYY-MM-DD` incluye el día completo; `POST users/{id}/notes` → 403 para admin de solo lectura. Avisar al equipo móvil.
+
+## Estado actualizado el 19/12/2026
+La comparación real con `staging` está en `integration-conflicts.md`, la estrategia en `integration-strategy.md` y las pruebas en `integration-test-plan.md`; sustituyen a la lista de regresiones de este documento. El cliente móvil ya se revisó (`integration-prep-report.md`, §7).

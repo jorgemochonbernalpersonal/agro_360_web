@@ -40,3 +40,12 @@ Comprobaciones: Pint y PHPStan (sin errores) sobre lo tocado; regresión `UserMa
 
 Validación: `tests/Feature/Admin` 184 tests verdes (línea base de la iteración: 133); regresiones de login, logout, roles, cambio de contraseña obligatorio, `CheckCanLoginWebTest`, navegación y API de roles verdes.
 Fallos preexistentes comprobados contra la base (no causados por estos cambios): `ClaimAccountTest::test_activate_sets_email_verified_at` y 3 tests `verify_email` de `AuthApiTest`.
+
+## ADMIN-INTEGRATION-PREP-01
+| Unidad | Commit | Resultado |
+|---|---|---|
+| ADMIN-I18N-01 | `070bf65d` | 50 claves en cinco idiomas, incluidos los mensajes de contraseña robusta que salían en crudo |
+| ADMIN-ACCESSIBILITY-CLOSE-01 | `f721d758` | nombres accesibles en Usuarios y `filter-modal`; `filter-button` traducido |
+| ADMIN-REGISTRATION-APPLE-01 | `ed0450f0` | `registration_open` con Apple probado con claves de prueba |
+
+`tests/Feature/Admin`: 295/295. Hash de `NotificationsBroadcastTest`: `9347c13b`.

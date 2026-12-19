@@ -74,3 +74,7 @@ Decisión aceptada: `bulkUpdate` y `Duplicates::merge` usan comprobación equiva
 Corregido: fecha beta de la API alineada con la web (`AppSetting::betaEndDateRules`); `addNote` de la API ahora exige no ser solo lectura.
 Registro vía Apple: no se puede probar `registration_open` sin un JWT firmado por Apple; fabricarlo exigiría infraestructura compartida o debilitar la validación. Se documenta como limitación; la rama web/API email sí está cubierta.
 No implementado por brief: invalidación global de sesiones, mantenimiento, desactivación efectiva de PAC/SILICIE, scheduler asíncrono.
+
+## Estado actualizado el 19/12/2026
+- La limitación de Apple queda cubierta con claves de prueba y JWKS simulado, sin cambiar la validación.
+- Nuevo punto abierto de alta severidad: la fusión de cuentas es destructiva y el borrado no protege la facturación (`integration-conflicts.md`, C2). Requiere decisión.
