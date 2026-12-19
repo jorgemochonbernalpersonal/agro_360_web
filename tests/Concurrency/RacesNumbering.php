@@ -43,14 +43,18 @@ trait RacesNumbering
     /**
      * @return list<array{result: string, number: ?string, reached: bool, peer_arrived: bool, waited_ms: int}>
      */
-    protected function raceNumbering(array $first, array $second): array
+    protected function raceNumbering(array ...$specs): array
     {
         $client = Client::factory()->create(['user_id' => $this->winery->id]);
         $directory = sys_get_temp_dir().'/numbering_'.bin2hex(random_bytes(8));
         mkdir($directory);
         $processes = $pipes = [];
 
-        foreach ([['one', 'two', $first], ['two', 'one', $second]] as [$name, $peer, $spec]) {
+        $names = array_slice(['one', 'two', 'three', 'four'], 0, count($specs));
+
+        foreach ($specs as $index => $spec) {
+            $name = $names[$index];
+            $peer = $names[($index + 1) % count($names)];
             file_put_contents("$directory/$name.json", json_encode($spec + [
                 'name' => $name, 'peer' => $peer, 'user' => $this->winery->id, 'client' => $client->id, 'wait' => 10,
             ]));

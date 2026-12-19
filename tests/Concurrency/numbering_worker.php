@@ -87,6 +87,14 @@ try {
 
             return null;
         })(),
+        'emit_producer' => (function () use ($spec) {
+            $screen = new App\Livewire\Producer\Invoices\Edit;
+            $screen->mount($spec['invoice']);
+            $screen->invoice_date_modal = $spec['date'];
+            $screen->markAsSent();
+
+            return null;
+        })(),
         'probe_range' => DB::transaction(function () use ($spec) {
             DB::select('select id from invoices where id = ? for update', [$spec['invoice']]);
             DB::select('select count(*) as aggregate from invoices where user_id = ? and corrective = ? and year(invoice_date) = ? for update', [$spec['user'], 1, 2026]);
@@ -108,6 +116,12 @@ try {
 
             return null;
         })(),
+        'allocate' => DB::transaction(function () use ($spec) {
+            $allocated = app(App\Services\DocumentNumberAllocator::class)->next($spec['user'], 'R-', 2026);
+            Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $allocated]);
+
+            return $allocated;
+        }),
         'fixed' => DB::transaction(function () use ($spec) {
             Invoice::factory()->create(['user_id' => $spec['user'], 'client_id' => $spec['client'], 'invoice_number' => $spec['number']]);
 
