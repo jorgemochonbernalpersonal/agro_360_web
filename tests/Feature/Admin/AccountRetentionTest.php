@@ -13,11 +13,15 @@ use App\Models\SoilType;
 use App\Models\User;
 use App\Models\WineryViticulturist;
 use App\Services\Accounts\AccountDeletionService;
+use App\Services\Accounts\AccountRetentionPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
+use RuntimeException;
 use Tests\TestCase;
 
 class AccountRetentionTest extends TestCase
@@ -76,6 +80,50 @@ class AccountRetentionTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $winery->id]);
     }
 
+    public function test_a_pending_notebook_request_does_not_retain_an_empty_account(): void
+    {
+        $winery = $this->makeUser('winery');
+        $ghost = $this->makeUser('viticulturist', false);
+        DB::table('notebook_access_requests')->insert([
+            'winery_id' => $winery->id,
+            'viticulturist_id' => $ghost->id,
+            'requested_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertNull($this->service()->delete($ghost));
+        $this->assertNull($this->service()->delete($winery));
+    }
+
+    public function test_every_classified_reference_exists_in_the_schema(): void
+    {
+        $constants = (new ReflectionClass(AccountRetentionPolicy::class))->getConstants();
+
+        $unknown = array_filter(
+            array_merge($constants['DISPOSABLE_REFERENCES'], $constants['KEPT_REFERENCES_NULLED_ON_DELETE']),
+            fn (string $reference) => ! Schema::hasColumn(...explode('.', $reference)),
+        );
+
+        $this->assertSame([], array_values($unknown));
+    }
+
+    public function test_a_failed_deletion_keeps_the_account_and_its_campaign(): void
+    {
+        $user = $this->makeUser('viticulturist');
+        User::deleting(function (): never {
+            throw new RuntimeException('fallo simulado');
+        });
+
+        try {
+            $this->service()->delete($user);
+            $this->fail('Se esperaba RuntimeException.');
+        } catch (RuntimeException) {
+            $this->assertDatabaseHas('users', ['id' => $user->id]);
+            $this->assertDatabaseHas('campaigns', ['viticulturist_id' => $user->id]);
+        }
+    }
+
     public function test_an_admin_account_is_never_deleted(): void
     {
         $other = $this->makeUser('admin');
@@ -92,7 +140,9 @@ class AccountRetentionTest extends TestCase
             'subscription payment' => ['payment', self::ECONOMIC],
             'advanced numbering counter' => ['counter', self::ECONOMIC],
             'invoice of another account that names it' => ['invoiceOfAnother', self::ECONOMIC],
+            'sale number issued on the account' => ['saleSequence', self::ECONOMIC],
             'plot' => ['plot', self::ACTIVITY],
+            'signature on another campaign' => ['signature', self::ACTIVITY],
             'client' => ['client', self::ACTIVITY],
             'custom catalog entry' => ['catalog', self::ACTIVITY],
             'locked campaign' => ['lockedCampaign', self::ACTIVITY],
@@ -204,6 +254,8 @@ class AccountRetentionTest extends TestCase
             'invoiceOfAnother' => Invoice::factory()->create(['viticulturist_id' => $user->id]),
             'payment' => DB::table('payments')->insert(['user_id' => $user->id, 'amount' => 10, 'created_at' => now(), 'updated_at' => now()]),
             'counter' => $this->insertInvoicingSettings($user, 7),
+            'saleSequence' => $user->forceFill(['harvest_sale_seq' => 1])->save(),
+            'signature' => Campaign::getOrCreateActiveForYear($this->makeUser('viticulturist')->id)->forceFill(['mid_validation_user_id' => $user->id])->save(),
             'plot' => Plot::factory()->create(['viticulturist_id' => $user->id]),
             'client' => Client::factory()->create(['user_id' => $user->id]),
             'catalog' => SoilType::create(['user_id' => $user->id, 'name' => 'Arcilloso propio', 'active' => true]),

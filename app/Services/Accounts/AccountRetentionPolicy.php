@@ -26,13 +26,13 @@ class AccountRetentionPolicy
     private const DISPOSABLE_REFERENCES = [
         'admin_notes.admin_id',
         'admin_notes.user_id',
-        'cuaderno_access_requests.viticulturist_id',
-        'cuaderno_access_requests.winery_id',
         'device_tokens.user_id',
         'digital_signatures.user_id',
         'link_requests.requester_id',
         'link_requests.target_id',
         'notebook_access_requests.supervisor_id',
+        'notebook_access_requests.viticulturist_id',
+        'notebook_access_requests.winery_id',
         'onboarding_progress.user_id',
         'plot_alert_preferences.user_id',
         'sessions.user_id',
@@ -46,11 +46,6 @@ class AccountRetentionPolicy
         'user_catalog_hidden.user_id',
         'user_profiles.user_id',
         'user_taxes.user_id',
-        'viticultor_assignments.viticultor_id',
-        'viticulturist_assignments.viticulturist_id',
-        'viticulturist_hierarchy.child_viticulturist_id',
-        'viticulturist_hierarchy.parent_viticulturist_id',
-        'viticulturist_hierarchy.winery_id',
         'viticulturist_settings.viticulturist_id',
         'winery_announcement_viticulturist.viticulturist_id',
         'winery_join_requests.viticulturist_id',
@@ -59,7 +54,15 @@ class AccountRetentionPolicy
         'winery_viticulturist.winery_id',
     ];
 
+    private const ACCOUNT_NUMBERING_COUNTERS = [
+        'grape_purchase_seq',
+        'harvest_sale_seq',
+        'wine_sale_seq',
+    ];
+
     private const KEPT_REFERENCES_NULLED_ON_DELETE = [
+        'campaigns.final_validation_user_id',
+        'campaigns.mid_validation_user_id',
         'harvest_stocks.user_id',
         'harvests.winery_id',
         'invoices.viticulturist_id',
@@ -82,6 +85,10 @@ class AccountRetentionPolicy
 
     public function retentionCategory(User $user): ?string
     {
+        if ($this->issuedOwnNumbers($user->id)) {
+            return self::ECONOMIC;
+        }
+
         $category = null;
 
         foreach ($this->references() as [$table, $column]) {
@@ -97,6 +104,18 @@ class AccountRetentionPolicy
         }
 
         return $category;
+    }
+
+    private function issuedOwnNumbers(int $userId): bool
+    {
+        return DB::table('users')
+            ->where('id', $userId)
+            ->where(function ($counters) {
+                foreach (self::ACCOUNT_NUMBERING_COUNTERS as $counter) {
+                    $counters->orWhere($counter, '>', 0);
+                }
+            })
+            ->exists();
     }
 
     private function holdsDataToKeep(string $table, string $column, int $userId): bool

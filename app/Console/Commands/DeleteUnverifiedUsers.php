@@ -78,7 +78,14 @@ class DeleteUnverifiedUsers extends Command
 
         $deletedCount = 0;
         foreach ($unverifiedUsers as $user) {
-            $reason = $accounts->delete($user);
+            try {
+                $reason = $accounts->delete($user);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->error("Failed to delete user {$user->email}: {$e->getMessage()}");
+
+                continue;
+            }
 
             if ($reason !== null) {
                 $this->warn("Kept user {$user->email}: {$reason}");
