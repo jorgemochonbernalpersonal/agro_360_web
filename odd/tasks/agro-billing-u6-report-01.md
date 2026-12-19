@@ -68,6 +68,7 @@ No se ejecutó la suite completa ni pruebas de navegador.
 - Una pantalla desactualizada puede volver de `in_transit` a `pending` o sobrescribir el cobro.
 - La prueba de carrera de entrega comprueba resultados, pero su barrera no garantiza la contención.
 - La emisión solo tiene caso de existencias con lote de producto, no con línea de cosecha.
+- **Bloquea el despliegue:** `DELETE /api/v1/account` (`AuthController::deleteAccount`) borra la cuenta sin comprobar si tiene documentos emitidos; según el código, las tablas dependientes caen en cascada (leído, no reproducido). Lo resuelve ADMIN en `ADMIN-EVOLUTION-05-B`; BILLING no implementa una solución paralela.
 - Siguen abiertas D5, D6, D7, continuidad de series, exención, no sujeción, compensación agraria y rectificaciones parciales o múltiples. No se certifica cumplimiento fiscal.
 
 ## 9. Siguiente unidad propuesta

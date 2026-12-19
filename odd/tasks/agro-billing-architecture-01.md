@@ -824,3 +824,13 @@ El Productor se incorpora a la guardia común de emisión. Contrato de bloqueos 
 La autorización de pantalla (Policy y alcance) sigue en el consumidor; la guardia impone además la propiedad.
 Punto previsto para el congelado documental: dentro de la transacción, después de la guardia y junto al guardado.
 El estado logístico tiene guardia propia (`InvoiceDeliveryGuard`), separada de la de emisión.
+
+## Decisiones de coordinación con ADMIN (2026-12-19, propietario)
+
+- La política de eliminación, desactivación, conservación y anonimización de cuentas es de ADMIN (`ADMIN-EVOLUTION-05-B`). BILLING no la duplica.
+- Toda tabla o servicio de facturación nuevo debe prever la conservación de documentos, relaciones, series, contadores e identidad histórica.
+- Una clave foránea a `users` no basta como garantía de conservación.
+- Los snapshots deben separar la cuenta de acceso de la identidad económica que figura en los documentos históricos.
+- Los mensajes de validación nuevos siguen la estructura de traducciones de ADMIN (`resources/lang/`), sin duplicar claves.
+- Se avisa antes de modificar o recompilar `public/build`.
+- Al integrar los cinco JSON de traducciones se conservan las claves de ambas ramas y se comprueban duplicados, traducciones incompatibles y validez.
