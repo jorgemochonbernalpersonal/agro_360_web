@@ -3,13 +3,11 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Invoice;
-use App\Models\InvoicingSetting;
+use App\Services\Billing\InvoiceEmissionService;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceDeliveryGuard;
-use App\Services\InvoiceEmissionGuard;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -173,20 +171,8 @@ trait WithProducerInvoiceStatuses
         );
 
         try {
-            DB::transaction(function () {
-                $locked = app(InvoiceEmissionGuard::class)
-                    ->lockDraftForEmission($this->invoice->id, Auth::id(), 'producer_sale');
-
-                $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
-
-                $locked->update([
-                    'status' => 'sent',
-                    'invoice_date' => $this->invoice_date_modal,
-                    'invoice_number' => $settings->generateAndIncrementInvoiceCode(),
-                ]);
-
-                $this->invoice->refresh();
-            });
+            app(InvoiceEmissionService::class)->emit($this->invoice->id, Auth::id(), $this->invoice_date_modal, 'producer_sale');
+            $this->invoice->refresh();
 
             $this->toastSuccess(__('Factura emitida correctamente.'));
             $this->closeInvoiceModal();

@@ -19,6 +19,8 @@ class InvoiceEmissionGuard
             throw new RuntimeException(__('La factura ya no está en borrador.'));
         }
 
+        $this->assertIssuable($invoice);
+
         return $invoice;
     }
 
@@ -50,6 +52,17 @@ class InvoiceEmissionGuard
 
         if (Invoice::where('corrected_invoice_id', $invoice->id)->exists()) {
             throw new RuntimeException(__('Esta factura ya tiene una rectificativa asociada.'));
+        }
+    }
+
+    private function assertIssuable(Invoice $invoice): void
+    {
+        if ($invoice->delivery_status === 'cancelled') {
+            throw new RuntimeException(__('No se puede emitir una factura con la entrega cancelada.'));
+        }
+
+        if ($invoice->invoice_type === 'grape_purchase') {
+            throw new RuntimeException(__('Las liquidaciones de uva no se emiten con la numeración de facturas.'));
         }
     }
 }
