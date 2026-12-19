@@ -56,3 +56,13 @@ Nuevos candidatos (iteración 3)
 - Cuatro `empty-:message` con errata fuera de Admin; títulos «Ver» genéricos; derivar `aria-label` de `title`.
 - Duplicates::merge sin transacción; admins de solo lectura cuentan como activos.
 - Sin hacer por el brief: sesiones (A–D), mantenimiento, módulos PAC/SILICIE, scheduler asíncrono.
+
+## Hallazgos de la revisión independiente final (sin bloqueantes)
+- API beta nula → 422 es un cambio de contrato (la web nunca permitió vaciarla): sin consumidor móvil revisado ni decisión del propietario; avisar al equipo móvil.
+- Traducciones: claves nuevas («Mínimo :min caracteres», «Mayúsculas y minúsculas», «Al menos un símbolo», «Más acciones de :name», mensaje `password.min` dinámico) y nombres por defecto de `action-button` sin entrada en los JSON de en/ca/eu/gl según la revisión; degradan a español. Verificar y añadir.
+- Política: la API exige 10 caracteres con mayúsculas/minúsculas/números siempre; los textos web anuncian solo el mínimo. Textos fijos restantes: `WithSettingsSignature`, `producer/settings` y `viticulturist/settings` (afirma reglas falsas fuera de modo estricto), ClaimAccount, Supervisor\Settings. Sin test de vistas ChangePasswordRequired/ForcePasswordReset/ResetPassword para el texto.
+- `tabs`: `overflow-y` pasa a auto; el anillo de foco puede recortarse. Placeholder de contraseña estricta truncado en el input.
+- Usuarios: faltan tests de que `wire:confirm` siga en los `flux:menu.item`; los filtros ya no se ven de un vistazo.
+- Log de seguridad API: `whereDate` no usa índice; preferir rango `>= d` / `< d+1`.
+- Soporte: pulsar el mismo estado no da feedback.
+Limitación de la revisión: no ejecutó tests ni abrió vistas; revisó por muestra los consumidores de `data-table` fuera de Admin.
