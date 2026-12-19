@@ -145,6 +145,17 @@ return [
     'ulid' => 'O campo :attribute debe ser un ULID válido.',
     'uuid' => 'O campo :attribute debe ser un UUID válido.',
 
+    'any_of' => 'O campo :attribute non é válido.',
+    'contains' => 'Ao campo :attribute fáltalle un valor obrigatorio.',
+    'doesnt_contain' => 'O campo :attribute non debe conter ningún destes valores: :values.',
+    'encoding' => 'O campo :attribute debe estar codificado en :encoding.',
+    'hex_color' => 'O campo :attribute debe ser unha cor hexadecimal válida.',
+    'in_array_keys' => 'O campo :attribute debe conter polo menos unha destas claves: :values.',
+    'list' => 'O campo :attribute debe ser unha lista.',
+    'prohibited_if_accepted' => 'O campo :attribute está prohibido cando se acepta :other.',
+    'prohibited_if_declined' => 'O campo :attribute está prohibido cando se rexeita :other.',
+    'required_if_declined' => 'O campo :attribute é obrigatorio cando se rexeita :other.',
+
     'attributes' => [
         'plot_id' => 'parcela',
         'campaign_id' => 'campaña',

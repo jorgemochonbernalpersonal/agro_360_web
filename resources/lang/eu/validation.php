@@ -145,6 +145,17 @@ return [
     'ulid' => ':attribute eremua ULID baliodun bat izan behar da.',
     'uuid' => ':attribute eremua UUID baliodun bat izan behar da.',
 
+    'any_of' => ':attribute eremua ez da baliozkoa.',
+    'contains' => ':attribute eremuari nahitaezko balio bat falta zaio.',
+    'doesnt_contain' => ':attribute eremuak ezin du balio hauetako bat ere izan: :values.',
+    'encoding' => ':attribute eremuak :encoding kodetzea izan behar du.',
+    'hex_color' => ':attribute eremuak kolore hamaseitar baliodun bat izan behar du.',
+    'in_array_keys' => ':attribute eremuak gako hauetako bat izan behar du gutxienez: :values.',
+    'list' => ':attribute eremuak zerrenda bat izan behar du.',
+    'prohibited_if_accepted' => ':attribute eremua debekatuta dago :other onartzen denean.',
+    'prohibited_if_declined' => ':attribute eremua debekatuta dago :other baztertzen denean.',
+    'required_if_declined' => ':attribute eremua nahitaezkoa da :other baztertzen denean.',
+
     'attributes' => [
         'plot_id' => 'lurzatia',
         'campaign_id' => 'kanpaina',

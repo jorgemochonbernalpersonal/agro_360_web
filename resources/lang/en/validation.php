@@ -145,6 +145,17 @@ return [
     'ulid' => 'The :attribute field must be a valid ULID.',
     'uuid' => 'The :attribute field must be a valid UUID.',
 
+    'any_of' => 'The :attribute field is invalid.',
+    'contains' => 'The :attribute field is missing a required value.',
+    'doesnt_contain' => 'The :attribute field must not contain any of the following: :values.',
+    'encoding' => 'The :attribute field must be encoded in :encoding.',
+    'hex_color' => 'The :attribute field must be a valid hexadecimal color.',
+    'in_array_keys' => 'The :attribute field must contain at least one of the following keys: :values.',
+    'list' => 'The :attribute field must be a list.',
+    'prohibited_if_accepted' => 'The :attribute field is prohibited when :other is accepted.',
+    'prohibited_if_declined' => 'The :attribute field is prohibited when :other is declined.',
+    'required_if_declined' => 'The :attribute field is required when :other is declined.',
+
     'attributes' => [
         'plot_id' => 'plot',
         'campaign_id' => 'campaign',

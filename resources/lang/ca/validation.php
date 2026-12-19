@@ -145,6 +145,17 @@ return [
     'ulid' => 'El camp :attribute ha de ser un ULID vàlid.',
     'uuid' => 'El camp :attribute ha de ser un UUID vàlid.',
 
+    'any_of' => 'El camp :attribute no és vàlid.',
+    'contains' => 'Al camp :attribute li falta un valor obligatori.',
+    'doesnt_contain' => 'El camp :attribute no ha de contenir cap d\'aquests valors: :values.',
+    'encoding' => 'El camp :attribute ha d\'estar codificat en :encoding.',
+    'hex_color' => 'El camp :attribute ha de ser un color hexadecimal vàlid.',
+    'in_array_keys' => 'El camp :attribute ha de contenir almenys una d\'aquestes claus: :values.',
+    'list' => 'El camp :attribute ha de ser una llista.',
+    'prohibited_if_accepted' => 'El camp :attribute està prohibit quan s\'accepta :other.',
+    'prohibited_if_declined' => 'El camp :attribute està prohibit quan es rebutja :other.',
+    'required_if_declined' => 'El camp :attribute és obligatori quan es rebutja :other.',
+
     'attributes' => [
         'plot_id' => 'parcel·la',
         'campaign_id' => 'campanya',
