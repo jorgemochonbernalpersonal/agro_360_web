@@ -6,11 +6,9 @@ use App\Livewire\Concerns\WithCorrectiveInvoice;
 use App\Livewire\Concerns\WithInvoiceActions;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Invoice;
-use App\Models\InvoicingSetting;
+use App\Services\Billing\InvoiceEmissionService;
 use App\Services\ContainerStockService;
-use App\Services\InvoiceEmissionGuard;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -107,18 +105,7 @@ class Index extends Component
         }
 
         try {
-            DB::transaction(function () use ($invoice) {
-                $locked = app(InvoiceEmissionGuard::class)->lockDraftForEmission($invoice->id, Auth::id());
-
-                $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
-                $invoiceNumber = $settings->generateAndIncrementInvoiceCode();
-
-                $locked->update([
-                    'status' => 'sent',
-                    'invoice_date' => $this->emitirDate,
-                    'invoice_number' => $invoiceNumber,
-                ]);
-            });
+            app(InvoiceEmissionService::class)->emit($invoice->id, Auth::id(), $this->emitirDate);
 
             $this->closeEmitirModal();
             $this->toastSuccess(__('Factura emitida correctamente.'));

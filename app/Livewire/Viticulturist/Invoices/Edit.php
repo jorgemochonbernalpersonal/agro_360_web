@@ -14,11 +14,10 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Tax;
 use App\Services\Billing\BillingEngineSelector;
+use App\Services\Billing\InvoiceEmissionService;
 use App\Services\ContainerStockService;
-use App\Services\InvoiceEmissionGuard;
 use App\Services\InvoiceService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use RuntimeException;
 
@@ -204,17 +203,7 @@ class Edit extends Component
         );
 
         try {
-            DB::transaction(function () {
-                $locked = app(InvoiceEmissionGuard::class)->lockDraftForEmission($this->invoice->id, Auth::id());
-
-                $settings = \App\Models\InvoicingSetting::getOrCreateForUser(Auth::id());
-
-                $locked->update([
-                    'status' => 'sent',
-                    'invoice_date' => $this->invoice_date_modal,
-                    'invoice_number' => $settings->generateAndIncrementInvoiceCode(),
-                ]);
-            });
+            app(InvoiceEmissionService::class)->emit($this->invoice->id, Auth::id(), $this->invoice_date_modal);
 
             $this->toastSuccess(__('Factura emitida correctamente.'));
             $this->closeInvoiceModal();
