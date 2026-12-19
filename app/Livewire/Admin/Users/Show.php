@@ -11,10 +11,10 @@ use App\Models\SupervisorViticulturist;
 use App\Models\SupervisorWinery;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use App\Services\UserStatisticsService;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -48,6 +48,8 @@ class Show extends Component
     public $showDeleteModal = false;
 
     public $deleteCounts = [];
+
+    public ?string $deleteBlockedReason = null;
 
     public function mount($user)
     {
@@ -148,6 +150,7 @@ class Show extends Component
         }
 
         $this->deleteCounts = $this->dependencyCounts($this->user);
+        $this->deleteBlockedReason = app(AccountDeletionService::class)->blockReason($this->user);
         $this->showDeleteModal = true;
     }
 
@@ -163,11 +166,10 @@ class Show extends Component
         $email = $this->user->email;
         $id = $this->user->id;
 
-        try {
-            $this->user->delete();
-        } catch (QueryException $e) {
-            report($e);
-            $this->toastError(__('No se pudo eliminar el usuario: tiene datos asociados que lo impiden. Considera desactivarlo en su lugar.'));
+        $reason = app(AccountDeletionService::class)->delete($this->user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
             $this->closeDeleteModal();
 
             return;
@@ -188,6 +190,7 @@ class Show extends Component
     {
         $this->showDeleteModal = false;
         $this->deleteCounts = [];
+        $this->deleteBlockedReason = null;
     }
 
     // ─── Password reset ───────────────────────────────────────────────────────

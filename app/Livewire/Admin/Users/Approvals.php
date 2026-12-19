@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Users;
 use App\Livewire\Concerns\WithReadOnlyGuard;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -51,14 +52,22 @@ class Approvals extends Component
         $user = $this->pendingUser($userId);
 
         $name = $user->name;
+        $email = $user->email;
+
+        $reason = app(AccountDeletionService::class)->delete($user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
+
+            return;
+        }
 
         SecurityLogger::logSecurityEvent('user_rejected_by_admin', [
             'admin_id' => Auth::id(),
             'user_id' => $user->id,
-            'user_email' => $user->email,
+            'user_email' => $email,
         ]);
 
-        $user->delete();
         $this->toastSuccess("Cuenta de \"{$name}\" eliminada.");
     }
 

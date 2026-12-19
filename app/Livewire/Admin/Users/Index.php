@@ -8,10 +8,10 @@ use App\Livewire\Concerns\WithToastNotifications;
 use App\Livewire\Concerns\WithUserAdminActions;
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Services\Accounts\AccountDeletionService;
 use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -64,6 +64,8 @@ class Index extends Component
     public $deleteUserName = '';
 
     public $deleteCounts = [];
+
+    public ?string $deleteBlockedReason = null;
 
     // Bulk operations
     public $selectedUsers = [];
@@ -197,12 +199,6 @@ class Index extends Component
 
     // ─── Delete ───────────────────────────────────────────────────────────────
 
-    /**
-     * Abre el modal de confirmación mostrando el volumen de datos que se
-     * borrarán en cascada junto al usuario.
-     *
-     * @param mixed $userId
-     */
     public function confirmDeleteUser($userId)
     {
         if ($this->isReadOnly()) {
@@ -218,6 +214,7 @@ class Index extends Component
         $this->deleteUserId = $user->id;
         $this->deleteUserName = $user->name;
         $this->deleteCounts = $this->dependencyCounts($user);
+        $this->deleteBlockedReason = app(AccountDeletionService::class)->blockReason($user);
         $this->showDeleteModal = true;
     }
 
@@ -239,11 +236,10 @@ class Index extends Component
         $email = $user->email;
         $id = $user->id;
 
-        try {
-            $user->delete();
-        } catch (QueryException $e) {
-            report($e);
-            $this->toastError(__('No se pudo eliminar el usuario: tiene datos asociados que lo impiden. Considera desactivarlo en su lugar.'));
+        $reason = app(AccountDeletionService::class)->delete($user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
             $this->closeDeleteModal();
 
             return;
@@ -265,6 +261,7 @@ class Index extends Component
         $this->deleteUserId = null;
         $this->deleteUserName = '';
         $this->deleteCounts = [];
+        $this->deleteBlockedReason = null;
     }
 
     // ─── Bulk operations ──────────────────────────────────────────────────────
