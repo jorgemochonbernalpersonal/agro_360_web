@@ -22,14 +22,25 @@ class DeliveryRaceTest extends ConcurrencyTestCase
         $this->assertSingleMovement('cancelled', available: 90, reserved: 10, sold: 0);
     }
 
-    private function assertSingleMovement(string $status, float $available, float $reserved, float $sold): void
+    public function test_two_simultaneous_winery_confirmations_move_the_stock_once(): void
     {
+        $this->assertSingleMovement('delivered', available: 80, reserved: 10, sold: 10, type: 'wine_sale', action: 'deliver_winery');
+    }
+
+    private function assertSingleMovement(
+        string $status,
+        float $available,
+        float $reserved,
+        float $sold,
+        string $type = 'producer_sale',
+        string $action = 'deliver_producer',
+    ): void {
         $lot = ProductLot::create([
             'user_id' => $this->winery->id, 'name' => 'Lote carrera', 'unit' => 'botellas', 'status' => 'available',
             'initial_quantity' => 100, 'available_quantity' => 80, 'reserved_quantity' => 20, 'sold_quantity' => 0,
         ]);
-        $invoice = $this->draftWithLot($lot);
-        $spec = ['action' => 'deliver_producer', 'invoice' => $invoice->id, 'status' => $status, 'barrier' => 'from .invoices.'];
+        $invoice = $this->draftWithLot($lot, $type);
+        $spec = ['action' => $action, 'invoice' => $invoice->id, 'status' => $status, 'barrier' => 'from .invoices.'];
 
         $results = $this->raceNumbering($spec, $spec);
 
@@ -46,12 +57,12 @@ class DeliveryRaceTest extends ConcurrencyTestCase
         $this->assertSame($status, $invoice->fresh()->delivery_status);
     }
 
-    private function draftWithLot(ProductLot $lot): Invoice
+    private function draftWithLot(ProductLot $lot, string $type): Invoice
     {
         $invoice = Invoice::factory()->create([
             'user_id' => $this->winery->id,
             'client_id' => Client::factory()->create(['user_id' => $this->winery->id])->id,
-            'invoice_type' => 'producer_sale',
+            'invoice_type' => $type,
             'status' => 'draft',
             'payment_status' => 'unpaid',
             'delivery_status' => 'pending',

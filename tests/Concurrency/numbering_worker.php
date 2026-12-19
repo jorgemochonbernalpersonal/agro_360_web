@@ -103,6 +103,15 @@ try {
 
             return null;
         })(),
+        'deliver_winery' => (function () use ($spec) {
+            $screen = new App\Livewire\Winery\Billing\ProductSale\Edit;
+            $screen->boot(app(InvoiceService::class));
+            $screen->mount($spec['invoice']);
+            $screen->pendingDeliveryStatus = $spec['status'];
+            $screen->confirmDeliveryStatus();
+
+            return null;
+        })(),
         'probe_range' => DB::transaction(function () use ($spec) {
             DB::select('select id from invoices where id = ? for update', [$spec['invoice']]);
             DB::select('select count(*) as aggregate from invoices where user_id = ? and corrective = ? and year(invoice_date) = ? for update', [$spec['user'], 1, 2026]);

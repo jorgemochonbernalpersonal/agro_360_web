@@ -5,8 +5,8 @@ namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicingSetting;
+use App\Services\Billing\InvoiceDeliveryService;
 use App\Services\InvoiceEmissionGuard;
-use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -163,7 +163,7 @@ trait WithCorrectiveModal
                     }
                 });
 
-                ProductStockService::moveForInvoice($original, 'cancel');
+                app(InvoiceDeliveryService::class)->releaseProductStock($original);
             });
 
             $this->closeCorrectiveModal();

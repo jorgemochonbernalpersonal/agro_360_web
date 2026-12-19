@@ -2,13 +2,15 @@
 
 namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 
-use App\Services\ProductStockService;
+use App\Livewire\Concerns\PersistsInvoiceStatuses;
+use App\Services\Billing\InvoiceDeliveryService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 trait WithProductSaleStatusModals
 {
+    use PersistsInvoiceStatuses;
+
     public bool $showDeliveryModal = false;
 
     public string $pendingDeliveryStatus = '';
@@ -86,14 +88,7 @@ trait WithProductSaleStatusModals
         }
 
         try {
-            DB::transaction(function () use ($newStatus) {
-                $this->invoice->load('items.wineLot');
-                if (! $this->invoice->corrective) {
-                    $action = $newStatus === 'delivered' ? 'deliver' : 'cancel';
-                    ProductStockService::moveForInvoice($this->invoice, $action);
-                }
-                $this->invoice->update(['delivery_status' => $newStatus]);
-            });
+            app(InvoiceDeliveryService::class)->complete($this->invoice, $newStatus);
 
             $this->delivery_status = $newStatus;
             $this->showDeliveryModal = false;
@@ -109,30 +104,8 @@ trait WithProductSaleStatusModals
                 'invoice_id' => $this->invoice->id,
                 'user_id' => Auth::id(),
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al actualizar el estado de entrega.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al actualizar el estado de entrega.'));
             $this->closeDeliveryModal();
         }
-    }
-
-    private function persistStatuses(): void
-    {
-        $this->invoice->update([
-            'delivery_status' => $this->delivery_status,
-            'payment_status' => $this->payment_status,
-            'payment_type' => $this->payment_type ?: null,
-            'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]);
-        $this->invoice->refresh();
-        $this->toastSuccess(__('Estados actualizados correctamente.'));
-    }
-
-    private function persistPaymentStatus(): void
-    {
-        $this->invoice->update([
-            'payment_status' => $this->payment_status,
-            'payment_type' => $this->payment_type ?: null,
-            'payment_date' => $this->payment_status === 'paid' ? ($this->payment_date ?: null) : null,
-        ]);
-        $this->invoice->refresh();
     }
 }

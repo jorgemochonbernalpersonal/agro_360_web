@@ -3,10 +3,8 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Invoice;
+use App\Services\Billing\InvoiceDeliveryService;
 use App\Services\Billing\InvoiceEmissionService;
-use App\Services\ContainerStockService;
-use App\Services\InvoiceDeliveryGuard;
-use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -108,19 +106,7 @@ trait WithProducerInvoiceStatuses
         }
 
         try {
-            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () use ($newStatus) {
-                app(InvoiceDeliveryGuard::class)->assertCanMove($this->invoice, $newStatus);
-                $this->invoice->load('items.harvest', 'items.wineLot');
-
-                if (! $this->invoice->corrective) {
-                    ProductStockService::moveForInvoice(
-                        $this->invoice,
-                        $newStatus === 'delivered' ? 'deliver' : 'cancel'
-                    );
-                }
-
-                $this->invoice->update(['delivery_status' => $newStatus]);
-            });
+            app(InvoiceDeliveryService::class)->complete($this->invoice, $newStatus);
 
             $this->delivery_status = $newStatus;
             $this->showDeliveryModal = false;

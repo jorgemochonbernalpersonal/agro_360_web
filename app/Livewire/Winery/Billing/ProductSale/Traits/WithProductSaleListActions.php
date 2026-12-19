@@ -6,10 +6,13 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\InvoicingSetting;
 use App\Models\ProductLot;
+use App\Services\Billing\InvoiceDeliveryService;
+use App\Services\ContainerStockService;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 trait WithProductSaleListActions
 {
@@ -33,10 +36,7 @@ trait WithProductSaleListActions
         }
 
         try {
-            DB::transaction(function () use ($invoice) {
-                ProductStockService::moveForInvoice($invoice, 'deliver');
-                $invoice->update(['delivery_status' => 'delivered']);
-            });
+            app(InvoiceDeliveryService::class)->complete($invoice, 'delivered');
 
             $this->toastSuccess(__('Factura marcada como entregada. Stock movido a vendido.'));
 
@@ -45,7 +45,7 @@ trait WithProductSaleListActions
                 'invoice_id' => $invoiceId,
                 'user_id' => Auth::id(),
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al procesar la entrega.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al procesar la entrega.'));
         }
     }
 
@@ -56,27 +56,10 @@ trait WithProductSaleListActions
             return;
         }
 
-        if ($invoice->status === 'cancelled') {
-            $this->toastError(__('Esta factura ya está cancelada.'));
-
-            return;
-        }
-
-        if ($invoice->payment_status === 'paid') {
-            $this->toastError(__('No se puede cancelar una factura ya cobrada.'));
-
-            return;
-        }
-
-        if ($invoice->delivery_status === 'delivered') {
-            $this->toastError(__('No se puede cancelar directamente un albarán entregado. Crea una factura rectificativa.'));
-
-            return;
-        }
-
         try {
-            DB::transaction(function () use ($invoice) {
-                ProductStockService::moveForInvoice($invoice, 'cancel');
+            app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
+                $this->assertCancellable($invoice);
+                app(InvoiceDeliveryService::class)->releaseProductStock($invoice);
                 $invoice->update([
                     'status' => 'cancelled',
                     'delivery_status' => 'cancelled',
@@ -90,7 +73,7 @@ trait WithProductSaleListActions
                 'invoice_id' => $invoiceId,
                 'user_id' => Auth::id(),
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al cancelar la factura.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al cancelar la factura.'));
         }
     }
 
@@ -177,6 +160,20 @@ trait WithProductSaleListActions
         } catch (\Exception $e) {
             Log::error('Error al duplicar factura: '.$e->getMessage(), ['invoice_id' => $invoiceId]);
             $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al duplicar el albarán.'));
+        }
+    }
+
+    private function assertCancellable(Invoice $invoice): void
+    {
+        $reason = match (true) {
+            $invoice->status === 'cancelled' => __('Esta factura ya está cancelada.'),
+            $invoice->payment_status === 'paid' => __('No se puede cancelar una factura ya cobrada.'),
+            $invoice->delivery_status === 'delivered' => __('No se puede cancelar directamente un albarán entregado. Crea una factura rectificativa.'),
+            default => null,
+        };
+
+        if ($reason) {
+            throw new RuntimeException($reason);
         }
     }
 }
