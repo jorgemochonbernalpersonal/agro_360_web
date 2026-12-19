@@ -2,51 +2,19 @@
 
 namespace App\Livewire\Admin\Users;
 
-use App\Livewire\Concerns\WithReadOnlyGuard;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class Duplicates extends Component
 {
-    use WithReadOnlyGuard, WithToastNotifications;
+    use WithToastNotifications;
 
-    public string $mode = 'email'; // email | name
+    public string $mode = 'email';
 
-    public function merge(int $keepId, int $deleteId): void
+    public function merge(): void
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-
-        if ($keepId === $deleteId) {
-            $this->toastError(__('No se puede fusionar una cuenta consigo misma.'));
-
-            return;
-        }
-
-        $keep = User::findOrFail($keepId);
-        $delete = User::findOrFail($deleteId);
-
-        if ($keep->isAdmin() || $delete->isAdmin()) {
-            $this->toastError(__('No se pueden fusionar cuentas de administrador.'));
-
-            return;
-        }
-
-        // Reassign relations
-        DB::table('plots')->where('viticulturist_id', $deleteId)->update(['viticulturist_id' => $keepId]);
-        DB::table('agricultural_activities')->where('viticulturist_id', $deleteId)->update(['viticulturist_id' => $keepId]);
-        DB::table('support_tickets')->where('user_id', $deleteId)->update(['user_id' => $keepId]);
-        DB::table('invoices')->where('user_id', $deleteId)->update(['user_id' => $keepId]);
-        DB::table('subscriptions')->where('user_id', $deleteId)->update(['user_id' => $keepId]);
-        DB::table('clients')->where('user_id', $deleteId)->update(['user_id' => $keepId]);
-
-        $deleteName = $delete->name;
-        $delete->delete();
-
-        $this->toastSuccess("Cuenta de \"{$deleteName}\" fusionada en \"{$keep->name}\" y eliminada.");
+        $this->toastError(__('La fusión de cuentas está deshabilitada temporalmente para proteger los datos asociados a las cuentas.'));
     }
 
     public function render()
@@ -86,7 +54,7 @@ class Duplicates extends Component
         return view('livewire.admin.users.duplicates', compact('groups'))
             ->layout('layouts.app', [
                 'title' => __('Duplicados - Admin - Agro365'),
-                'description' => __('Detección y fusión de cuentas duplicadas'),
+                'description' => __('Detección de cuentas duplicadas'),
             ]);
     }
 }

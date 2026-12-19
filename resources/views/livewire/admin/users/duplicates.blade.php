@@ -11,6 +11,13 @@
         </x-slot:actions>
     </x-agro.page-header>
 
+    <flux:callout variant="warning" icon="lock-closed">
+        <flux:callout.text>
+            {{ __('La fusión de cuentas está deshabilitada temporalmente para proteger los datos asociados a las cuentas.') }}
+            {{ __('Puedes consultar cada cuenta y desactivar la que no deba usarse.') }}
+        </flux:callout.text>
+    </flux:callout>
+
     @if($groups->isEmpty())
         <x-agro.empty-state
             icon="check-circle"
@@ -28,28 +35,16 @@
                         </span>
                     </div>
                     <div class="space-y-2">
-                        @foreach($group as $i => $u)
-                            <div class="flex items-center gap-3 p-3 rounded-lg {{ $i === 0 ? 'bg-agro-50 border border-agro-200' : 'bg-zinc-50 border border-zinc-200' }}">
+                        @foreach($group as $u)
+                            <div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-50 border border-zinc-200">
                                 <div class="flex-1 min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <a href="{{ route('admin.users.show', $u->id) }}" class="text-sm font-semibold text-zinc-900 hover:text-agro-600">{{ $u->name }}</a>
                                         <flux:badge color="{{ $u->can_login ? 'green' : 'zinc' }}" size="sm">{{ $u->can_login ? __('Activo') : __('Inactivo') }}</flux:badge>
                                         @if($u->email_verified_at) <flux:badge color="blue" size="sm">{{ __('Verificado') }}</flux:badge> @endif
-                                        @if($i === 0) <flux:badge color="agro" size="sm">{{ __('Conservar') }}</flux:badge> @endif
                                     </div>
                                     <p class="text-xs text-zinc-400 mt-0.5">{{ $u->email }} · {{ $u->role }} · Registro: {{ $u->created_at->format('d/m/Y') }}</p>
                                 </div>
-                                @if($i > 0)
-                                    <flux:button
-                                        wire:click="merge({{ $group[0]->id }}, {{ $u->id }})"
-                                        wire:confirm="{{ __('¿Fusionar \':name\' en \':target\'? Se reasignarán sus parcelas, tickets e historial. La cuenta \':name\' será eliminada.', ['name' => $u->name, 'target' => $group[0]->name]) }}"
-                                        variant="danger"
-                                        size="sm"
-                                        icon="arrow-path"
-                                    >
-                                        Fusionar
-                                    </flux:button>
-                                @endif
                             </div>
                         @endforeach
                     </div>

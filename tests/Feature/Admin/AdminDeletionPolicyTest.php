@@ -5,11 +5,13 @@ namespace Tests\Feature\Admin;
 use App\Livewire\Admin\Users\Approvals;
 use App\Livewire\Admin\Users\Duplicates;
 use App\Livewire\Admin\Users\Index;
+use App\Models\Client;
 use App\Models\User;
 use App\Services\Admin\UserDeactivationGuard;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AdminDeletionPolicyTest extends TestCase
@@ -88,36 +90,40 @@ class AdminDeletionPolicyTest extends TestCase
         $this->assertNotNull(User::find($pending->id));
     }
 
-    public function test_merge_with_the_same_account_deletes_nothing(): void
+    public static function mergeModes(): array
     {
-        $user = $this->makeUser('viticulturist');
-
-        Livewire::actingAs($this->admin)->test(Duplicates::class)->call('merge', $user->id, $user->id);
-
-        $this->assertNotNull(User::find($user->id));
+        return [
+            'same account' => [false],
+            'two regular users' => [true],
+        ];
     }
 
-    public function test_merge_still_refuses_admins_on_either_side(): void
-    {
-        $user = $this->makeUser('viticulturist');
-        $other = $this->makeUser('admin');
-
-        Livewire::actingAs($this->admin)->test(Duplicates::class)->call('merge', $user->id, $other->id);
-        Livewire::actingAs($this->admin)->test(Duplicates::class)->call('merge', $other->id, $user->id);
-
-        $this->assertNotNull(User::find($user->id));
-        $this->assertNotNull(User::find($other->id));
-    }
-
-    public function test_merge_still_merges_two_regular_users(): void
+    #[DataProvider('mergeModes')]
+    public function test_account_merge_is_suspended_and_changes_nothing(bool $distinct): void
     {
         $keep = $this->makeUser('viticulturist');
-        $drop = $this->makeUser('viticulturist');
+        $drop = $distinct ? $this->makeUser('viticulturist') : $keep;
+        $client = Client::factory()->create(['user_id' => $drop->id]);
 
-        Livewire::actingAs($this->admin)->test(Duplicates::class)->call('merge', $keep->id, $drop->id);
+        Livewire::actingAs($this->admin)->test(Duplicates::class)
+            ->call('merge', $keep->id, $drop->id)
+            ->assertDispatched('toast');
 
-        $this->assertNotNull(User::find($keep->id));
-        $this->assertNull(User::find($drop->id));
+        $this->assertNotNull(User::find($drop->id));
+        $this->assertSame($drop->id, $client->fresh()->user_id);
+    }
+
+    public function test_duplicates_page_still_lists_duplicates_and_offers_no_merge(): void
+    {
+        $first = $this->makeUser('viticulturist');
+        $second = $this->makeUser('viticulturist');
+        User::whereIn('id', [$first->id, $second->id])->update(['name' => 'Nombre Repetido']);
+
+        Livewire::actingAs($this->admin)->test(Duplicates::class)
+            ->set('mode', 'name')
+            ->assertSee('Nombre Repetido')
+            ->assertSee('La fusión de cuentas está deshabilitada temporalmente')
+            ->assertDontSeeHtml('wire:click="merge');
     }
 
     public function test_users_index_refuses_to_delete_admins_and_self(): void
