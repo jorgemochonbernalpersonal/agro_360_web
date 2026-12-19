@@ -807,3 +807,20 @@ La numeración documental tiene ahora un núcleo común: la tabla aditiva `docum
 ## Actualización tras U5-C (2026-12-19)
 
 El Productor se incorpora a la guardia común de emisión. Contrato de bloqueos observado: factura → `invoicing_settings` → (observer) cosechas → contenedores en la emisión; factura → cosechas → contenedores → serie en la rectificativa del viticultor. Pendientes: emisión común única, fin de los contadores antiguos, protección de persistencia del número definitivo y entrega repetida del Productor (unidad aparte).
+
+## Actualización tras U6 (2026-12-19): servicio común de emisión
+
+`App\Services\Billing\InvoiceEmissionService::emit(facturaId, emisorId, fecha, ?tipo): Invoice`.
+
+| Aspecto | Contrato |
+|---|---|
+| Entradas | Identificador, propietario emisor, fecha ya validada por el consumidor, tipo opcional. |
+| Resultado | La factura bloqueada, ya emitida (`sent`, número y fecha). |
+| Errores | `RuntimeException` de la guardia (no es borrador, propietario o tipo ajenos). Los errores de base de datos se propagan. |
+| Transacción | La abre el servicio; guardia, contador, guardado y observer quedan dentro. Sin reintentos. Admite una transacción exterior. |
+| Numeración | Contador del emisor (`invoicing_settings`, `FAC-`), la política vigente de la emisión. No usa `DocumentNumberAllocator`. |
+| No hace | Calcular importes, mover existencias, cobrar, entregar, autorizar por rol, generar PDF o congelar más datos que los del observer. |
+
+La autorización de pantalla (Policy y alcance) sigue en el consumidor; la guardia impone además la propiedad.
+Punto previsto para el congelado documental: dentro de la transacción, después de la guardia y junto al guardado.
+El estado logístico tiene guardia propia (`InvoiceDeliveryGuard`), separada de la de emisión.

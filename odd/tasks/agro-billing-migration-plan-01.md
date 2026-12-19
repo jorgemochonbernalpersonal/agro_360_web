@@ -357,3 +357,30 @@ Implementado: migración aditiva `2026_12_18_100001_create_document_series_table
 **Requisitos de activación del nuevo mecanismo** (sin cambios en BILLING_ENGINE_FLOWS, que permanece apagado): migración `document_series` aplicada sin datos; informe previo de solo lectura de irregularidades `R-` por emisor; decisiones D5, D6, D7 y política de series (continuidad entre años) cerradas por el propietario antes de activar series nuevas; revisión fiscal independiente; procedimiento de recuperación cuando existe un número mayor que `last_number` (el allocator se niega a avanzar). Numeración y guardia funcionan con independencia del motor económico.
 
 **Siguiente unidad**: servicio común de emisión que reutilice motor, adaptador, validaciones, allocator, guardia y libro de existencias; unidad separada `PRODUCER-INVOICE-DELIVERY-INTEGRITY-01` para la entrega repetida.
+
+## Actualización tras U6 (2026-12-19)
+
+El identificador «U6» del plan original era la interfaz de inventario. La unidad ejecutada con ese nombre es el servicio común de emisión, parte de la U7 original; el inventario y el snapshot siguen pendientes.
+
+Matriz de consumidores de emisión:
+
+| Consumidor | Usa el servicio | Guardia | Numeración |
+|---|---|---|---|
+| Viticultor, listado y edición | Sí | Sí | `FAC-` |
+| Productor, edición | No (siguiente candidato) | Sí | `FAC-` |
+| Bodega, venta de vino | No | Sí | `FAC-` |
+| API compra de uva | No | No | Conserva `GP-` |
+| Fallback de `InvoiceObserver` | No | No | `FAC-` si no hay número |
+
+Contratos documentales: emitir asigna número y fecha y captura los datos de cliente; no cobra, no entrega y no mueve existencias.
+
+Requisitos para activar el motor económico: sin cambios respecto a U4; U6 no lo toca.
+
+Backlog:
+
+1. Productor y venta de vino sobre `InvoiceEmissionService`.
+2. Guardia de entrega en la venta de vino (listado y modales) y en la API.
+3. Liberación de la reserva de lotes al rectificar, cancelar o editar desde pantallas de Viticultor una factura `producer_sale`.
+4. Sobrescritura del cobro desde una pantalla obsoleta.
+5. Decidir si emitir un borrador `HS-` desde el listado debe conservar su número (hoy se sustituye por `FAC-`).
+6. API que edita o borra facturas sin filtrar por tipo (visto en revisión; sin comprobar el acceso de cada rol).

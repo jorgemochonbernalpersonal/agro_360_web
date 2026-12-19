@@ -450,3 +450,11 @@ No se crearon componentes en esta intervención.
 - `InvoiceEmissionGuard`: `Viticulturist\Invoices\Index::confirmEmitir`, `Viticulturist\Invoices\Edit::markAsSent`, `WithEmitirModal` (Bodega), `WithProducerInvoiceStatuses::markAsSent` (Productor, U5-C), `WithCorrectiveModal` (Bodega, `lockForRectification`) y `WithCorrectiveInvoice` (`assertRectifiable`).
 - Duplicaciones restantes: el bloqueo y relectura del estado ya no está duplicado en los flujos A, B, C y D; sigue duplicado el uso de `generateAndIncrementInvoiceCode` en seis lugares y la numeración del observer. Mecanismos antiguos pendientes de retirada: fallback numérico del observer, `wine_sale_seq`, contadores `harvest_sale_seq`/`grape_purchase_seq`.
 - Reutilización futura: la emisión común puede componer guardia + allocator + libro de existencias; el allocator necesita un adaptador de política por serie si los contadores del emisor han de migrar.
+
+## Anexo: clases creadas en AGRO-BILLING-U6 (2026-12-19)
+
+| Pieza | Responsabilidad | Consumidores actuales | Futuros | Duplicación eliminada | Limitaciones |
+|---|---|---|---|---|---|
+| `Services/Billing/InvoiceEmissionService` | Transacción de emisión de un borrador | `Viticulturist/Invoices` `Index` y `Edit` | Productor, venta de vino | Dos copias del bloque guardia + contador + guardado | Solo política `FAC-` |
+| `Services/InvoiceDeliveryGuard` | Transiciones de entrega sobre el estado persistido | Edición de Productor y de Viticultor | Venta de vino | Ninguna previa: faltaba la comprobación | No la usan los listados ni la API |
+| `Livewire/Concerns/PersistsInvoiceStatuses` | Guardar estados de entrega y cobro bajo bloqueo | `WithProducerInvoiceStatuses`, `WithInvoiceStatusManagement` | Venta de vino | `persistStatuses` y `persistPaymentStatus` duplicados | El cobro desde una pantalla obsoleta puede sobrescribir |
