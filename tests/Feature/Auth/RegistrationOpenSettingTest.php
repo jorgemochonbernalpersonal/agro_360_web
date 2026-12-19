@@ -6,6 +6,7 @@ use App\Livewire\Admin\Users\Index as AdminUsersIndex;
 use App\Livewire\Auth\Register;
 use App\Models\AppSetting;
 use App\Models\User;
+use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -118,6 +119,57 @@ class RegistrationOpenSettingTest extends TestCase
         User::factory()->create(['email' => 'google@example.com', 'role' => 'winery', 'can_login' => true, 'email_verified_at' => now()]);
 
         $this->postJson('/api/v1/auth/google', ['id_token' => 'x'])->assertOk()->assertJsonStructure(['token']);
+    }
+
+    public function test_api_apple_does_not_create_accounts_when_closed_but_existing_users_log_in(): void
+    {
+        $this->closeRegistration();
+        $token = $this->appleIdentityToken('apple@example.com');
+
+        $this->postJson('/api/v1/auth/apple', ['identity_token' => $token])->assertStatus(403);
+        $this->assertDatabaseMissing('users', ['email' => 'apple@example.com']);
+
+        User::factory()->create(['email' => 'apple@example.com', 'role' => 'winery', 'can_login' => true, 'email_verified_at' => now()]);
+
+        $this->postJson('/api/v1/auth/apple', ['identity_token' => $token])->assertOk()->assertJsonStructure(['token']);
+    }
+
+    public function test_api_apple_creates_the_account_when_open(): void
+    {
+        $token = $this->appleIdentityToken('nueva-apple@example.com');
+
+        $this->postJson('/api/v1/auth/apple', ['identity_token' => $token])->assertOk();
+
+        $this->assertDatabaseHas('users', ['email' => 'nueva-apple@example.com']);
+    }
+
+    private function appleIdentityToken(string $email): string
+    {
+        $opensslConfig = tempnam(sys_get_temp_dir(), 'ssl');
+        file_put_contents($opensslConfig, "[req]\ndistinguished_name=dn\n[dn]\n");
+        $config = ['config' => $opensslConfig, 'private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+        $key = openssl_pkey_new($config);
+        $this->assertNotFalse($key, 'OpenSSL could not create a test key');
+        openssl_pkey_export($key, $privateKey, null, $config);
+        $rsa = openssl_pkey_get_details($key)['rsa'];
+        unlink($opensslConfig);
+        $encode = fn (string $value): string => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+
+        config(['services.apple.bundle_id' => 'com.example.test']);
+        Http::preventStrayRequests();
+        Http::fake(['appleid.apple.com/auth/keys' => Http::response(['keys' => [[
+            'kty' => 'RSA', 'kid' => 'test-key', 'use' => 'sig', 'alg' => 'RS256',
+            'n' => $encode($rsa['n']), 'e' => $encode($rsa['e']),
+        ]]])]);
+
+        return JWT::encode([
+            'iss' => 'https://appleid.apple.com',
+            'aud' => 'com.example.test',
+            'sub' => 'apple-'.$email,
+            'email' => $email,
+            'iat' => time(),
+            'exp' => time() + 600,
+        ], $privateKey, 'RS256', 'test-key');
     }
 
     private function closeRegistration(): void
