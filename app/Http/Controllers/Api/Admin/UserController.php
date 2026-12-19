@@ -225,6 +225,7 @@ class UserController extends BaseApiController
     public function addNote(Request $request, int $id): JsonResponse
     {
         $admin = $request->user();
+        abort_if($admin->isReadOnlyAdmin(), 403, 'Administrador de solo lectura.');
 
         User::findOrFail($id);
 
