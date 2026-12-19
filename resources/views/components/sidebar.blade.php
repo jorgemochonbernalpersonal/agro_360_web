@@ -322,6 +322,8 @@
     @keydown.escape.window="if (showCmdk) { closeCmdk(); } else { $store.nav.close(); mobileOpen = false; }"
     @keydown.window="if (($event.metaKey || $event.ctrlKey) && $event.key === 'k') { $event.preventDefault(); if (showCmdk) { closeCmdk(); } else { openCmdk(); } }"
     @mobile-nav-toggle.window="mobileOpen = !mobileOpen"
+    @resize.window="if (window.innerWidth >= 1024) mobileOpen = false"
+    x-effect="$dispatch('mobile-nav-state', mobileOpen)"
 >
     {{-- ═══════════════════ RAIL 64px (solo lg+) ═══════════════════ --}}
     <aside
@@ -726,8 +728,12 @@
             class="fixed inset-0 z-50 bg-black/60"
         ></div>
 
-        {{-- Panel --}}
         <div
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="{{ __('Menú principal') }}"
+            x-trap="mobileOpen"
             x-show="mobileOpen"
             x-cloak
             x-transition:enter="transition-transform ease-out duration-250"
@@ -746,7 +752,7 @@
                     <img src="{{ asset('images/logo.png') }}" alt="Agro365" width="22" height="22" class="object-contain">
                 </a>
                 <span class="text-white font-semibold text-sm tracking-wide flex-1">{{ __('Agro365') }}</span>
-                <button type="button" @click="mobileOpen = false"
+                <button type="button" @click="mobileOpen = false" aria-label="{{ __('Cerrar') }}"
                         class="w-8 h-8 flex items-center justify-center rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition">
                     <flux:icon icon="x-mark" class="w-4 h-4" />
                 </button>
@@ -1059,11 +1065,3 @@
         padding-left: 1.25rem !important;
     }
 </style>
-
-{{-- Alpine.store('nav') initialized in resources/js/sidebar.js (via app.js) --}}
-
-<script>
-    function toggleSidebar() {
-        window.dispatchEvent(new CustomEvent('mobile-nav-toggle'));
-    }
-</script>

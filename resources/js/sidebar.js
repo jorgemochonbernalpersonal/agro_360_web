@@ -3,12 +3,6 @@
  * Initializes Alpine.store('nav') for the rail + flyout sidebar
  */
 
-// Mobile toggle (hamburger button in top-bar)
-window.toggleSidebar = function () {
-    const rail = document.querySelector('aside');
-    if (rail) rail.classList.toggle('-translate-x-full');
-};
-
 // Init (or re-init) Alpine store for the nav rail
 function initNavStore() {
     if (typeof Alpine === 'undefined') return;
