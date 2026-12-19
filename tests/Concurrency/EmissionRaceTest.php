@@ -41,6 +41,23 @@ class EmissionRaceTest extends ConcurrencyTestCase
         $this->assertSame($before + 1, (int) InvoicingSetting::where('user_id', $this->winery->id)->value('invoice_counter'));
     }
 
+    public function test_double_emission_of_a_producer_invoice_consumes_exactly_one_number(): void
+    {
+        $invoice = $this->draft('producer_sale');
+        $before = (int) InvoicingSetting::getOrCreateForUser($this->winery->id)->invoice_counter;
+
+        $results = $this->raceNumbering(
+            ['action' => 'emit_producer', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+            ['action' => 'emit_producer', 'invoice' => $invoice->id, 'date' => '2026-11-02', 'barrier' => 'from .invoices.'],
+        );
+
+        $this->assertOverlapped($results);
+        $invoice->refresh();
+        $this->assertSame('sent', $invoice->status);
+        $this->assertMatchesRegularExpression('/^FAC-\d{4}-'.str_pad((string) $before, 4, '0', STR_PAD_LEFT).'$/', $invoice->invoice_number);
+        $this->assertSame($before + 1, (int) InvoicingSetting::where('user_id', $this->winery->id)->value('invoice_counter'));
+    }
+
     private function draft(string $type): Invoice
     {
         return Invoice::factory()->create([

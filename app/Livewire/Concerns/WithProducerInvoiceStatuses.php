@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Models\Invoice;
 use App\Models\InvoicingSetting;
 use App\Services\ContainerStockService;
+use App\Services\InvoiceEmissionGuard;
 use App\Services\ProductStockService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -175,22 +176,18 @@ trait WithProducerInvoiceStatuses
 
         try {
             DB::transaction(function () {
-                // Bloquear la fila y re-comprobar el estado dentro de la transacción:
-                // evita doble numeración si un doble clic / doble submit dispara dos
-                // llamadas casi simultáneas a markAsSent() para la misma factura.
-                $locked = Invoice::whereKey($this->invoice->id)->lockForUpdate()->first();
-
-                if (! $locked || $locked->status !== 'draft') {
-                    throw new \RuntimeException(__('Esta factura ya no está en borrador.'));
-                }
+                $locked = app(InvoiceEmissionGuard::class)
+                    ->lockDraftForEmission($this->invoice->id, Auth::id(), 'producer_sale');
 
                 $settings = InvoicingSetting::getOrCreateForUser(Auth::id());
 
-                $this->invoice->update([
+                $locked->update([
                     'status' => 'sent',
                     'invoice_date' => $this->invoice_date_modal,
                     'invoice_number' => $settings->generateAndIncrementInvoiceCode(),
                 ]);
+
+                $this->invoice->refresh();
             });
 
             $this->toastSuccess(__('Factura emitida correctamente.'));
