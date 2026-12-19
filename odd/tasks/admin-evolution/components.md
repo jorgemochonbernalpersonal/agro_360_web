@@ -48,3 +48,19 @@ Estado a 2026-12-18. Medido sobre `resources/views/livewire/admin` (21 vistas) y
 - No crear una biblioteca paralela para Admin.
 - Cada migración hacia un componente compartido va en su propio commit, con una captura antes y después (la revisión visual ya es posible: ver `ui-audit.md`).
 - No se modifica ningún componente de `components/agro` sin analizar sus consumidores en otros roles.
+
+## Resultado de la cuarta iteración, segunda parte (COMP-01 / COMP-02)
+
+| Componente | Estado | Decisión |
+|---|---|---|
+| `x-agro.data-table` | Reutilizado en `leads` (`b2dc9e32`); corregido el estado vacío (`51d367a2`) | Los slots Livewire siempre llevan marcadores `<!--[if BLOCK]-->`, por lo que `isNotEmpty()` nunca era falso; ahora usa `hasActualContent()`. 11 consumidores fuera de Admin revisados con tests. |
+| Tablas crudas restantes | Se mantienen: `security-log` (mono, compacta), `subscriptions` (dos tablas resumen con totales), historial de `notifications`, `catalogs` (edición en línea), `organizations`, `users` (UX-05) | Diferencias legítimas; migrarlas empeoraría densidad o perdería la edición en línea. |
+| `x-agro.action-button` | Nombre accesible por defecto en variantes semánticas si no hay `aria-label`/`aria-labelledby`/`title` (`be679b7a`) | 277 usos; la revisión independiente midió que solo 5 botones ganan nombre nuevo; variantes de color y `planting` no reciben nombre genérico. |
+| `x-agro.tabs` | `overflow-x-auto` (`42d4949c`); Catálogos migrado a ella con `switchTab` validado | 38 consumidores; test del componente y consumidores fuera de Admin ejecutados. |
+| `x-agro.filter-button` + `filter-modal` | Reutilizados en Usuarios (`7ac13d4e`) | Sustituyen 6 controles apilados en móvil. |
+| `flux:dropdown` | Menú «Más acciones de :name» en Usuarios | Mantiene `wire:confirm` y las condiciones de visibilidad originales. |
+| `status-badge`, confirmaciones, alertas, stat cards | Sin cambios | Los 30 `wire:confirm` y las cajas de alerta se mantienen: sin un componente claramente superior no se crea ninguno. Componentes nuevos creados: **ninguno**. |
+
+Duplicación eliminada: marcado de tabla, paginación y estado vacío de `leads`; filtros en línea de Usuarios; pestañas a mano de Catálogos. No se mide por líneas.
+
+Pendientes: 5 usos de `empty-:message` con errata fuera de Admin (`sigpac/uses-index`, `viticulturist/inventory/movements`, `viticulturist/personal/show`, `winery/viticulturists/show`); títulos genéricos «Ver» en `sigpac/uses-index` y `viticulturist/containers/show`; derivar `aria-label` de `title` (propuesta transversal opcional).

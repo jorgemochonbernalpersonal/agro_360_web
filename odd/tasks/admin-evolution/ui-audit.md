@@ -42,3 +42,8 @@ Sin errores de consola en las pantallas revisadas (se comprobó Usuarios; el res
 
 ## Capturas "antes y después"
 Solo hay capturas "antes" de los tres defectos corregidos; no se hizo una captura posterior de cada uno. Los tests demuestran el "después" (texto y atributo presentes), no su aspecto.
+
+## UX-AUDIT-02 (cuarta iteración, segunda parte)
+Revisión con Playwright sobre datos sintéticos de 18 páginas de Admin a 1440 y 390 px (todas HTTP 200, sin errores de consola).
+Hallazgos corregidos: estado vacío de `x-agro.data-table` que nunca aparecía; errata `empty-:message` en 4 vistas Admin; 42 controles sin nombre en Organizaciones y 2 en Parcelas; filtros, fechas y ajustes sin etiqueta accesible; desbordamiento horizontal de Catálogos a 390 px (pestañas); acciones de Usuarios recortadas a 1440 px; búsqueda global invisible a 390 px.
+Capturas antes/después de Usuarios en `screens/`. Limitación: solo se inspeccionaron visualmente Usuarios, Soporte y Organizaciones; el resto se midió por script.

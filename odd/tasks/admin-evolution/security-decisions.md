@@ -67,3 +67,10 @@ No se han fijado en tests como contrato que "no hacen nada".
 - **Scheduler**: `runNow` ejecuta el comando dentro de la petición HTTP. Los de larga duración pueden agotar el tiempo. Ahora se audita y un código de salida distinto de 0 cuenta como fallo. La ejecución en cola es un cambio de infraestructura compartida.
 - **Settings, fecha beta**: el valor por defecto guardado (2026-06-30) ya pasó y la validación `after:today` impide guardar el formulario sin cambiar la fecha. Es una trampa de usabilidad; cambiar la regla es decisión de negocio.
 - **`x-agro.action-button` sin nombre accesible por defecto** (91 vistas de todos los roles). Ver `components.md`.
+
+## Revisión de seguridad consolidada (cuarta iteración, segunda parte)
+Revisión independiente de solo lectura: 0 bloqueantes. Demostrado por test: guardia de desactivación, protección de admins, borrado, SEC-08, `registration_open`, política de contraseñas, auditoría de exportaciones. Por lectura: `X-Livewire` falsificable (solo cambia 403 JSON por redirección); un admin suplantando una cuenta desactivada pasa `CheckCanLogin` (comportamiento previo).
+Decisión aceptada: `bulkUpdate` y `Duplicates::merge` usan comprobación equivalente por conjuntos en vez de `UserDeactivationGuard` (cubierta por `AdminDeactivationPolicyTest::test_bulk_deactivation_skips_admins`).
+Corregido: fecha beta de la API alineada con la web (`AppSetting::betaEndDateRules`); `addNote` de la API ahora exige no ser solo lectura.
+Registro vía Apple: no se puede probar `registration_open` sin un JWT firmado por Apple; fabricarlo exigiría infraestructura compartida o debilitar la validación. Se documenta como limitación; la rama web/API email sí está cubierta.
+No implementado por brief: invalidación global de sesiones, mantenimiento, desactivación efectiva de PAC/SILICIE, scheduler asíncrono.

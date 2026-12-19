@@ -38,3 +38,9 @@ Consumidores conocidos: el cliente móvil del Admin y cualquier script que llame
 
 ### Regresiones a ejecutar tras integrar (añadidas)
 `DeactivatedAccountLivewireTest`, `AdminDeactivationPolicyTest`, `AdminDeletionPolicyTest`, `CheckCanLoginWebTest`, `Auth/LoginTest`, `Auth/LogoutTest`, `Api/ApiRoleMiddlewareTest`, y un test Livewire de cada rol no admin para confirmar que el middleware persistente no los afecta.
+
+### Archivos compartidos tocados en la segunda parte
+- `x-agro.action-button` (277 usos), `x-agro.tabs` (38), `x-agro.data-table` (16; 11 fuera de Admin): ver `components.md`.
+- `App\Models\AppSetting::betaEndDateRules` (aditivo) y `App\Services\Security\PasswordPolicy::requirements/hint` (aditivo); textos y mensajes `password.min` dinámicos en Register, ChangePasswordRequired, ForcePasswordReset, ResetPassword y Profile\Edit.
+- `App\Models\CannedResponse` (tabla explícita `support_canned_responses`).
+- Contrato API Admin: beta nula → 422; booleanos de ajustes guardados como `'1'/'0'`; `GET security-log?to=YYYY-MM-DD` incluye el día completo; `POST users/{id}/notes` → 403 para admin de solo lectura. Avisar al equipo móvil.

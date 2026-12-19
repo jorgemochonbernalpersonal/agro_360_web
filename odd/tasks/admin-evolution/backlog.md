@@ -49,3 +49,10 @@ Nuevos candidatos (iteración 3)
 - Registro: la rama Apple no tiene test de ejecución (requiere JWT firmado); la API `/register` no activa fantasmas.
 - Rutas con solo `auth` sin `check.can_login` (cambio de contraseña obligatorio, verificación de email, `stop-impersonate`) no están cubiertas por SEC-08.
 - Read-only admins cuentan como admins activos; `Duplicates::merge` no usa transacción (preexistente).
+
+## Pendiente tras la cuarta iteración, segunda parte
+- Soporte: sin transacción/bloqueo entre admins; transiciones de estado sin restringir (decisión de producto); `addComment` sin auditoría; lógica de estado duplicada entre modelo y componente; `selectTicket`/`deleteTicket` con id inexistente lanzan 404; `exportCsv` sin chunking; API `SupportTicketController` sin revisar.
+- Anuncios: la actualización (web y API) no deja registro de auditoría.
+- Cuatro `empty-:message` con errata fuera de Admin; títulos «Ver» genéricos; derivar `aria-label` de `title`.
+- Duplicates::merge sin transacción; admins de solo lectura cuentan como activos.
+- Sin hacer por el brief: sesiones (A–D), mantenimiento, módulos PAC/SILICIE, scheduler asíncrono.
