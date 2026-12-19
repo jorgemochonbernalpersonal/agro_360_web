@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Services\ContainerStockService;
-use App\Services\InvoiceDeliveryGuard;
+use App\Services\Billing\GeneralInvoiceContext;
+use App\Services\Billing\InvoiceDeliveryService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -88,10 +88,8 @@ trait WithInvoiceStatusManagement
         }
 
         try {
-            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () use ($newStatus) {
-                app(InvoiceDeliveryGuard::class)->assertCanMove($this->invoice, $newStatus);
-                $this->invoice->update(['delivery_status' => $newStatus]);
-            });
+            app(GeneralInvoiceContext::class)->assertCanChangeDelivery($this->invoice);
+            app(InvoiceDeliveryService::class)->complete($this->invoice, $newStatus);
 
             $this->delivery_status = $newStatus;
             $this->showDeliveryModal = false;

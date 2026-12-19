@@ -6,6 +6,8 @@ use App\Livewire\Concerns\WithCorrectiveInvoice;
 use App\Livewire\Concerns\WithInvoiceActions;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Invoice;
+use App\Services\Billing\GeneralInvoiceContext;
+use App\Services\Billing\InvoiceDeliveryService;
 use App\Services\Billing\InvoiceEmissionService;
 use App\Services\ContainerStockService;
 use Illuminate\Support\Facades\Auth;
@@ -131,15 +133,13 @@ class Index extends Component
 
         try {
             app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
-                // Release any reserved stock before deleting (same path as cancel)
-                $invoice->update(['status' => 'cancelled']);
-                $invoice->updateQuietly(['delivery_status' => 'cancelled']);
+                $this->withdraw($invoice);
                 $invoice->delete();
             });
             $this->toastSuccess(__('Factura eliminada correctamente.'));
         } catch (\Exception $e) {
             Log::error('Error al eliminar factura: '.$e->getMessage(), ['invoice_id' => $id]);
-            $this->toastError(__('Error al eliminar la factura.'));
+            $this->toastError($e instanceof \RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al eliminar la factura.'));
         }
     }
 
@@ -157,13 +157,7 @@ class Index extends Component
         }
 
         try {
-            // Only update status so InvoiceObserver.updated fires handleStatusChange
-            // → releaseAllStock(). Updating both status+delivery_status simultaneously
-            // would hit the delivery_status branch first (elseif) and skip stock release.
-            app(ContainerStockService::class)->withInvoiceLocked($invoice, function () use ($invoice) {
-                $invoice->update(['status' => 'cancelled']);
-                $invoice->updateQuietly(['delivery_status' => 'cancelled']);
-            });
+            app(ContainerStockService::class)->withInvoiceLocked($invoice, fn () => $this->withdraw($invoice));
             $this->toastSuccess(__('Factura cancelada y stock liberado.'));
 
         } catch (\Exception $e) {
@@ -219,7 +213,21 @@ class Index extends Component
         return view('livewire.viticulturist.invoices.index', [
             'invoices' => $invoices,
             'stats' => $stats,
+            'context' => app(GeneralInvoiceContext::class),
         ]);
+    }
+
+    private function withdraw(Invoice $invoice): void
+    {
+        if ($invoice->status !== 'draft') {
+            throw new \RuntimeException(__('Solo se pueden eliminar facturas en estado borrador.'));
+        }
+
+        app(GeneralInvoiceContext::class)->assertCanWithdraw($invoice);
+        app(InvoiceDeliveryService::class)->releaseProductStock($invoice);
+
+        $invoice->update(['status' => 'cancelled']);
+        $invoice->updateQuietly(['delivery_status' => 'cancelled']);
     }
 
     private function findInvoice(int $id, array $with = []): ?Invoice

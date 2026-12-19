@@ -243,8 +243,7 @@
                                     />
                                 @endif
 
-                                {{-- Emitir (solo draft) --}}
-                                @if($invoice->status === 'draft')
+                                @if($invoice->status === 'draft' && $context->canIssue($invoice))
                                     <x-agro.action-button
                                         icon="paper-airplane"
                                         variant="primary"
@@ -285,8 +284,7 @@
                                     />
                                 @endif
 
-                                {{-- Cancelar (solo draft) --}}
-                                @if($invoice->status === 'draft')
+                                @if($invoice->status === 'draft' && $context->canWithdraw($invoice))
                                     <x-agro.action-button
                                         icon="x-circle"
                                         variant="warning"

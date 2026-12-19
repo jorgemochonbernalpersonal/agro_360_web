@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Services\Billing\InvoiceDeliveryService;
 use App\Services\ContainerStockService;
 use App\Services\DocumentNumberAllocator;
 use App\Services\InvoiceEmissionGuard;
@@ -113,6 +114,7 @@ trait WithCorrectiveInvoice
                 }
 
                 $invoiceNumber = $this->nextCorrectiveNumber();
+                app(InvoiceDeliveryService::class)->releaseProductStock($original);
 
                 $notes = 'Rectificativa de '.$original->invoice_number.'.'
                     .($this->correctiveReason ? ' Motivo: '.$this->correctiveReason : '');

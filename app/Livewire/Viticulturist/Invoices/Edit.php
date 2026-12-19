@@ -14,6 +14,7 @@ use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\Tax;
 use App\Services\Billing\BillingEngineSelector;
+use App\Services\Billing\GeneralInvoiceContext;
 use App\Services\Billing\InvoiceEmissionService;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
@@ -268,6 +269,8 @@ class Edit extends Component
         $this->validate();
 
         try {
+            app(GeneralInvoiceContext::class)->assertCanEditLines($this->invoice);
+
             app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () {
                 // Delete old items individually so InvoiceItemObserver::deleting() fires per item.
                 // Bulk delete ($query->delete()) does NOT trigger model events.
