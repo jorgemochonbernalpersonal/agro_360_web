@@ -3374,6 +3374,7 @@
     "El cierre de campaña es irreversible. Una vez firmado, el cuaderno quedará bloqueado y no podrás añadir ni modificar registros.": "Campaign closure is irreversible. Once signed, the notebook will be locked and you will not be able to add or modify records.",
     "El cierre de campaña ya está firmado.": "The campaign closure is already signed.",
     "El cliente seleccionado no es válido.": "The selected client is not valid.",
+    "El cobro ya se había actualizado. Revisa el estado actual.": "The payment had already been updated. Check the current status.",
     "El concepto es obligatorio.": "The concept is required.",
     "El contador vuelve a 1 el 1 de enero": "The counter resets to 1 on 1 January",
     "El contenedor destino no tiene capacidad suficiente (:available L disponibles para :requested L solicitados).": "The destination container does not have enough capacity (:available L available for :requested L requested).",

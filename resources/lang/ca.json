@@ -1262,6 +1262,7 @@
     "El archivo estará disponible durante 7 días.": "The file will be available for 7 days.",
     "El año de plantación, sistema de conducción y número de cepas se gestionan en cada plantación.": "L'any de plantació, sistema de conducció i nombre de ceps es gestionen a cada plantació.",
     "El cierre de campaña es irreversible. Una vez firmado, el cuaderno quedará bloqueado y no podrás añadir ni modificar registros.": "El tancament de campanya és irreversible. Un cop signat, el quadern quedarà bloquejat i no podras afegir ni modificar registres.",
+    "El cobro ya se había actualizado. Revisa el estado actual.": "El cobrament ja s’havia actualitzat. Revisa l’estat actual.",
     "El contenedor destino no tiene capacidad suficiente (:available L disponibles para :requested L solicitados).": "The destination container does not have enough capacity (:available L available for :requested L requested).",
     "El contenedor destino no tiene capacidad suficiente (:available L disponibles).": "The destination container does not have enough capacity (:available L available).",
     "El contenedor no tiene capacidad suficiente para esta operación.": "El contenidor no té prou capacitat per a aquesta operació.",

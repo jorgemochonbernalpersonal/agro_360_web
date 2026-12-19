@@ -11,11 +11,13 @@ use App\Models\Invoice;
 use App\Models\ProductLot;
 use App\Models\Tax;
 use App\Services\Billing\BillingEngineSelector;
+use App\Services\ContainerStockService;
 use App\Services\InvoiceService;
 use App\Services\ProductSaleService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
+use RuntimeException;
 
 /**
  * @property-read bool $isLocked
@@ -77,6 +79,7 @@ class Edit extends Component
             ? $this->invoice->payment_date->format('Y-m-d') : '';
         $this->delivery_status = $this->invoice->delivery_status ?? 'pending';
         $this->is_gift = (bool) $this->invoice->gift;
+        $this->rememberStatuses();
 
         $user = Auth::user();
         $this->availableTaxes = $user->taxes()->orderByPivot('order')->get();
@@ -212,19 +215,23 @@ class Edit extends Component
         $taxRates = $this->availableTaxes->keyBy('id');
 
         try {
-            app(ProductSaleService::class)->updateSaleInvoice(
-                $this->invoice,
-                $client,
-                [
-                    'payment_status' => $this->payment_status,
-                    'payment_type' => $this->payment_type ?: null,
-                    'observations' => $this->observations ?: null,
-                    'observations_invoice' => $this->observations_invoice ?: null,
-                ],
-                $this->items,
-                $taxRates,
-                $this->is_gift,
-            );
+            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () use ($client, $taxRates) {
+                if ($this->getIsLockedProperty()) {
+                    throw new RuntimeException(__('Esta factura no se puede modificar.'));
+                }
+
+                app(ProductSaleService::class)->updateSaleInvoice(
+                    $this->invoice,
+                    $client,
+                    $this->paymentChange() + [
+                        'observations' => $this->observations ?: null,
+                        'observations_invoice' => $this->observations_invoice ?: null,
+                    ],
+                    $this->items,
+                    $taxRates,
+                    $this->is_gift,
+                );
+            });
 
             $this->toastSuccess(__('Factura actualizada correctamente.'));
 
@@ -236,7 +243,7 @@ class Edit extends Component
                 'user_id' => Auth::id(),
                 'exception' => $e,
             ]);
-            $this->toastError($e instanceof \RuntimeException ? $e->getMessage() : __('Error al guardar los cambios.'));
+            $this->toastError($e instanceof RuntimeException && ! $e instanceof \PDOException ? $e->getMessage() : __('Error al guardar los cambios.'));
         }
     }
 

@@ -105,6 +105,7 @@ class Edit extends Component
         $this->observations_invoice = $this->invoice->observations_invoice ?? '';
         $this->delivery_note_code = $this->invoice->delivery_note_code ?? '';
         $this->invoice_number = $this->invoice->invoice_number ?? '';
+        $this->rememberStatuses();
 
         // Batch-load latest HarvestStock per item to avoid N+1
         $itemHarvestIds = $this->invoice->items->pluck('harvest_id')->filter();

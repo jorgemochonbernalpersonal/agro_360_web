@@ -220,7 +220,7 @@ class Index extends Component
     private function withdraw(Invoice $invoice): void
     {
         if ($invoice->status !== 'draft') {
-            throw new \RuntimeException(__('Solo se pueden eliminar facturas en estado borrador.'));
+            throw new \RuntimeException(__('Esta factura ya no está en borrador.'));
         }
 
         app(GeneralInvoiceContext::class)->assertCanWithdraw($invoice);

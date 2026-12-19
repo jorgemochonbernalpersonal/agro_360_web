@@ -120,6 +120,7 @@ class Edit extends Component
         $this->observations_invoice = $this->invoice->observations_invoice ?? '';
         $this->delivery_note_code = $this->invoice->delivery_note_code ?? '';
         $this->invoice_number = $this->invoice->invoice_number ?? '';
+        $this->rememberStatuses();
 
         $itemHarvestIds = $this->invoice->items->pluck('harvest_id')->filter();
         $itemLatestStocks = \App\Models\HarvestStock::whereIn('harvest_id', $itemHarvestIds)
