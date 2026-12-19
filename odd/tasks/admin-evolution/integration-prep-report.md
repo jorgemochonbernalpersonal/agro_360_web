@@ -126,3 +126,6 @@ Agente aparte, solo lectura, sin ejecutar nada. Sin bloqueantes en el diff de c�
 ## 14. Entorno
 
 Contenedor propio `agro360_admin_mariadb_test`. En la BD sintética `agro365_visual` se cambiaron las contraseñas de dos cuentas de prueba para poder entrar. Servidor visual detenido. No se tocó el repositorio principal ni la BD o contenedores de BILLING.
+
+## Actualización tras 05-A
+Los dos defectos abiertos de este informe (menú móvil y `validation.*`) y la fusión de cuentas quedaron resueltos; ver `iteration-05a-report.md`. La diferencia 154/155 de autenticación: de los cuatro fallos antiguos, tres están en `tests/Feature/Api/AuthApiTest.php`, fuera de la carpeta `Auth`, y uno en `ClaimAccountTest`, que es el único que cuenta ese lote.

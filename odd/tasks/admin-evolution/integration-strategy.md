@@ -10,10 +10,10 @@
 ## Recomendación: D
 
 1. Esperar a un punto estable de BILLING: unidad confirmada y árbol limpio. Hoy `staging` cambia cada pocas horas.
-2. Decidir antes C2 y si el menú móvil se arregla antes o aparte. Desactivar la fusión puede hacerse ya en Admin; la guardia de borrado depende de `document_series`, que solo existe en `staging`, y se escribe en la rama temporal. Sin decisión sobre C2 no se aprueba la integración, aunque las pruebas salgan verdes.
+2. C2 administrativo y el menú móvil quedaron resueltos en 05-A. Antes de aprobar la integración, decidir qué hacer con el borrado por el propio usuario vía API.
 3. Desde ese HEAD de `staging`, crear `integration/admin-into-staging` en un worktree y BD propios.
 4. `git merge --no-ff improvement/admin-evolution` (merge, no cherry-pick: conserva hashes e historial).
-5. Resolver C1 uniendo claves.
+5. Resolver C1 uniendo claves, sin recuperar `validation.*` en los JSON, y recompilar `public/build` si `staging` cambió plantillas o JS.
 6. Ejecutar `integration-test-plan.md`.
 7. Con la rama verde, pedir autorización para incorporarla a `staging`. Si `staging` avanzó, incorporar lo nuevo y repetir lo afectado.
 

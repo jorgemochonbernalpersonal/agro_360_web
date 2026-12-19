@@ -8,7 +8,7 @@ Worktree y contenedor MariaDB propios (puerto distinto de 3308, 3318 y 3391), `v
 
 1. `git status`, `git diff --check`, JSON de los cinco catálogos válido y con todas las claves de ambas ramas.
 2. Migraciones desde cero en la BD de integración; `migrate:status` sin pendientes.
-3. `tests/Feature/Admin` (hoy 295).
+3. `tests/Feature/Admin` y `ValidationTranslationsTest`; añadir un caso que compruebe que una fila en `document_series` impide borrar la cuenta.
 4. `tests/Feature/Auth`, `Api/AuthApiTest`, `CheckRoleMiddlewareTest`, `NavigationMenuTest`, `Api/ApiRoleMiddlewareTest`.
 5. `tests/Feature/Components`, `tests/Feature/View`, `Unit/i18n`, `SupportTicketTest`.
 6. Facturación: motor económico, adaptador, numeración, emisión, rectificativas y los tests de facturas por rol, con las órdenes que BILLING documente en sus informes `odd/tasks/agro-billing-*`.
@@ -23,6 +23,7 @@ Criterio: cero fallos nuevos respecto a una ejecución de referencia de `staging
 ## Complementarias
 
 - Compatibilidad histórica: facturas anteriores a `document_series` conservan número e importes.
-- C2 (obligatoria si se implementa la guardia o la fusión sigue activa): campañas, facturas, ambos contadores y todas las vías de borrado.
+- C2: `AccountRetentionTest` sobre la base integrada.
+- Menú móvil a 390 y 820 px con los cuatro roles, al cargar y tras navegar.
 - Prueba manual del móvil: desactivar un admin, ajustes, registro cerrado.
 - Visual a 390, 820 y 1440 px; teclado en Firefox y Safari.

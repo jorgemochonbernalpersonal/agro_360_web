@@ -72,3 +72,8 @@ Pendientes: 5 usos de `empty-:message` con errata fuera de Admin (`sigpac/uses-i
 - `x-agro.action-button`: no sobrescribe `aria-label`, `aria-labelledby` ni `title`.
 - `x-agro.pagination` / paginación de Livewire: anterior y siguiente sin nombre (pendiente, no tocado).
 - Posibles conflictos con staging: ninguno en componentes.
+
+## ADMIN-EVOLUTION-05-A
+- `livewire/admin/users/partials/delete-account-modal`: modal único para lista y ficha.
+- `App\Services\Accounts`: `AccountRetentionPolicy` y `AccountDeletionService`, para cualquier operación que borre una cuenta.
+- `x-sidebar` / `x-top-bar`: el menú móvil se abre con el evento `mobile-nav-toggle` e informa con `mobile-nav-state`.

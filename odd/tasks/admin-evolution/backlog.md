@@ -89,3 +89,14 @@ Limitación de la revisión: no ejecutó tests ni abrió vistas; revisó por mue
 4. Sesiones B y después A o C, con datos de despliegue.
 5. Móvil: errores de la API Admin.
 6. Mantenimiento y módulos, solo con decisión de negocio.
+
+## Estado tras ADMIN-EVOLUTION-05-A
+Cerrado: fusión deshabilitada, borrado administrativo protegido, menú móvil y `validation.*`.
+
+| Prioridad | Pendiente |
+|---|---|
+| P1 | borrado de cuenta por el propio usuario vía API (decisión) |
+| P1 | llevar las pantallas de borrado de viticultores de Bodega y Viticultor a `AccountDeletionService` |
+| P2 | rehacer la fusión (decisión funcional; propuesta en el informe 05-A) |
+| P2 | sesiones; errores de la API Admin en el móvil |
+| P3 | organización huérfana al borrar una cuenta vacía; autoría anulada en auditorías |

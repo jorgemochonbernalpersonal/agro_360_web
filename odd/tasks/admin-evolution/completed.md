@@ -49,3 +49,11 @@ Fallos preexistentes comprobados contra la base (no causados por estos cambios):
 | ADMIN-REGISTRATION-APPLE-01 | `ed0450f0` | `registration_open` con Apple probado con claves de prueba |
 
 `tests/Feature/Admin`: 295/295. Hash de `NotificationsBroadcastTest`: `9347c13b`.
+
+## ADMIN-EVOLUTION-05-A
+| Unidad | Commit |
+|---|---|
+| ADMIN-ACCOUNT-MERGE-SAFETY-01 | `c6ae6ade` |
+| ADMIN-ACCOUNT-DELETION-SAFETY-01 | `07352c73`, `74e87276`, `801403b6` |
+| ADMIN-MOBILE-NAVIGATION-01 | `19018dc4` |
+| ADMIN-VALIDATION-I18N-01 | `81288466` |
