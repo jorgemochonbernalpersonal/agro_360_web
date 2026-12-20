@@ -244,10 +244,9 @@
                                         <flux:callout.heading>{{ __('Requisitos de contraseña:') }}</flux:callout.heading>
                                         <flux:callout.text>
                                             <ul class="text-xs list-disc list-inside space-y-1">
-                                                <li>{{ __('Mínimo 8 caracteres') }}</li>
-                                                <li>{{ __('Al menos una letra mayúscula') }}</li>
-                                                <li>{{ __('Al menos una letra minúscula') }}</li>
-                                                <li>{{ __('Al menos un número') }}</li>
+                                                @foreach(app(\App\Services\Security\PasswordPolicy::class)->requirements() as $requirement)
+                                                    <li>{{ $requirement }}</li>
+                                                @endforeach
                                             </ul>
                                         </flux:callout.text>
                                     </flux:callout>

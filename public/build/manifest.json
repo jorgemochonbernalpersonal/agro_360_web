@@ -16,7 +16,7 @@
     "name": "vendor-axios"
   },
   "resources/css/app.css": {
-    "file": "css/app-Cj7kShUl.css",
+    "file": "css/app-BBz3iue9.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -25,7 +25,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "js/app-CZLLwG8J.js",
+    "file": "js/app-C2JcpaVC.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

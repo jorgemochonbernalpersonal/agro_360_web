@@ -63,50 +63,17 @@
         <div class="px-6 pb-3">
             <x-agro.filter-bar class="mb-0">
                 <x-agro.filter-input wire:model.live="search" :placeholder="__('Buscar por nombre o email...')" />
-                <x-agro.filter-select wire:model.live="filterActive">
-                    <option value="">{{ __('Todos los estados') }}</option>
-                    <option value="1">{{ __('Activos') }}</option>
-                    <option value="0">{{ __('Inactivos') }}</option>
-                </x-agro.filter-select>
-                <x-agro.filter-select wire:model.live="filterVerified">
-                    <option value="">{{ __('Verificación email') }}</option>
-                    <option value="1">{{ __('Verificado') }}</option>
-                    <option value="0">{{ __('No verificado') }}</option>
-                </x-agro.filter-select>
-                <x-agro.filter-select wire:model.live="filterBeta">
-                    <option value="">{{ __('Estado beta') }}</option>
-                    <option value="active">{{ __('Beta activo') }}</option>
-                    <option value="expired">{{ __('Beta expirado') }}</option>
-                    <option value="never">{{ __('Sin beta') }}</option>
-                </x-agro.filter-select>
-                <x-agro.filter-select wire:model.live="filterFounder">
-                    <option value="">{{ __('Fundador') }}</option>
-                    <option value="1">{{ __('Fundadores') }}</option>
-                    <option value="0">{{ __('No fundadores') }}</option>
-                </x-agro.filter-select>
-                {{-- Rango de fecha de registro --}}
-                <input
-                    type="date"
-                    wire:model.live="filterDateFrom"
-                    title="{{ __('Registro desde') }}"
-                    class="text-xs border border-zinc-200 rounded-md px-2 py-1.5 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500 h-9"
-                />
-                <input
-                    type="date"
-                    wire:model.live="filterDateTo"
-                    title="{{ __('Registro hasta') }}"
-                    class="text-xs border border-zinc-200 rounded-md px-2 py-1.5 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500 h-9"
-                />
+                <x-agro.filter-button modal="user-filters" :count="$filterCount" />
             </x-agro.filter-bar>
         </div>
 
-        {{-- Fecha fin beta configurable --}}
         <div class="px-6 pb-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-100 pt-3">
             <flux:icon icon="clock" class="size-3.5 flex-shrink-0" />
             <span>{{ __('Fecha fin beta para nuevas activaciones:') }}</span>
             <input
                 type="date"
                 wire:model.live="betaEndsAt"
+                aria-label="{{ __('Fecha de fin de beta') }}"
                 class="text-xs border border-zinc-200 rounded-md px-2 py-1 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500"
             />
         </div>
@@ -137,7 +104,6 @@
         </div>
         @endif
 
-        {{-- Tabla --}}
         <div class="overflow-x-auto border-t border-zinc-100">
             <table class="min-w-full divide-y divide-zinc-200">
                 <thead class="bg-zinc-50">
@@ -147,6 +113,7 @@
                                 type="checkbox"
                                 class="rounded border-zinc-300 text-agro-600 focus:ring-agro-500"
                                 x-data="{}"
+                                aria-label="{{ __('Seleccionar todos los usuarios de la página') }}"
                                 :checked="$wire.selectedUsers.length === {{ count($pageUserIds) }} && {{ count($pageUserIds) }} > 0"
                                 @change="$event.target.checked
                                     ? $wire.selectedUsers = @js($pageUserIds)
@@ -180,6 +147,7 @@
                                     type="checkbox"
                                     class="rounded border-zinc-300 text-agro-600 focus:ring-agro-500"
                                     wire:model.live="selectedUsers"
+                                    aria-label="{{ __('Seleccionar a :name', ['name' => $user->name]) }}"
                                     value="{{ $user->id }}"
                                 />
                             </x-agro.table-cell>
@@ -263,57 +231,52 @@
                                     <x-agro.action-button
                                         variant="view"
                                         href="{{ route('admin.users.show', $user->id) }}"
+                                        aria-label="{{ __('Ver detalle') }}"
                                     />
 
                                     @if(!$user->isAdmin() || $user->id === auth()->id())
                                         <x-agro.action-button
                                             :variant="$user->can_login ? 'deactivate' : 'activate'"
+                                            :aria-label="$user->can_login ? __('Desactivar usuario') : __('Activar usuario')"
                                             wireClick="toggleActive({{ $user->id }})"
                                             :wireConfirm="$user->can_login ? '¿Desactivar este usuario?' : '¿Activar este usuario?'"
                                         />
                                     @endif
 
                                     @if(!$user->isAdmin())
-                                        <flux:button
-                                            variant="ghost"
-                                            size="sm"
-                                            icon="clock"
-                                            wire:click="toggleBeta({{ $user->id }})"
-                                            wire:confirm="{{ $user->is_beta_user ? __('¿Quitar acceso beta a este usuario?') : __('¿Dar acceso beta a este usuario?') }}"
-                                            tooltip="{{ $user->is_beta_user ? __('Quitar beta') : __('Dar beta') }}"
-                                            @class(['text-yellow-500' => $user->is_beta_user])
-                                        />
-                                        <flux:button
-                                            variant="ghost"
-                                            size="sm"
-                                            icon="star"
-                                            wire:click="toggleFounder({{ $user->id }})"
-                                            wire:confirm="{{ $user->is_founder ? __('¿Revocar estado de fundador a :name?', ['name' => $user->name]) : __('¿Marcar a :name como fundador?', ['name' => $user->name]) }}"
-                                            tooltip="{{ $user->is_founder ? __('Revocar fundador') : __('Conceder fundador') }}"
-                                            @class(['text-amber-500' => $user->is_founder])
-                                        />
-                                    @endif
-
-                                    @if(!$user->isAdmin() && $user->can_login)
-                                        <flux:button
-                                            variant="ghost"
-                                            size="sm"
-                                            icon="arrow-right-end-on-rectangle"
-                                            wire:click="impersonate({{ $user->id }})"
-                                            wire:confirm="{{ __('¿Entrar como :name? Podrás volver a tu sesión de admin en cualquier momento.', ['name' => $user->name]) }}"
-                                            tooltip="{{ __('Entrar como este usuario') }}"
-                                        />
-                                    @endif
-
-                                    @if(!$user->isAdmin())
-                                        <flux:button
-                                            variant="ghost"
-                                            size="sm"
-                                            icon="trash"
-                                            class="text-red-400 hover:text-red-600"
-                                            wire:click="confirmDeleteUser({{ $user->id }})"
-                                            tooltip="{{ __('Eliminar usuario') }}"
-                                        />
+                                        <flux:dropdown position="bottom" align="end">
+                                            <flux:button
+                                                variant="ghost"
+                                                size="sm"
+                                                icon="ellipsis-horizontal"
+                                                aria-label="{{ __('Más acciones de :name', ['name' => $user->name]) }}"
+                                            />
+                                            <flux:menu>
+                                                <flux:menu.item
+                                                    icon="clock"
+                                                    wire:click="toggleBeta({{ $user->id }})"
+                                                    wire:confirm="{{ $user->is_beta_user ? __('¿Quitar acceso beta a este usuario?') : __('¿Dar acceso beta a este usuario?') }}"
+                                                >{{ $user->is_beta_user ? __('Quitar beta') : __('Dar beta') }}</flux:menu.item>
+                                                <flux:menu.item
+                                                    icon="star"
+                                                    wire:click="toggleFounder({{ $user->id }})"
+                                                    wire:confirm="{{ $user->is_founder ? __('¿Revocar estado de fundador a :name?', ['name' => $user->name]) : __('¿Marcar a :name como fundador?', ['name' => $user->name]) }}"
+                                                >{{ $user->is_founder ? __('Revocar fundador') : __('Conceder fundador') }}</flux:menu.item>
+                                                @if($user->can_login)
+                                                    <flux:menu.item
+                                                        icon="arrow-right-end-on-rectangle"
+                                                        wire:click="impersonate({{ $user->id }})"
+                                                        wire:confirm="{{ __('¿Entrar como :name? Podrás volver a tu sesión de admin en cualquier momento.', ['name' => $user->name]) }}"
+                                                    >{{ __('Entrar como este usuario') }}</flux:menu.item>
+                                                @endif
+                                                <flux:menu.separator />
+                                                <flux:menu.item
+                                                    icon="trash"
+                                                    variant="danger"
+                                                    wire:click="confirmDeleteUser({{ $user->id }})"
+                                                >{{ __('Eliminar usuario') }}</flux:menu.item>
+                                            </flux:menu>
+                                        </flux:dropdown>
                                     @endif
                                 </div>
                             </x-agro.table-cell>
@@ -376,7 +339,7 @@
 
                 <div>
                     <label class="block text-xs font-medium text-zinc-700 mb-1">{{ __('Contraseña') }}</label>
-                    <flux:input wire:model="createPassword" type="password" :placeholder="__('Mínimo 8 caracteres')" />
+                    <flux:input wire:model="createPassword" type="password" :placeholder="app(\App\Services\Security\PasswordPolicy::class)->hint()" />
                     @error('createPassword') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
 
@@ -399,40 +362,43 @@
         </div>
     </flux:modal>
 
-    {{-- Delete confirmation modal --}}
-    <flux:modal wire:model="showDeleteModal" class="w-full max-w-lg">
-        <div class="p-6">
-            <div class="flex items-center gap-3 mb-4">
-                <div class="p-2 rounded-lg bg-red-50">
-                    <flux:icon icon="exclamation-triangle" class="size-5 text-red-600" />
-                </div>
-                <div>
-                    <h3 class="text-base font-semibold text-zinc-900">{{ __('Eliminar usuario') }}</h3>
-                    <p class="text-xs text-zinc-500">{{ __('Esta acción no se puede deshacer.') }}</p>
-                </div>
+    @include('livewire.admin.users.partials.delete-account-modal', ['name' => $deleteUserName])
+
+    <x-agro.filter-modal
+        name="user-filters"
+        :hasActiveFilters="$filterCount > 0"
+        clearAction="$set('filterActive', ''); $set('filterVerified', ''); $set('filterBeta', ''); $set('filterFounder', ''); $set('filterDateFrom', ''); $set('filterDateTo', '')"
+    >
+        <x-agro.filter-select wire:model.live="filterActive" :label="__('Estado')">
+            <option value="">{{ __('Todos los estados') }}</option>
+            <option value="1">{{ __('Activos') }}</option>
+            <option value="0">{{ __('Inactivos') }}</option>
+        </x-agro.filter-select>
+        <x-agro.filter-select wire:model.live="filterVerified" :label="__('Verificación email')">
+            <option value="">{{ __('Todos') }}</option>
+            <option value="1">{{ __('Verificado') }}</option>
+            <option value="0">{{ __('No verificado') }}</option>
+        </x-agro.filter-select>
+        <x-agro.filter-select wire:model.live="filterBeta" :label="__('Estado beta')">
+            <option value="">{{ __('Todos') }}</option>
+            <option value="active">{{ __('Beta activo') }}</option>
+            <option value="expired">{{ __('Beta expirado') }}</option>
+            <option value="never">{{ __('Sin beta') }}</option>
+        </x-agro.filter-select>
+        <x-agro.filter-select wire:model.live="filterFounder" :label="__('Fundador')">
+            <option value="">{{ __('Todos') }}</option>
+            <option value="1">{{ __('Fundadores') }}</option>
+            <option value="0">{{ __('No fundadores') }}</option>
+        </x-agro.filter-select>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-1">
+                <x-agro.field-label>{{ __('Registro desde') }}</x-agro.field-label>
+                <input type="date" wire:model.live="filterDateFrom" class="text-sm border border-zinc-200 rounded-md px-2 py-1.5 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500 h-9" />
             </div>
-
-            <p class="text-sm text-zinc-700">
-                {{ __('Vas a eliminar a :name. Se borrarán de forma permanente todos sus datos asociados:', ['name' => $deleteUserName]) }}
-            </p>
-
-            @if(count($deleteCounts) > 0)
-                <ul class="mt-3 space-y-1.5 rounded-lg bg-red-50 border border-red-100 p-3">
-                    @foreach($deleteCounts as $label => $count)
-                        <li class="flex items-center justify-between text-sm">
-                            <span class="text-zinc-700">{{ $label }}</span>
-                            <span class="font-semibold text-red-700">{{ $count }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <p class="mt-3 text-sm text-zinc-500">{{ __('El usuario no tiene datos asociados registrados.') }}</p>
-            @endif
-
-            <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-zinc-100">
-                <flux:button variant="ghost" wire:click="closeDeleteModal">{{ __('Cancelar') }}</flux:button>
-                <flux:button variant="danger" icon="trash" wire:click="deleteUser">{{ __('Eliminar definitivamente') }}</flux:button>
+            <div class="flex flex-col gap-1">
+                <x-agro.field-label>{{ __('Registro hasta') }}</x-agro.field-label>
+                <input type="date" wire:model.live="filterDateTo" class="text-sm border border-zinc-200 rounded-md px-2 py-1.5 text-zinc-700 focus:outline-none focus:ring-2 focus:ring-agro-500 h-9" />
             </div>
         </div>
-    </flux:modal>
+    </x-agro.filter-modal>
 </div>

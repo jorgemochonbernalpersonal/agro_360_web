@@ -31,7 +31,7 @@
             wire:model.live="search"
             placeholder="{{ __('Buscar por código o usuario...') }}"
         />
-        <x-agro.filter-select wire:model.live="roleFilter">
+        <x-agro.filter-select wire:model.live="roleFilter" aria-label="{{ __('Rol') }}">
             <option value="all">{{ __('Todos los roles') }}</option>
             <option value="viticulturist">{{ __('Viticultores') }}</option>
             <option value="winery">{{ __('Bodegas') }}</option>
@@ -42,8 +42,8 @@
     {{-- Tabla --}}
     <x-agro.data-table
         :headers="['Código SIGPAC', 'Parcelas', 'Usuario', 'Registro', '']"
-        empty-:message="__('No se encontraron códigos SIGPAC')"
-        empty-:description="__('No hay códigos que coincidan con los filtros seleccionados')"
+        :empty-message="__('No se encontraron códigos SIGPAC')"
+        :empty-description="__('No hay códigos que coincidan con los filtros seleccionados')"
         empty-icon="hashtag"
     >
         @if($sigpacs->count() > 0)

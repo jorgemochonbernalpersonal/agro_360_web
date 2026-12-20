@@ -11,10 +11,12 @@ use App\Models\SupervisorViticulturist;
 use App\Models\SupervisorWinery;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\Accounts\AccountDeletionService;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use App\Services\UserStatisticsService;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -46,6 +48,8 @@ class Show extends Component
     public $showDeleteModal = false;
 
     public $deleteCounts = [];
+
+    public ?string $deleteBlockedReason = null;
 
     public function mount($user)
     {
@@ -100,6 +104,14 @@ class Show extends Component
             'editRole.required' => __('El rol es obligatorio.'),
         ]);
 
+        $roleReason = app(UserDeactivationGuard::class)->roleChangeBlockReason($this->user, $this->editRole);
+
+        if ($roleReason !== null) {
+            $this->toastError($roleReason);
+
+            return;
+        }
+
         $emailChanged = $this->editEmail !== $this->user->email;
 
         $this->user->name = $this->editName;
@@ -138,6 +150,7 @@ class Show extends Component
         }
 
         $this->deleteCounts = $this->dependencyCounts($this->user);
+        $this->deleteBlockedReason = app(AccountDeletionService::class)->blockReason($this->user);
         $this->showDeleteModal = true;
     }
 
@@ -153,11 +166,10 @@ class Show extends Component
         $email = $this->user->email;
         $id = $this->user->id;
 
-        try {
-            $this->user->delete();
-        } catch (QueryException $e) {
-            report($e);
-            $this->toastError(__('No se pudo eliminar el usuario: tiene datos asociados que lo impiden. Considera desactivarlo en su lugar.'));
+        $reason = app(AccountDeletionService::class)->delete($this->user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
             $this->closeDeleteModal();
 
             return;
@@ -178,6 +190,7 @@ class Show extends Component
     {
         $this->showDeleteModal = false;
         $this->deleteCounts = [];
+        $this->deleteBlockedReason = null;
     }
 
     // ─── Password reset ───────────────────────────────────────────────────────
@@ -232,14 +245,16 @@ class Show extends Component
             return;
         }
 
-        if ($this->user->isAdmin() && $this->user->id !== Auth::id()) {
-            $this->toastError(__('No puedes desactivar a otro administrador.'));
-
+        if (! $this->canToggleActive($this->user)) {
             return;
         }
 
         $this->user->can_login = ! $this->user->can_login;
-        $this->user->save();
+        $revoked = DB::transaction(function () {
+            $this->user->save();
+
+            return $this->user->can_login ? 0 : $this->revokeApiTokens([$this->user->id]);
+        });
         $this->user->refresh();
 
         $status = $this->user->can_login ? 'activado' : 'desactivado';
@@ -248,6 +263,7 @@ class Show extends Component
             'user_id' => $this->user->id,
             'user_email' => $this->user->email,
             'action' => $status,
+            'tokens_revoked' => $revoked,
         ]);
         $this->toastSuccess("Usuario {$status}.");
     }

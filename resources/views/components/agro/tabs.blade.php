@@ -1,7 +1,7 @@
 @props(['tabs', 'active', 'wireMethod' => 'switchTab'])
 
 <div class="border-b border-zinc-200">
-    <nav class="flex gap-1 -mb-px">
+    <nav class="flex gap-1 -mb-px overflow-x-auto">
         @foreach($tabs as $key => $tab)
             @php
                 $label = is_array($tab) ? ($tab['label'] ?? $key) : $tab;

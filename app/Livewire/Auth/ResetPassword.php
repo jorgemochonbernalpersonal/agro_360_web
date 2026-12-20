@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
+use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -146,7 +147,7 @@ class ResetPassword extends Component
             'email.email' => __('El email debe ser una dirección de correo válida.'),
             'password.required' => __('El campo contraseña es obligatorio.'),
             'password.confirmed' => __('Las contraseñas no coinciden. Por favor, verifica que ambas contraseñas sean iguales.'),
-            'password.min' => __('La contraseña debe tener al menos 8 caracteres.'),
+            'password.min' => __('La contraseña debe tener al menos :min caracteres.', ['min' => app(PasswordPolicy::class)->minLength()]),
         ];
     }
 }

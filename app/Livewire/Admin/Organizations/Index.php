@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -127,6 +128,13 @@ class Index extends Component
             'vat_number' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
             'website' => 'nullable|url|max:255',
+            'province_id' => 'nullable|integer|exists:provinces,id',
+            'parent_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('organizations', 'id')->where('type', Organization::TYPE_DENOMINATION),
+                Rule::notIn(array_filter([$this->editingId])),
+            ],
             'owner_user_id' => [
                 'nullable',
                 'integer',
@@ -149,6 +157,9 @@ class Index extends Component
             'name.required' => __('El nombre es obligatorio.'),
             'type.required' => __('El tipo es obligatorio.'),
             'email.email' => __('El email no tiene un formato válido.'),
+            'parent_id.exists' => __('La organización padre debe ser una Denominación de Origen.'),
+            'parent_id.not_in' => __('Una organización no puede ser su propia padre.'),
+            'province_id.exists' => __('La provincia seleccionada no existe.'),
             'website.url' => __('La URL no tiene un formato válido (debe incluir https://).'),
         ]);
 
@@ -174,9 +185,12 @@ class Index extends Component
             $org = Organization::findOrFail($this->editingId);
             $prevOwnerId = $org->owner_user_id;
             $org->update($data);
+            $changes = $org->getChanges();
 
             if ($org->wasChanged('name')) {
-                $org->update(['slug' => Str::slug($this->name).'-'.$org->id]);
+                $slug = Str::slug($this->name).'-'.$org->id;
+                $org->update(['slug' => $slug]);
+                $changes['slug'] = $slug;
             }
 
             // Handle owner change: unlink previous, link new
@@ -200,7 +214,7 @@ class Index extends Component
                 'admin_id' => Auth::id(),
                 'organization_id' => $org->id,
                 'org_name' => $org->name,
-                'changes' => $org->getChanges(),
+                'changes' => $changes,
             ]);
 
             $this->toastSuccess(__('Organización actualizada correctamente.'));

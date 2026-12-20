@@ -3,13 +3,15 @@
 namespace App\Livewire\Admin\Users;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Livewire\Concerns\WithUserAdminActions;
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Services\Accounts\AccountDeletionService;
+use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -17,7 +19,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications, WithUserAdminActions;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications, WithUserAdminActions;
 
     // Filters
     public $currentTab = 'all';
@@ -62,6 +64,8 @@ class Index extends Component
     public $deleteUserName = '';
 
     public $deleteCounts = [];
+
+    public ?string $deleteBlockedReason = null;
 
     // Bulk operations
     public $selectedUsers = [];
@@ -157,14 +161,13 @@ class Index extends Component
             'createName' => 'required|string|max:255',
             'createEmail' => 'required|email|unique:users,email',
             'createRole' => 'required|in:admin,supervisor,winery,viticulturist,producer',
-            'createPassword' => 'required|string|min:8',
+            'createPassword' => ['required', 'string', app(PasswordPolicy::class)->rule()],
         ], [
             'createName.required' => __('El nombre es obligatorio.'),
             'createEmail.required' => __('El email es obligatorio.'),
             'createEmail.unique' => __('Ya existe un usuario con este email.'),
             'createRole.required' => __('El rol es obligatorio.'),
             'createPassword.required' => __('La contraseña es obligatoria.'),
-            'createPassword.min' => __('La contraseña debe tener al menos 8 caracteres.'),
         ]);
 
         $user = User::create([
@@ -196,12 +199,6 @@ class Index extends Component
 
     // ─── Delete ───────────────────────────────────────────────────────────────
 
-    /**
-     * Abre el modal de confirmación mostrando el volumen de datos que se
-     * borrarán en cascada junto al usuario.
-     *
-     * @param mixed $userId
-     */
     public function confirmDeleteUser($userId)
     {
         if ($this->isReadOnly()) {
@@ -217,6 +214,7 @@ class Index extends Component
         $this->deleteUserId = $user->id;
         $this->deleteUserName = $user->name;
         $this->deleteCounts = $this->dependencyCounts($user);
+        $this->deleteBlockedReason = app(AccountDeletionService::class)->blockReason($user);
         $this->showDeleteModal = true;
     }
 
@@ -238,11 +236,10 @@ class Index extends Component
         $email = $user->email;
         $id = $user->id;
 
-        try {
-            $user->delete();
-        } catch (QueryException $e) {
-            report($e);
-            $this->toastError(__('No se pudo eliminar el usuario: tiene datos asociados que lo impiden. Considera desactivarlo en su lugar.'));
+        $reason = app(AccountDeletionService::class)->delete($user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
             $this->closeDeleteModal();
 
             return;
@@ -264,6 +261,7 @@ class Index extends Component
         $this->deleteUserId = null;
         $this->deleteUserName = '';
         $this->deleteCounts = [];
+        $this->deleteBlockedReason = null;
     }
 
     // ─── Bulk operations ──────────────────────────────────────────────────────
@@ -275,79 +273,39 @@ class Index extends Component
 
     public function bulkActivate()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update(['can_login' => true]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("{$count} usuario(s) activados.");
+        $this->applyBulkUpdate('users_bulk_activated', User::activationAttributes(), 'usuario(s) activados.');
     }
 
     public function bulkDeactivate()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update(['can_login' => false]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("{$count} usuario(s) desactivados.");
+        $this->applyBulkUpdate('users_bulk_deactivated', User::deactivationAttributes(), 'usuario(s) desactivados.');
     }
 
     public function bulkEnableBeta()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
+        if ($this->isReadOnly() || empty($this->selectedUsers)) {
             return;
         }
 
-        $betaDate = Carbon::parse($this->betaEndsAt.' 23:59:59');
+        $betaDate = $this->parseBetaEndDate();
 
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update([
-                'is_beta_user' => true,
-                'beta_ends_at' => $betaDate,
-                'beta_access_granted' => true,
-            ]);
+        if ($betaDate === null) {
+            return;
+        }
 
-        $this->selectedUsers = [];
-        $this->toastSuccess("Beta activado para {$count} usuario(s).");
+        $this->applyBulkUpdate('users_bulk_beta_enabled', [
+            'is_beta_user' => true,
+            'beta_ends_at' => $betaDate,
+            'beta_access_granted' => true,
+        ], 'usuario(s) con beta activado.');
     }
 
     public function bulkDisableBeta()
     {
-        if ($this->isReadOnly()) {
-            return;
-        }
-        if (empty($this->selectedUsers)) {
-            return;
-        }
-
-        $count = User::whereIn('id', $this->selectedUsers)
-            ->where('role', '!=', 'admin')
-            ->update([
-                'is_beta_user' => false,
-                'beta_ends_at' => null,
-            ]);
-
-        $this->selectedUsers = [];
-        $this->toastSuccess("Beta desactivado para {$count} usuario(s).");
+        $this->applyBulkUpdate('users_bulk_beta_disabled', [
+            'is_beta_user' => false,
+            'beta_ends_at' => null,
+        ], 'usuario(s) con beta desactivado.');
     }
 
     // ─── Toggle founder ───────────────────────────────────────────────────────
@@ -403,14 +361,16 @@ class Index extends Component
 
         $user = User::findOrFail($userId);
 
-        if ($user->isAdmin() && $user->id !== Auth::id()) {
-            $this->toastError(__('No puedes desactivar a otro administrador.'));
-
+        if (! $this->canToggleActive($user)) {
             return;
         }
 
         $user->can_login = ! $user->can_login;
-        $user->save();
+        $revoked = DB::transaction(function () use ($user) {
+            $user->save();
+
+            return $user->can_login ? 0 : $this->revokeApiTokens([$user->id]);
+        });
 
         $status = $user->can_login ? 'activado' : 'desactivado';
         SecurityLogger::logSecurityEvent('user_account_toggled', [
@@ -418,6 +378,7 @@ class Index extends Component
             'user_id' => $user->id,
             'user_email' => $user->email,
             'action' => $status,
+            'tokens_revoked' => $revoked,
         ]);
         $this->toastSuccess("Usuario {$status} exitosamente.");
     }
@@ -430,7 +391,12 @@ class Index extends Component
 
         $user = User::findOrFail($userId);
         $enabling = ! $user->is_beta_user;
-        $betaDate = Carbon::parse($this->betaEndsAt.' 23:59:59');
+        $betaDate = $enabling ? $this->parseBetaEndDate() : null;
+
+        if ($enabling && $betaDate === null) {
+            return;
+        }
+
         $cascadeCount = 0;
 
         DB::transaction(function () use ($user, $enabling, $betaDate, &$cascadeCount) {
@@ -480,19 +446,19 @@ class Index extends Component
 
     public function exportCsv()
     {
-        $activeFilters = array_filter([
-            $this->currentTab !== 'all' ? $this->currentTab : null,
-            $this->search,
-            $this->filterActive,
-            $this->filterVerified,
-            $this->filterBeta,
-            $this->filterFounder,
-            $this->filterDateFrom,
-            $this->filterDateTo,
-        ]);
-
         $users = $this->buildFilteredQuery()->orderBy('created_at', 'desc')->get();
         $filename = 'usuarios_'.now()->format('Y-m-d_H-i-s').'.csv';
+
+        $this->auditCsvExport('users', $users->count(), [
+            'tab' => $this->currentTab,
+            'search' => $this->search,
+            'active' => $this->filterActive,
+            'verified' => $this->filterVerified,
+            'beta' => $this->filterBeta,
+            'founder' => $this->filterFounder,
+            'date_from' => $this->filterDateFrom,
+            'date_to' => $this->filterDateTo,
+        ]);
 
         return response()->streamDownload(function () use ($users) {
             $handle = fopen('php://output', 'w');
@@ -500,7 +466,7 @@ class Index extends Component
             fputcsv($handle, ['ID', 'Nombre', 'Email', 'Rol', 'Estado', 'Email Verificado', 'Beta', 'Fin Beta', 'Fundador', 'Registro']);
 
             foreach ($users as $user) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $user->id,
                     $user->name,
                     $user->email,
@@ -511,7 +477,7 @@ class Index extends Component
                     $user->beta_ends_at ? $user->beta_ends_at->format('d/m/Y') : '',
                     $user->is_founder ? 'Sí' : 'No',
                     $user->created_at->format('d/m/Y H:i'),
-                ]);
+                ]));
             }
 
             fclose($handle);
@@ -562,7 +528,77 @@ class Index extends Component
             'users' => $users,
             'stats' => $stats,
             'pageUserIds' => $users->pluck('id')->toArray(),
+            'filterCount' => $this->activeFilterCount(),
         ])->layout('layouts.app');
+    }
+
+    private function activeFilterCount(): int
+    {
+        return collect([
+            $this->filterActive,
+            $this->filterVerified,
+            $this->filterBeta,
+            $this->filterFounder,
+            $this->filterDateFrom,
+            $this->filterDateTo,
+        ])->filter(fn ($value) => $value !== '' && $value !== null)->count();
+    }
+
+    private function parseBetaEndDate(): ?Carbon
+    {
+        if (! Carbon::canBeCreatedFromFormat((string) $this->betaEndsAt, 'Y-m-d')) {
+            $this->toastError(__('La fecha de fin de beta no es válida.'));
+
+            return null;
+        }
+
+        $date = Carbon::createFromFormat('Y-m-d', $this->betaEndsAt)->endOfDay();
+
+        if ($date->isPast()) {
+            $this->toastError(__('La fecha de fin de beta ya ha pasado. Indica una fecha futura.'));
+
+            return null;
+        }
+
+        return $date;
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    private function applyBulkUpdate(string $event, array $attributes, string $message): void
+    {
+        if ($this->isReadOnly() || empty($this->selectedUsers)) {
+            return;
+        }
+
+        $ids = User::whereIn('id', $this->selectedUsers)
+            ->where('role', '!=', 'admin')
+            ->pluck('id')
+            ->all();
+
+        $revoked = 0;
+        $count = $ids === [] ? 0 : DB::transaction(function () use ($ids, $attributes, &$revoked) {
+            $updated = User::whereIn('id', $ids)->where('role', '!=', 'admin')->update($attributes);
+
+            if (($attributes['can_login'] ?? true) === false) {
+                $revoked = $this->revokeApiTokens($ids);
+            }
+
+            return $updated;
+        });
+
+        if ($count > 0) {
+            SecurityLogger::logSecurityEvent($event, [
+                'admin_id' => Auth::id(),
+                'user_ids' => $ids,
+                'count' => $count,
+                'tokens_revoked' => $revoked,
+            ]);
+        }
+
+        $this->selectedUsers = [];
+        $this->toastSuccess("{$count} {$message}");
     }
 
     private function canDelete(User $user): bool

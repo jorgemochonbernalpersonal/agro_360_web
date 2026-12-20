@@ -141,6 +141,7 @@ class ViticulturistApiTest extends TestCase
         Notification::fake();
 
         $vit = $this->linkViticulturist();
+        $vit->forceFill(['can_login' => false, 'deactivated_at' => null, 'activation_pending_at' => now()])->saveQuietly();
 
         $this->api($this->winery)
             ->postJson("/api/v1/winery/viticulturists/{$vit->id}/invite", [

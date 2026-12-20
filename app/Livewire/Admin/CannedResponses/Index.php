@@ -94,7 +94,7 @@ class Index extends Component
 
     public function render()
     {
-        if (! \Illuminate\Support\Facades\Schema::hasTable('canned_responses')) {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('support_canned_responses')) {
             return view('livewire.admin.canned-responses.index', ['responses' => collect(), 'categories' => collect()])
                 ->layout('layouts.app', [
                     'title' => __('Respuestas Rápidas - Admin - Agro365'),

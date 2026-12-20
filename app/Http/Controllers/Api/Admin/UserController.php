@@ -6,9 +6,11 @@ use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\Api\Admin\AdminUserResource;
 use App\Models\AdminNote;
 use App\Models\User;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class UserController extends BaseApiController
@@ -121,6 +123,14 @@ class UserController extends BaseApiController
             ])],
         ]);
 
+        if (isset($validated['role'])) {
+            $roleReason = app(UserDeactivationGuard::class)->roleChangeBlockReason($user, $validated['role']);
+
+            if ($roleReason !== null) {
+                abort(422, $roleReason);
+            }
+        }
+
         // Si cambia email, revocar verificación
         if (isset($validated['email']) && $validated['email'] !== $user->email) {
             $validated['email_verified_at'] = null;
@@ -188,18 +198,23 @@ class UserController extends BaseApiController
 
         $user = User::findOrFail($id);
 
-        if ($user->id === $admin->id) {
-            abort(422, __('No puedes desactivarte a ti mismo.'));
+        $reason = app(UserDeactivationGuard::class)->blockReason($admin, $user);
+
+        if ($reason !== null) {
+            abort(422, $reason);
         }
 
-        $user->update(['can_login' => false]);
-        // Revocar todos los tokens activos de la sesión
-        $user->tokens()->delete();
+        $revoked = DB::transaction(function () use ($user) {
+            $user->deactivate();
+
+            return $user->tokens()->delete();
+        });
 
         SecurityLogger::logSecurityEvent('admin_user_deactivated', [
             'admin_id' => $admin->id,
             'user_id' => $user->id,
             'email' => $user->email,
+            'tokens_revoked' => $revoked,
         ]);
 
         return $this->success(new AdminUserResource($user->fresh('profile')));
@@ -210,6 +225,7 @@ class UserController extends BaseApiController
     public function addNote(Request $request, int $id): JsonResponse
     {
         $admin = $request->user();
+        abort_if($admin->isReadOnlyAdmin(), 403, 'Administrador de solo lectura.');
 
         User::findOrFail($id);
 

@@ -34,4 +34,15 @@ class AppSetting extends Model
 
         return $value === null ? $default : filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
+
+    public static function betaEndDateRules(mixed $incoming): array
+    {
+        $rules = ['required', 'date'];
+
+        if ((string) $incoming !== (string) static::get('beta_end_date', '')) {
+            $rules[] = 'after:today';
+        }
+
+        return $rules;
+    }
 }

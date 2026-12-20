@@ -2,86 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\AppSetting;
 use App\Models\SupervisorWinery;
 use App\Models\User;
 use App\Models\WineryViticulturist;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class UserRegistrationService
 {
-    /**
-     * Activa un viticultor "ghost" (can_login=false) cuyo email ya existía.
-     * Devuelve el usuario fresco tras la actualización.
-     */
-    public function activateGhostByEmail(
-        User $ghost,
-        string $name,
-        string $password,
-        ?string $normalizedDni,
-        string $email
-    ): User {
-        $ghostEmailMatches = strtolower($ghost->email) === strtolower($email);
-
-        $ghost->update([
-            'name' => $name,
-            'password' => Hash::make($password),
-            'can_login' => true,
-            'password_must_reset' => false,
-            'email_verified_at' => $ghostEmailMatches ? ($ghost->email_verified_at ?? now()) : null,
-            'dni' => $normalizedDni ?? $ghost->dni,
-            'invitation_token' => null,
-            'invitation_expires_at' => null,
-            'invitation_sent_at' => null,
-        ]);
-
-        return $ghost->fresh();
-    }
-
-    /**
-     * Intenta activar un ghost viticulturist encontrado por DNI.
-     *
-     * @return User   éxito — usuario activado y listo para Auth::login
-     * @return string 'email_taken' — el email elegido ya pertenece a otra cuenta activa
-     * @return null   no hay ghost con ese DNI
-     */
-    public function mergeGhostByDni(
-        string $normalizedDni,
-        string $email,
-        string $name,
-        string $password
-    ): User|string|null {
-        $ghost = User::where('dni', $normalizedDni)
-            ->where('role', User::ROLE_VITICULTURIST)
-            ->where('can_login', false)
-            ->first();
-
-        if (! $ghost) {
-            return null;
-        }
-
-        $emailTaken = User::where('email', $email)
-            ->where('id', '!=', $ghost->id)
-            ->where('can_login', true)
-            ->exists();
-
-        if ($emailTaken) {
-            return 'email_taken';
-        }
-
-        $ghost->update([
-            'name' => $name,
-            'email' => $email,
-            'password' => Hash::make($password),
-            'can_login' => true,
-            'password_must_reset' => false,
-            'email_verified_at' => now(),
-            'invitation_token' => null,
-            'invitation_expires_at' => null,
-            'invitation_sent_at' => null,
-        ]);
-
-        return $ghost->fresh();
+    public function isPublicRegistrationOpen(): bool
+    {
+        return AppSetting::getBool('registration_open', true);
     }
 
     /**

@@ -19,7 +19,7 @@
                     variant="danger"
                     icon="trash"
                 >
-                    Vaciar cola
+                    {{ __('Eliminar todos') }} ({{ $totalCount }})
                 </flux:button>
             @endif
         </x-slot:actions>

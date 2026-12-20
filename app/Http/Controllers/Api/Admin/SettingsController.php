@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\AppSetting;
+use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,15 +48,15 @@ class SettingsController extends BaseApiController
             'registration_open' => 'sometimes|boolean',
             'maintenance_mode' => 'sometimes|boolean',
             'support_email' => 'sometimes|email|max:255',
-            'beta_end_date' => 'sometimes|nullable|date|after:today',
-            'password_min_length' => 'sometimes|integer|min:6|max:32',
+            'beta_end_date' => ['sometimes', ...AppSetting::betaEndDateRules($request->input('beta_end_date'))],
+            'password_min_length' => 'sometimes|'.app(PasswordPolicy::class)->minLengthSettingRule(),
             'require_strong_password' => 'sometimes|boolean',
             'module_silicie' => 'sometimes|boolean',
             'module_pac' => 'sometimes|boolean',
         ]);
 
         foreach ($validated as $key => $value) {
-            AppSetting::set($key, $value === null ? '' : (string) $value);
+            AppSetting::set($key, is_bool($value) ? ($value ? '1' : '0') : (string) ($value ?? ''));
         }
 
         SecurityLogger::logSecurityEvent('admin_settings_updated', [

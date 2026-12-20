@@ -64,11 +64,12 @@ abstract class SupervisorTestCase extends TestCase
     /**
      * Viticultor adscrito al supervisor dado.
      */
-    protected function makeViticulturistForSupervisor(User $supervisor): User
+    protected function makeViticulturistForSupervisor(User $supervisor, array $attributes = []): User
     {
         $viticulturist = User::factory()->create([
             'role' => 'viticulturist',
             'email_verified_at' => now(),
+            ...$attributes,
         ]);
 
         SupervisorViticulturist::create([

@@ -3,17 +3,21 @@
 namespace App\Livewire\Admin\Plots;
 
 use App\Livewire\Concerns\WithReadOnlyGuard;
+use App\Livewire\Concerns\WithSafeCsvExport;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\Plot;
 use App\Models\User;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination, WithReadOnlyGuard, WithToastNotifications;
+    use WithPagination, WithReadOnlyGuard, WithSafeCsvExport, WithToastNotifications;
+
+    private const OWNER_ROLES = ['viticulturist', 'winery', 'producer', 'supervisor'];
 
     public $search = '';
 
@@ -77,10 +81,10 @@ class Index extends Component
         }
 
         $this->validate([
-            'reassignViticulturistId' => 'required|exists:users,id',
+            'reassignViticulturistId' => ['required', Rule::exists('users', 'id')->whereIn('role', self::OWNER_ROLES)],
         ], [
             'reassignViticulturistId.required' => __('Selecciona un viticultor.'),
-            'reassignViticulturistId.exists' => __('El usuario seleccionado no existe.'),
+            'reassignViticulturistId.exists' => __('El usuario seleccionado no existe o no puede ser propietario de parcelas.'),
         ]);
 
         $plot = Plot::findOrFail($this->reassignPlotId);
@@ -110,13 +114,15 @@ class Index extends Component
         $plots = Plot::with(['viticulturist', 'municipality.province'])->orderBy('created_at', 'desc')->get();
         $filename = 'parcelas_'.now()->format('Y-m-d_H-i-s').'.csv';
 
+        $this->auditCsvExport('plots', $plots->count());
+
         return response()->streamDownload(function () use ($plots) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['ID', 'Nombre', 'Viticultor', 'Email Viticultor', 'Rol', 'Municipio', 'Provincia', 'Área (ha)', 'Estado', 'Registro']);
 
             foreach ($plots as $plot) {
-                fputcsv($handle, [
+                fputcsv($handle, $this->csvSafeRow([
                     $plot->id,
                     $plot->name,
                     $plot->viticulturist->name ?? '',
@@ -127,7 +133,7 @@ class Index extends Component
                     number_format((float) ($plot->area ?? 0), 2),
                     $plot->active ? 'Activa' : 'Inactiva',
                     $plot->created_at->format('d/m/Y'),
-                ]);
+                ]));
             }
 
             fclose($handle);
@@ -170,7 +176,7 @@ class Index extends Component
         $plots = $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate(20);
 
         // Viticulturists available for reassign search
-        $viticulturistQuery = User::whereIn('role', ['viticulturist', 'winery', 'producer', 'supervisor']);
+        $viticulturistQuery = User::whereIn('role', self::OWNER_ROLES);
         if ($this->reassignSearch) {
             $s = '%'.strtolower($this->reassignSearch).'%';
             $viticulturistQuery->where(function ($q) use ($s) {

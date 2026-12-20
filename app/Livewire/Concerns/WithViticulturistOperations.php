@@ -14,6 +14,7 @@ use App\Models\SupervisorViticulturist;
 use App\Models\User;
 use App\Models\WineryViticulturist;
 use App\Notifications\ViticulturistInvitationNotification;
+use App\Services\Accounts\AccountDeletionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -44,6 +45,12 @@ trait WithViticulturistOperations
 
         if ($viticulturist->invitation_sent_at !== null) {
             $this->toastError(__('La invitación ya fue enviada anteriormente.'));
+
+            return;
+        }
+
+        if (! $viticulturist->can_login && ! $viticulturist->awaitsActivation()) {
+            $this->toastError(__('Esta cuenta no admite una invitación de activación. Contacta con soporte.'));
 
             return;
         }
@@ -118,16 +125,20 @@ trait WithViticulturistOperations
             return;
         }
 
-        try {
-            $vit->delete();
-            $this->toastSuccess(__('Viticultor eliminado correctamente.'));
-        } catch (\Exception $e) {
-            Log::error('Error al eliminar viticultor', [
-                'error' => $e->getMessage(),
-                'viticulturist_id' => $viticulturistId,
-                'user_id' => $user->id,
-            ]);
-            $this->toastError(__('Error al eliminar el viticultor. Por favor, intenta de nuevo.'));
+        if (! $vit->awaitsActivation()) {
+            $this->toastError(__('No puedes eliminar una cuenta que tiene o ha tenido acceso propio.'));
+
+            return;
         }
+
+        $reason = app(AccountDeletionService::class)->delete($vit);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
+
+            return;
+        }
+
+        $this->toastSuccess(__('Viticultor eliminado correctamente.'));
     }
 }

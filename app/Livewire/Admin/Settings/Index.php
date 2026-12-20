@@ -6,7 +6,9 @@ use App\Livewire\Concerns\WithReadOnlyGuard;
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\AppSetting;
 use App\Models\SecurityEvent;
+use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -90,9 +92,9 @@ class Index extends Component
         if ($this->isReadOnly()) {
             return;
         }
-        $this->validateOnly('beta_end_date');
-
         $oldDate = AppSetting::get('beta_end_date', '');
+
+        $this->validate(['beta_end_date' => AppSetting::betaEndDateRules($this->beta_end_date)]);
 
         AppSetting::set('beta_end_date', $this->beta_end_date);
 
@@ -178,6 +180,7 @@ class Index extends Component
     public function render()
     {
         return view('livewire.admin.settings.index', [
+            'betaExpired' => $this->betaExpired(),
             'lastPlatform' => $this->lastChangeFor('settings_platform_changed'),
             'lastBeta' => $this->lastChangeFor('settings_beta_date_changed'),
             'lastSecurity' => $this->lastChangeFor('settings_security_changed'),
@@ -190,7 +193,7 @@ class Index extends Component
         return [
             'support_email' => 'required|email|max:255',
             'beta_end_date' => 'required|date|after:today',
-            'password_min_length' => 'required|integer|min:6|max:32',
+            'password_min_length' => 'required|'.app(PasswordPolicy::class)->minLengthSettingRule(),
         ];
     }
 
@@ -201,9 +204,18 @@ class Index extends Component
             'support_email.email' => __('Introduce un email válido.'),
             'beta_end_date.required' => __('La fecha límite beta es obligatoria.'),
             'beta_end_date.after' => __('La fecha debe ser posterior a hoy.'),
-            'password_min_length.min' => __('El mínimo permitido es 6 caracteres.'),
+            'password_min_length.min' => __('El mínimo permitido es :min caracteres.', ['min' => PasswordPolicy::FLOOR]),
             'password_min_length.max' => __('El máximo permitido es 32 caracteres.'),
         ];
+    }
+
+    private function betaExpired(): bool
+    {
+        try {
+            return Carbon::parse($this->beta_end_date)->endOfDay()->isPast();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function lastChangeFor(string $event): ?SecurityEvent

@@ -65,7 +65,8 @@ class Index extends Component
 
         foreach (array_keys($catalog['fields']) as $field) {
             foreach (self::LOCALES as $locale) {
-                $value = trim($this->translations[$field][$locale] ?? '');
+                $raw = $this->translations[$field][$locale] ?? '';
+                $value = is_string($raw) ? trim($raw) : '';
                 if ($value !== '') {
                     $record->setTranslation($field, $locale, $value);
                 }
@@ -83,9 +84,21 @@ class Index extends Component
         $this->showModal = false;
     }
 
+    public function switchTab(string $tab): void
+    {
+        if (array_key_exists($tab, $this->catalogs())) {
+            $this->activeTab = $tab;
+        }
+    }
+
     public function render()
     {
         $catalogs = $this->catalogs();
+
+        if (! isset($catalogs[$this->activeTab])) {
+            $this->activeTab = array_key_first($catalogs);
+        }
+
         $catalog = $catalogs[$this->activeTab];
         $records = ($catalog['model'])::all();
 

@@ -3,25 +3,44 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\User;
+use App\Services\Admin\UserDeactivationGuard;
 use App\Services\SecurityLogger;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 
 trait WithUserAdminActions
 {
-    /**
-     * Guard: returns false and shows a toast if the user cannot be deleted.
-     */
+    protected function revokeApiTokens(array $userIds): int
+    {
+        if ($userIds === []) {
+            return 0;
+        }
+
+        return PersonalAccessToken::where('tokenable_type', (new User)->getMorphClass())
+            ->whereIn('tokenable_id', $userIds)
+            ->delete();
+    }
+
     protected function canDeleteUser(User $user): bool
     {
-        if ($user->isAdmin()) {
-            $this->toastError(__('No puedes eliminar a un administrador.'));
+        $reason = app(UserDeactivationGuard::class)->deleteBlockReason(Auth::user(), $user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
 
             return false;
         }
 
-        if ($user->id === Auth::id()) {
-            $this->toastError(__('No puedes eliminarte a ti mismo.'));
+        return true;
+    }
+
+    protected function canToggleActive(User $user): bool
+    {
+        $reason = app(UserDeactivationGuard::class)->blockReason(Auth::user(), $user);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
 
             return false;
         }

@@ -38,16 +38,37 @@ if (isset($semanticMap[$variant])) {
     $colorKey     = $variant;
 }
 
+$defaultLabels = [
+    'view'       => __('Ver'),
+    'edit'       => __('Editar'),
+    'delete'     => __('Eliminar'),
+    'archive'    => __('Archivar'),
+    'restore'    => __('Restaurar'),
+    'activate'   => __('Activar'),
+    'deactivate' => __('Desactivar'),
+    'map'        => __('Ver mapa'),
+    'info'       => __('Más información'),
+    'generate'   => __('Generar'),
+    'history'    => __('Ver historial'),
+    'send'       => __('Enviar'),
+    'download'   => __('Descargar'),
+];
+
+$needsDefaultName = isset($defaultLabels[$variant])
+    && ! $attributes->hasAny(['aria-label', 'aria-labelledby', 'title']);
+
+$nameAttributes = $needsDefaultName ? ['aria-label' => $defaultLabels[$variant]] : [];
+
 $base = 'inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors '
     . ($colorClasses[$colorKey] ?? $colorClasses['default']);
 @endphp
 
 @if($attributes->has('href'))
-    <a {{ $attributes->merge(['class' => $base]) }}>
+    <a {{ $attributes->merge(['class' => $base])->merge($nameAttributes) }}>
         <flux:icon :icon="$resolvedIcon" variant="outline" class="size-4" />
     </a>
 @else
-    <button {{ $attributes->merge(['class' => $base]) }}>
+    <button {{ $attributes->merge(['class' => $base])->merge($nameAttributes) }}>
         <flux:icon :icon="$resolvedIcon" variant="outline" class="size-4" />
     </button>
 @endif

@@ -3,6 +3,7 @@
 namespace App\Livewire\Profile;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -200,7 +201,7 @@ class Edit extends Component
             'current_password.current_password' => __('La contraseña actual no es correcta.'),
             'password.required' => __('El campo nueva contraseña es obligatorio.'),
             'password.confirmed' => __('Las contraseñas no coinciden. Por favor, verifica que ambas contraseñas sean iguales.'),
-            'password.min' => __('La contraseña debe tener al menos 8 caracteres.'),
+            'password.min' => __('La contraseña debe tener al menos :min caracteres.', ['min' => app(PasswordPolicy::class)->minLength()]),
         ]);
 
         $user = Auth::user();

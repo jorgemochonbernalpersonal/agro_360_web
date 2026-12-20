@@ -195,10 +195,10 @@ class StatisticsDataTest extends SupervisorTestCase
         $active = $this->makeViticulturistForStats($supervisor, $winery);
         $active->update(['can_login' => true]);
 
-        $ghost = $this->makeViticulturistForStats($supervisor);
+        $ghost = $this->makeViticulturistForStats($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'invitation_token' => null]);
 
-        $invited = $this->makeViticulturistForStats($supervisor);
+        $invited = $this->makeViticulturistForStats($supervisor, attributes: ['can_login' => false]);
         $invited->update([
             'can_login' => false,
             'invitation_token' => 'token',
@@ -369,18 +369,16 @@ class StatisticsDataTest extends SupervisorTestCase
     }
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    private function makeViticulturistForStats(User $supervisor, ?User $winery = null): User
+    private function makeViticulturistForStats(User $supervisor, ?User $winery = null, array $attributes = []): User
     {
-        $vit = User::factory()->create(['role' => 'viticulturist']);
+        $vit = User::factory()->create(['role' => 'viticulturist', ...$attributes]);
 
-        // Always in supervisor pool
         SupervisorViticulturist::create([
             'supervisor_id' => $supervisor->id,
             'viticulturist_id' => $vit->id,
             'assigned_by' => $supervisor->id,
         ]);
 
-        // Optionally linked to a winery
         if ($winery) {
             WineryViticulturist::create([
                 'supervisor_id' => $supervisor->id,

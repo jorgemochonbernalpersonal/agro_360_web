@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\Accounts\AccountDeletionService;
 use Illuminate\Console\Command;
 
 class DeleteUnverifiedUsers extends Command
@@ -26,15 +27,16 @@ class DeleteUnverifiedUsers extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(AccountDeletionService $accounts)
     {
         $hours = $this->option('hours');
         $dryRun = $this->option('dry-run');
 
         $this->info("Looking for unverified users created more than {$hours} hours ago...");
 
-        // Buscar usuarios no verificados creados hace más de X horas
         $unverifiedUsers = User::whereNull('email_verified_at')
+            ->where('can_login', true)
+            ->where('role', '!=', User::ROLE_ADMIN)
             ->where('created_at', '<', now()->subHours((int) $hours))
             ->get();
 
@@ -66,7 +68,6 @@ class DeleteUnverifiedUsers extends Command
             return Command::SUCCESS;
         }
 
-        // Confirmar antes de eliminar (solo en modo interactivo)
         if ($this->input->isInteractive()) {
             if (! $this->confirm('Do you want to proceed with deletion?')) {
                 $this->info('Operation cancelled.');
@@ -75,16 +76,25 @@ class DeleteUnverifiedUsers extends Command
             }
         }
 
-        // Eliminar usuarios
         $deletedCount = 0;
         foreach ($unverifiedUsers as $user) {
             try {
-                $user->delete();
-                $deletedCount++;
-                $this->line("Deleted user: {$user->email}");
-            } catch (\Exception $e) {
+                $reason = $accounts->delete($user);
+            } catch (\Throwable $e) {
+                report($e);
                 $this->error("Failed to delete user {$user->email}: {$e->getMessage()}");
+
+                continue;
             }
+
+            if ($reason !== null) {
+                $this->warn("Kept user {$user->email}: {$reason}");
+
+                continue;
+            }
+
+            $deletedCount++;
+            $this->line("Deleted user: {$user->email}");
         }
 
         $this->info("Successfully deleted {$deletedCount} unverified user(s).");

@@ -222,12 +222,7 @@ class ViticulturistController extends BaseApiController
 
         $validated = $request->validated();
 
-        // `source=OWN` también se asigna a cuentas REALES vinculadas vía /link, no solo
-        // a los "ghosts" creados por la propia bodega (store()). Renombrar/cambiar el
-        // email de una cuenta activa (can_login=true) es un vector de toma de cuenta:
-        // la bodega podría cambiar el email a uno propio y pedir un reset de contraseña.
-        // Solo se permite editar nombre/email cuando la cuenta sigue siendo un ghost.
-        if ($vit->can_login) {
+        if (! $vit->awaitsActivation()) {
             $rel->update(['notes' => $validated['notes'] ?? null]);
             $vit->refresh();
 
@@ -261,6 +256,12 @@ class ViticulturistController extends BaseApiController
         $vit = $rel->viticulturist;
 
         $validated = $request->validated();
+
+        $choosesEmail = str_starts_with($vit->email ?? '', 'viticultores.');
+
+        if (! $vit->awaitsActivation() || ($choosesEmail && $rel->source !== WineryViticulturist::SOURCE_OWN)) {
+            return response()->json(['message' => __('Esta cuenta no admite una invitación de activación. Contacta con soporte.')], 422);
+        }
 
         if ($vit->invitation_sent_at && $vit->invitation_sent_at->isAfter(now()->subHour())) {
             return response()->json([
