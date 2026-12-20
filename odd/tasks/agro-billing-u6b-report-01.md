@@ -17,7 +17,15 @@ Estado inicial: `e1a901eb`, sin cambios versionados pendientes; los archivos sin
 | `9a52bace` | Operaciones generales según el tipo de documento |
 | `383179db` | Protección del estado de cobro |
 
-Los commits posteriores (correcciones de la revisión y documentación) figuran en `git log`.
+Commits posteriores:
+
+| Commit | Contenido |
+|---|---|
+| `5425c721` | Correcciones de la revisión |
+| `f65cf663` | Informe y documentación |
+| `841f7663` | Retirada de un docblock en las pruebas |
+
+Estado final: rama `staging`, sin cambios versionados pendientes, sin push ni merge.
 
 ## 3. Defectos confirmados y correcciones
 
