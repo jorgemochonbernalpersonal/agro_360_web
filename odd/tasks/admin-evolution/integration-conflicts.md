@@ -35,3 +35,14 @@ Migraciones: Admin no añade ninguna; `staging` añade `create_document_series`.
 | C12 | `document_series.user_id` es `cascadeOnDelete`; la política la lista como económica pero la tabla no existe en la rama Admin | Cuenta sin facturas con una fila en `document_series`: `blockReason` devuelve motivo económico, el borrado administrativo no la elimina y la fila sigue; repetirlo quitando la tabla de `ECONOMIC_TABLES` para ver que el test falla |
 | C13 | Cualquier tabla nueva de BILLING que referencie `users` | Revisar su regla de borrado y si debe estar en `ECONOMIC_TABLES` |
 | C14 | Snapshots futuros frente a borrado de cuenta | El snapshot no sustituye a la conservación (política §7) |
+
+## Tras ADMIN-SECURITY-CLOSURE-01
+
+HEAD observados: `staging` `2335678d`; Admin, código y pruebas en `3e842281`; base común `be688f59`. Los únicos archivos modificados por ambas ramas son los cinco de traducciones.
+
+| Id | Dependencia | Qué comprobar al integrar |
+|---|---|---|
+| C15 | Columnas nuevas en `users` | Ninguna consulta o migración de BILLING escribe `can_login` sin pasar por el modelo |
+| C16 | Cuentas sintéticas de BILLING con `can_login = false` | Ahora nacen pendientes de activación; `update(['can_login' => false])` las marca desactivadas |
+| C17 | Migraciones | `2026_12_19_000001` es posterior a `document_series`; no comparten tabla |
+| C12 | `document_series` | Sigue pendiente: la prueba solo es posible con las dos ramas juntas |

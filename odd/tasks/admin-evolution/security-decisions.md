@@ -78,3 +78,11 @@ No implementado por brief: invalidación global de sesiones, mantenimiento, desa
 ## Estado actualizado el 19/12/2026
 - La limitación de Apple queda cubierta con claves de prueba y JWKS simulado, sin cambiar la validación.
 - Nuevo punto abierto de alta severidad: la fusión de cuentas es destructiva y el borrado no protege la facturación (`integration-conflicts.md`, C2). Requiere decisión.
+
+## ADMIN-SECURITY-CLOSURE-01
+
+- El correo y el DNI identifican, no autentican: el registro no activa cuentas. Ver `account-activation-contract.md`.
+- `deactivated_at` y `activation_pending_at` separan desactivada de pendiente; las cuentas históricas quedan restringidas hasta revisión. Ver `account-state-migration-plan.md`.
+- Solo una ficha pendiente puede ser editada, invitada o eliminada por una cuenta vinculada.
+- La eliminación propia usa la política común. Ver `account-self-deletion-contract.md`.
+- Las organizaciones con vínculos no se eliminan.

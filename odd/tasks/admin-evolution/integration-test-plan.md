@@ -27,3 +27,10 @@ Criterio: cero fallos nuevos respecto a una ejecución de referencia de `staging
 - Menú móvil a 390 y 820 px con los cuatro roles, al cargar y tras navegar.
 - Prueba manual del móvil: desactivar un admin, ajustes, registro cerrado.
 - Visual a 390, 820 y 1440 px; teclado en Firefox y Safari.
+
+## Añadidas por ADMIN-SECURITY-CLOSURE-01
+
+- `tests/Feature/Accounts` y `tests/Feature/Auth` sobre la rama combinada.
+- C12: cuenta sin facturas con una fila en `document_series`; `DELETE /api/v1/account` responde 409 y la fila sigue.
+- Emisión con un emisor desactivado: conserva documentos y numeración.
+- Ensayo de la migración sobre una copia anonimizada, con autorización aparte.

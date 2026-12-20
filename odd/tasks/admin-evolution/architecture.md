@@ -17,3 +17,7 @@
 
 ## Dependencias hacia otros dominios (no tocadas)
 Facturación (`invoices`), cosecha, inventario y cuaderno digital se consultan solo como agregados del dashboard (`invoices`, `agricultural_activities`).
+
+## Cuentas
+
+`HasAccountAccess` (estado de acceso, en el modelo), `AccountRetentionPolicy` (qué se conserva) y `AccountDeletionService` (borrado atómico). La verificación sigue en `email_verified_at`; la autorización, en cada pantalla y API. No hay autenticación paralela.

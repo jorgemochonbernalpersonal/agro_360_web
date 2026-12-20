@@ -28,3 +28,7 @@ Sin plazos legales: los fija la asesoría (`account-privacy-legal-questions.md`)
 | Suscripciones | Cobro del servicio | Cascada | Sí si hubo cobro | Pruebas sin cobro, a estudiar | No | Borrar la fila no cancela en la pasarela [C, sin verificar] |
 | Archivos (firmas, PDF, documentos, imágenes) | Evidencia | **No se borran del disco** (solo se ha leído el código) | Los de documentos, sí | Los demás | — | Falta inventario de rutas |
 | Copias de seguridad | Recuperación | No las toca nadie | Según política | Por rotación | — | No inspeccionadas |
+
+## Tras ADMIN-SECURITY-CLOSURE-01
+
+Se añade el motivo `relations`: figurar como bodega, denominación o responsable de subcuentas de otra cuenta impide el borrado físico, por cualquier vía.

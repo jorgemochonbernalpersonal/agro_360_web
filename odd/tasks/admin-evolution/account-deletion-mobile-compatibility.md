@@ -27,3 +27,7 @@ Fuente: `agro_365_mobile` en `4103974`, **solo lectura**; no se compiló ni se e
 4. Usar una llamada sin reintentos (`safeMutationCall`) para el borrado.
 
 Los requisitos de las tiendas sobre borrado de cuentas deben revisarse antes de publicar; no se han comprobado aquí.
+
+## Estado tras ADMIN-SECURITY-CLOSURE-01
+
+El backend ya responde según `account-self-deletion-contract.md` y está probado con pruebas de API. La aplicación no se ha ejecutado: su compatibilidad sigue siendo deducida de la lectura del código. `claim-account` mantiene petición y respuestas; ahora rechaza con 422 las cuentas desactivadas o sin clasificar.

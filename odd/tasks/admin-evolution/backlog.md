@@ -110,3 +110,11 @@ Cerrado: fusión deshabilitada, borrado administrativo protegido, menú móvil y
 | Decisión funcional | contrato 409; arreglo de la reactivación y si admite migración; borrado desde la pantalla Personal; retirar o no `Viticulturists\Index::delete`; si un ticket de soporte debe bloquear el borrado |
 | Decisión jurídica | `account-privacy-legal-questions.md` |
 | Mejora posterior | textos de la app; formulario de solicitudes; historial de relaciones; inventario de archivos; `RESTRICT` en claves económicas; fusión; sesiones; mantenimiento; PAC; SILICIE; scheduler; otros drivers de trabajos fallidos |
+
+## Tras ADMIN-SECURITY-CLOSURE-01
+
+Bloquea el despliegue: ejecutar y revisar `accounts:classify-pending-activation` junto con la migración; revisión jurídica de `/eliminacion-cuenta` y de la política de privacidad.
+
+Decisiones pendientes: edición por la bodega del teléfono de una cuenta activa; vinculación de Google o Apple a cuentas con correo sin verificar; la cola de aprobaciones permite reactivar cuentas desactivadas verificadas sin avisar; responsable de las solicitudes de supresión.
+
+Más tarde: idioma del usuario en la API; texto del diálogo de borrado en la app; mensaje de registro específico para quien fue dado de alta.
