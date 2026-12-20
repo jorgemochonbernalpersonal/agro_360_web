@@ -13,6 +13,7 @@ use App\Models\Plot;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WineryViticulturist;
+use App\Services\Accounts\AccountDeletionService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -189,16 +190,20 @@ class Index extends Component
             return;
         }
 
-        try {
-            $vit->delete();
-            $this->toastSuccess(__('Viticultor eliminado correctamente.'));
-        } catch (\Exception $e) {
-            \Log::error('Error al eliminar viticultor', [
-                'error' => $e->getMessage(),
-                'viticulturist_id' => $viticulturistId,
-                'user_id' => $user->id,
-            ]);
-            $this->toastError(__('Error al eliminar el viticultor. Por favor, intenta de nuevo.'));
+        if (! $vit->awaitsActivation()) {
+            $this->toastError(__('No puedes eliminar una cuenta que tiene o ha tenido acceso propio.'));
+
+            return;
         }
+
+        $reason = app(AccountDeletionService::class)->delete($vit);
+
+        if ($reason !== null) {
+            $this->toastError($reason);
+
+            return;
+        }
+
+        $this->toastSuccess(__('Viticultor eliminado correctamente.'));
     }
 }

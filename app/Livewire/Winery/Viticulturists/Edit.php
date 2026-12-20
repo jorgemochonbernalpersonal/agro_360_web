@@ -21,10 +21,6 @@ class Edit extends AbstractEdit
 
     public string $notes = '';
 
-    // Cuentas reales (can_login=true) vinculadas vía /link también quedan con
-    // source=OWN: si se permitiera editar su nombre/email/dni, la bodega podría
-    // secuestrar una cuenta activa cambiándole el email y pidiendo un reset de
-    // contraseña. Solo son editables los "ghosts" que la propia bodega creó.
     public bool $isGhost = true;
 
     public function mount(User $viticulturist): void
@@ -39,7 +35,7 @@ class Edit extends AbstractEdit
         $user = $viticulturist;
 
         $this->viticulturistId = $user->id;
-        $this->isGhost = ! $user->can_login;
+        $this->isGhost = $user->awaitsActivation();
         $this->name = $user->name;
         $this->dni = $user->dni ?? '';
         $rawEmail = $user->email ?? '';
@@ -84,12 +80,9 @@ class Edit extends AbstractEdit
 
         $user = User::findOrFail($this->viticulturistId);
 
-        // Re-comprobar server-side (no fiarse solo del valor cargado en mount()):
-        // si la cuenta es real (can_login=true), no tocar nombre/dni/email.
-        if (! $user->can_login) {
+        if ($user->awaitsActivation()) {
             $emailValue = $this->email ?: null;
 
-            // If clearing email, keep the existing placeholder (NOT NULL constraint)
             if ($emailValue === null && str_starts_with($user->email ?? '', 'viticultores.')) {
                 $emailValue = $user->email;
             } elseif ($emailValue === null) {

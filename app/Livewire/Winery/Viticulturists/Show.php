@@ -50,7 +50,13 @@ class Show extends Component
             'inviteEmail.email' => __('El email no es válido.'),
         ]);
 
-        // Rate limit: max 1 envío por hora
+        if (! $this->viticulturist->awaitsActivation()
+            || (! $this->hasRealEmail() && $this->relation->source !== WineryViticulturist::SOURCE_OWN)) {
+            $this->toastError(__('Esta cuenta no admite una invitación de activación. Contacta con soporte.'));
+
+            return;
+        }
+
         if ($this->viticulturist->invitation_sent_at
             && $this->viticulturist->invitation_sent_at->isAfter(now()->subHour())) {
             $this->toastError(__('Invitación enviada hace menos de 1 hora. Espera antes de reenviar.'));

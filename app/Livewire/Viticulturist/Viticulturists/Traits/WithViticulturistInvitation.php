@@ -54,6 +54,12 @@ trait WithViticulturistInvitation
             ->where('viticulturist_id', $vit->id)
             ->firstOrFail();
 
+        if (! $vit->awaitsActivation()) {
+            $this->toastError(__('Esta cuenta no admite una invitación de activación. Contacta con soporte.'));
+
+            return;
+        }
+
         if ($vit->invitation_sent_at?->isAfter(now()->subHour())) {
             $this->toastError(__('Invitación enviada hace menos de 1 hora. Espera antes de reenviar.'));
 
