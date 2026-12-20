@@ -74,3 +74,7 @@ No se ejecutó la suite completa ni pruebas de navegador.
 ## 9. Siguiente unidad propuesta
 
 U6-B: `producer_sale` sobre el servicio común, pasando el tipo y releyendo la factura, y cierre en las pantallas del Viticultor de las operaciones sobre documentos `producer_sale` que dejan lotes reservados. Después, venta de vino (tipo `wine_sale` y decisión sobre el identificador de emisor) con su guardia de entrega.
+
+## 10. Actualización (U6-B)
+
+Los puntos de entrega, emisión y cobro del apartado 8 se trataron en `agro-billing-u6b-report-01.md`; el estado vigente de riesgos es el de su apartado 8.

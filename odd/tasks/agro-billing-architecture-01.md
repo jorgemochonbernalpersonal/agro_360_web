@@ -834,3 +834,10 @@ El estado logístico tiene guardia propia (`InvoiceDeliveryGuard`), separada de 
 - Los mensajes de validación nuevos siguen la estructura de traducciones de ADMIN (`resources/lang/`), sin duplicar claves.
 - Se avisa antes de modificar o recompilar `public/build`.
 - Al integrar los cinco JSON de traducciones se conservan las claves de ambas ramas y se comprueban duplicados, traducciones incompatibles y validez.
+
+## Actualización tras U6-B (2026-12-19): garantías entre consumidores
+
+- Los efectos sobre existencias los determina el documento, no la pantalla: la entrega y la liberación de lotes pasan por `Billing\InvoiceDeliveryService`.
+- Estados separados: el documental decide la emisión (`InvoiceEmissionGuard`), el logístico la transición (`InvoiceDeliveryGuard`), el de cobro solo se escribe si la pantalla lo cambió, y la rectificación impide mover la entrega del original (salvo en la pantalla de venta de cosecha, pendiente).
+- Contrato documental: no se emite con la entrega cancelada ni una liquidación de uva con numeración `FAC-`.
+- Detalle, fronteras transaccionales y contrato de U7 en `agro-billing-u6b-report-01.md`.

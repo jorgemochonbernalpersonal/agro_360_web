@@ -14,13 +14,14 @@ Rama `staging`, base `e1a901eb`. Entrega: commits locales, sin push ni merge. Te
 
 ## Tasks
 
-- T1 (S1, S2) emisión del Productor y precondiciones: en línea.
-- T2 (S4) servicio común de entrega y Bodega: en línea.
-- T3 (S3) contextos desde las pantallas del Viticultor: en línea.
-- T4 (S5) estado de cobro: en línea.
-- T5 (S6, S7) regresiones, revisión independiente y documentación.
+- [x] T1 (S1, S2) emisión del Productor y precondiciones: en línea. `fe6f7fb5`.
+- [x] T2 (S4) servicio común de entrega y Bodega: en línea. `38d329bc`.
+- [x] T3 (S3) contextos desde las pantallas del Viticultor: en línea. `9a52bace`.
+- [x] T4 (S5) estado de cobro: en línea. `383179db`.
+- [x] T5 (S6, S7) regresiones, revisión independiente y documentación: resultados en la sección 6 del informe.
 
 ## Log
 
 - L1 (2026-12-19) Encargo del propietario «AGRO-BILLING-U6-B», secciones 1-31 (mensaje de la sesión).
 - L2 Criterio de diseño: los efectos sobre existencias los determina el documento, no la pantalla. Se bloquea una operación solo cuando la pantalla general no puede reproducir el flujo del tipo.
+- L3 (2026-12-19) Revisión independiente (lectura estática): primera pasada con 1 bloqueante (B1) y 5 hallazgos importantes; segunda pasada sin bloqueantes. Correcciones en un commit propio.

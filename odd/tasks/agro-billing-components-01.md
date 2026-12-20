@@ -458,3 +458,7 @@ No se crearon componentes en esta intervención.
 | `Services/Billing/InvoiceEmissionService` | Transacción de emisión de un borrador | `Viticulturist/Invoices` `Index` y `Edit` | Productor, venta de vino | Dos copias del bloque guardia + contador + guardado | Solo política `FAC-` |
 | `Services/InvoiceDeliveryGuard` | Transiciones de entrega sobre el estado persistido | Edición de Productor y de Viticultor | Venta de vino | Ninguna previa: faltaba la comprobación | No la usan los listados ni la API |
 | `Livewire/Concerns/PersistsInvoiceStatuses` | Guardar estados de entrega y cobro bajo bloqueo | `WithProducerInvoiceStatuses`, `WithInvoiceStatusManagement` | Venta de vino | `persistStatuses` y `persistPaymentStatus` duplicados | El cobro desde una pantalla obsoleta puede sobrescribir |
+
+## Anexo: AGRO-BILLING-U6-B (2026-12-19)
+
+El catálogo vigente de emisión y entrega, con consumidores, duplicaciones eliminadas y limitaciones, está en `agro-billing-u6b-report-01.md` §4. Reutilizables directamente en U7: `InvoiceEmissionService` (punto de congelación), `InvoiceEmissionGuard` y `GeneralInvoiceContext`.

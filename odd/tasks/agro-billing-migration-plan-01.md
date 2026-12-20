@@ -384,3 +384,11 @@ Backlog:
 4. Sobrescritura del cobro desde una pantalla obsoleta.
 5. Decidir si emitir un borrador `HS-` desde el listado debe conservar su número (hoy se sustituye por `FAC-`).
 6. API que edita o borra facturas sin filtrar por tipo (visto en revisión; sin comprobar el acceso de cada rol).
+
+## Actualización tras U6-B (2026-12-19)
+
+Matriz de emisión: Viticultor y Productor usan `InvoiceEmissionService`; la venta de vino usa solo la guardia; la API de compra de uva y el observador siguen aparte.
+
+Del backlog de U6 quedan resueltos los puntos 2 (en web), 3, 4 y 5 (una liquidación de uva ya no se emite desde el listado). Siguen: venta de vino sobre el servicio de emisión y API sin filtro por tipo.
+
+Requisitos pendientes antes de desplegar o activar: auditoría de solo lectura de facturas cuya entrega no coincide con su lote; borrado de cuentas (ADMIN); D5, D6, D7; `document_series` como en U5-B. El motor sigue apagado.
