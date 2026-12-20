@@ -32,7 +32,6 @@ class ReviewFindingsTest extends TestCase
         $this->assertLot(available: 90, reserved: 10, sold: 0);
     }
 
-    /** @return array<string, array{string, string}> */
     public static function deliveredDrafts(): array
     {
         return [
