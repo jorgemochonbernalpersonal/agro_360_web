@@ -238,6 +238,7 @@ class Edit extends Component
             return $this->roleRedirect('invoices.products.index');
 
         } catch (\Exception $e) {
+            $this->showPersistedStatuses();
             Log::error('Error al editar factura de productos: '.$e->getMessage(), [
                 'invoice_id' => $this->invoice->id,
                 'user_id' => Auth::id(),

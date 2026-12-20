@@ -4,6 +4,7 @@ namespace Tests\Feature\Billing;
 
 use App\Livewire\Viticulturist\Invoices\Edit;
 use App\Livewire\Viticulturist\Invoices\Index;
+use App\Models\ClientAddress;
 use App\Models\Invoice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -130,10 +131,14 @@ class InvoiceContextIntegrityTest extends TestCase
     {
         $invoice = $this->lotInvoice((string) $type, ['invoice_type' => $type]);
         $invoice->items()->update(['concept_type' => 'other', 'wine_lot_id' => null]);
+        $invoice->update(['client_address_id' => ClientAddress::create([
+            'client_id' => $invoice->client_id, 'first_name' => 'Test', 'address' => 'Calle Uno 1', 'is_default' => true,
+        ])->id]);
 
         Livewire::test(Edit::class, ['invoice' => $invoice->fresh()])
             ->set('items.0.name', 'Cambiada')
-            ->call('update');
+            ->call('update')
+            ->assertHasNoErrors();
 
         $this->assertSame([$expected], $invoice->items()->pluck('name')->all());
     }

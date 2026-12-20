@@ -3,7 +3,6 @@
 namespace App\Livewire\Winery\Billing\ProductSale\Traits;
 
 use App\Livewire\Concerns\PersistsInvoiceStatuses;
-use App\Services\Billing\InvoiceDeliveryService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -88,13 +87,10 @@ trait WithProductSaleStatusModals
         }
 
         try {
-            app(InvoiceDeliveryService::class)->complete($this->invoice, $newStatus);
+            $this->persistDelivery($newStatus);
 
-            $this->delivery_status = $newStatus;
             $this->showDeliveryModal = false;
             $this->pendingDeliveryStatus = '';
-
-            $this->persistPaymentStatus();
 
             $label = $newStatus === 'delivered' ? 'entregada' : 'cancelada';
             $this->toastSuccess("Estados guardados. Entrega: {$label}.");

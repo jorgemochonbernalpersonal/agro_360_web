@@ -11,9 +11,12 @@ class GeneralInvoiceContext
 
     private const TYPES_THAT_KEEP_PAID_DOCUMENTS = ['wine_sale', 'grape_purchase'];
 
+    private const TYPES_WITH_DELIVERED_LOTS = ['wine_sale', 'producer_sale'];
+
     public function assertCanEditLines(Invoice $invoice): void
     {
-        if (in_array($invoice->invoice_type, self::TYPES_WITH_OWN_LINES, true)) {
+        if (in_array($invoice->invoice_type, self::TYPES_WITH_OWN_LINES, true)
+            || $invoice->items()->whereNotNull('wine_lot_id')->exists()) {
             throw $this->belongsElsewhere();
         }
     }
@@ -29,6 +32,11 @@ class GeneralInvoiceContext
     {
         if (! $this->canWithdraw($invoice)) {
             throw $this->belongsElsewhere();
+        }
+
+        if ($invoice->delivery_status === 'delivered'
+            && in_array($invoice->invoice_type, self::TYPES_WITH_DELIVERED_LOTS, true)) {
+            throw new RuntimeException(__('No se puede cancelar directamente un albarán entregado. Crea una factura rectificativa.'));
         }
 
         if ($invoice->payment_status === 'paid'

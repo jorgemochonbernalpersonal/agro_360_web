@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Models\Invoice;
+use App\Services\Billing\InvoiceDeliveryService;
 use App\Services\ContainerStockService;
 use App\Services\InvoiceDeliveryGuard;
 use Livewire\Attributes\Locked;
@@ -36,13 +37,14 @@ trait PersistsInvoiceStatuses
         $this->toastSuccess(__('Estados actualizados correctamente.'));
     }
 
-    private function persistPaymentStatus(): void
+    private function persistDelivery(string $status): void
     {
         try {
-            app(ContainerStockService::class)->withInvoiceLocked(
-                $this->invoice,
-                fn () => $this->invoice->update($this->paymentChange()),
-            );
+            app(ContainerStockService::class)->withInvoiceLocked($this->invoice, function () use ($status) {
+                $payment = $this->paymentChange();
+                app(InvoiceDeliveryService::class)->complete($this->invoice, $status);
+                $this->invoice->update($payment);
+            });
         } finally {
             $this->showPersistedStatuses();
         }
@@ -64,10 +66,16 @@ trait PersistsInvoiceStatuses
         [$this->payment_status, $this->payment_type, $this->payment_date] = $this->loadedStatuses['payment'];
     }
 
+    private function loaded(string $status): mixed
+    {
+        return $this->loadedStatuses[$status]
+            ?? throw new RuntimeException(__('La entrega ya se había actualizado. Revisa el estado actual.'));
+    }
+
     /** @return array<string, string> */
     private function deliveryChange(): array
     {
-        $loaded = $this->loadedStatuses['delivery'];
+        $loaded = $this->loaded('delivery');
         $persisted = $this->invoice->delivery_status ?? 'pending';
         $changed = $this->delivery_status !== $loaded;
 
@@ -90,7 +98,7 @@ trait PersistsInvoiceStatuses
     /** @return array<string, string|null> */
     private function paymentChange(): array
     {
-        $loaded = $this->loadedStatuses['payment'];
+        $loaded = $this->loaded('payment');
         $screen = $this->payment((string) $this->payment_status, (string) $this->payment_type, (string) $this->payment_date);
 
         if ($screen === $loaded) {

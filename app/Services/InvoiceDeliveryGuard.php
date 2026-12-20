@@ -19,8 +19,10 @@ class InvoiceDeliveryGuard
             throw $this->outdated();
         }
 
-        if ($target === 'delivered' && Invoice::where('corrected_invoice_id', $locked->id)->exists()) {
-            throw new RuntimeException(__('Una factura rectificada no se puede entregar.'));
+        if (Invoice::where('corrected_invoice_id', $locked->id)->exists()) {
+            throw new RuntimeException($target === 'delivered'
+                ? __('Una factura rectificada no se puede entregar.')
+                : __('El stock de una factura rectificada ya se devolvió.'));
         }
     }
 
