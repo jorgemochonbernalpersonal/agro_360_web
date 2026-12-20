@@ -6,6 +6,7 @@ use App\Models\SupervisorViticulturist;
 use App\Models\User;
 use App\Models\WineryViticulturist;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -39,11 +40,7 @@ class ClaimAccount extends Component
     {
         $this->token = $token;
 
-        // Búsqueda directa por hash SHA-256 (O(1) vs O(n) bcrypt)
-        $user = User::where('can_login', false)
-            ->where('invitation_expires_at', '>', now())
-            ->where('invitation_token', hash('sha256', $token))
-            ->first();
+        $user = User::claimableWith($token)->first();
 
         if (! $user) {
             $this->tokenValid = false;
@@ -55,12 +52,10 @@ class ClaimAccount extends Component
         $this->pendingUser = $user;
         $this->name = $user->name;
 
-        // Pre-rellenar email si ya tiene uno real
         if ($user->email && ! str_starts_with($user->email, 'viticultores.')) {
             $this->email = $user->email;
         }
 
-        // Comprobar si lo invitó una bodega
         $wineryRelation = WineryViticulturist::where('viticulturist_id', $user->id)
             ->whereNotNull('winery_id')
             ->with('winery:id,name')
@@ -73,7 +68,6 @@ class ClaimAccount extends Component
             return;
         }
 
-        // Comprobar si lo invitó un supervisor (DO)
         $supervisorRelation = SupervisorViticulturist::where('viticulturist_id', $user->id)
             ->with('supervisor:id,name')
             ->first();
@@ -85,7 +79,6 @@ class ClaimAccount extends Component
             return;
         }
 
-        // Ghost sin relación vinculada
         $this->tokenValid = false;
     }
 
@@ -97,30 +90,42 @@ class ClaimAccount extends Component
 
         $this->validate();
 
-        // Solo auto-verificar si el email coincide con el que ya tenía el ghost (el que
-        // la bodega/supervisor conocía al invitar). Si la persona escribe aquí un email
-        // distinto, no hay forma de saber que es suyo: marcarlo verificado sin más dejaría
-        // "pre-secuestrar" cualquier email ajeno con solo conocer un token de invitación.
-        $previousEmail = $this->pendingUser->email ?? '';
-        $emailMatches = ! str_starts_with($previousEmail, 'viticultores.')
-            && mb_strtolower($previousEmail) === mb_strtolower($this->email);
+        $emailMatches = false;
+        $this->pendingUser = DB::transaction(function () use (&$emailMatches) {
+            $pending = User::claimableWith($this->token)->whereKey($this->pendingUser->id)->lockForUpdate()->first();
 
-        $this->pendingUser->update([
-            'name' => $this->name,
-            'email' => $this->email,
-            'password' => Hash::make($this->password),
-            'can_login' => true,
-            'email_verified_at' => $emailMatches ? ($this->pendingUser->email_verified_at ?? now()) : null,
-            'invitation_token' => null,
-            'invitation_expires_at' => null,
-            'invitation_sent_at' => null,
-        ]);
+            if (! $pending) {
+                return null;
+            }
+
+            $previousEmail = $pending->email ?? '';
+            $emailMatches = ! str_starts_with($previousEmail, 'viticultores.')
+                && mb_strtolower($previousEmail) === mb_strtolower($this->email);
+
+            $pending->update([
+                'name' => $this->name,
+                'email' => $this->email,
+                'password' => Hash::make($this->password),
+                'can_login' => true,
+                'email_verified_at' => $emailMatches ? ($pending->email_verified_at ?? now()) : null,
+                'invitation_token' => null,
+                'invitation_expires_at' => null,
+                'invitation_sent_at' => null,
+            ]);
+
+            return $pending;
+        });
+
+        if (! $this->pendingUser) {
+            $this->tokenValid = false;
+
+            return;
+        }
 
         if (! $emailMatches) {
             $this->pendingUser->fresh()->sendEmailVerificationNotification();
         }
 
-        // Auto-aprobar acceso al cuaderno si el viticultor aceptó
         if ($this->shareCuaderno) {
             if ($this->invitorType === 'supervisor') {
                 SupervisorViticulturist::where('viticulturist_id', $this->pendingUser->id)
@@ -140,7 +145,6 @@ class ClaimAccount extends Component
             }
         }
 
-        // Login automático con modelo fresco de BD (garantiza email_verified_at cargado)
         Auth::login($this->pendingUser->fresh());
         $this->pendingUser->update(['last_login_at' => now()]);
 

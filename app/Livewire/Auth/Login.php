@@ -157,7 +157,7 @@ class Login extends Component
             session()->regenerateToken();
 
             throw ValidationException::withMessages([
-                'email' => __('Tu cuenta aún no está activada. Por favor, contacta con quien te dio de alta o regístrate para activar tu acceso.'),
+                'email' => __('Tu cuenta no tiene acceso activo. Contacta con quien te dio de alta o con soporte.'),
             ]);
         }
 

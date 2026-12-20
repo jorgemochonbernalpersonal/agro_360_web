@@ -4,15 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Resources\Api\UserResource;
 use App\Models\User;
+use App\Services\Accounts\AccountDeletionService;
+use App\Services\Accounts\AccountRetentionPolicy;
 use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use App\Services\UserRegistrationService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Password;
@@ -240,35 +244,37 @@ class AuthController extends BaseApiController
             'device_name' => ['sometimes', 'string', 'max:255', 'regex:/^[a-zA-Z0-9\-_. ]+$/'],
         ]);
 
-        // Búsqueda directa por hash SHA-256 (O(1) vs O(n) bcrypt)
-        $user = User::where('can_login', false)
-            ->where('invitation_expires_at', '>', now())
-            ->where('invitation_token', hash('sha256', $validated['token']))
-            ->first();
+        [$user, $emailMatches, $error] = DB::transaction(function () use ($validated) {
+            $user = User::claimableWith($validated['token'])->lockForUpdate()->first();
 
-        if (! $user) {
-            return response()->json(['message' => __('El token de invitación no es válido o ha expirado.')], 422);
+            if (! $user) {
+                return [null, false, __('El token de invitación no es válido o ha expirado.')];
+            }
+
+            if (User::where('email', $validated['email'])->where('id', '!=', $user->id)->exists()) {
+                return [null, false, __('Este email ya está registrado.')];
+            }
+
+            $emailMatches = strtolower($user->email) === strtolower($validated['email']);
+
+            $user->update([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'can_login' => true,
+                'email_verified_at' => $emailMatches ? ($user->email_verified_at ?? now()) : null,
+                'invitation_token' => null,
+                'invitation_expires_at' => null,
+                'invitation_sent_at' => null,
+            ]);
+
+            return [$user, $emailMatches, null];
+        });
+
+        if ($error !== null) {
+            return response()->json(['message' => $error], 422);
         }
 
-        if (User::where('email', $validated['email'])->where('id', '!=', $user->id)->exists()) {
-            return response()->json(['message' => __('Este email ya está registrado.')], 422);
-        }
-
-        // Solo auto-verificar si el email no cambió respecto al ghost
-        $emailMatches = strtolower($user->email) === strtolower($validated['email']);
-
-        $user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'can_login' => true,
-            'email_verified_at' => $emailMatches ? ($user->email_verified_at ?? now()) : null,
-            'invitation_token' => null,
-            'invitation_expires_at' => null,
-            'invitation_sent_at' => null,
-        ]);
-
-        // Si el email cambió, enviar verificación
         if (! $emailMatches) {
             $user->fresh()->notify(new \App\Notifications\MobileVerifyEmailNotification);
         }
@@ -408,7 +414,7 @@ class AuthController extends BaseApiController
 
     // ─── DELETE /account ─────────────────────────────────────────────────────
 
-    public function deleteAccount(Request $request): JsonResponse
+    public function deleteAccount(Request $request, AccountDeletionService $accounts): JsonResponse
     {
         $request->validate([
             'password' => 'required|string',
@@ -422,17 +428,23 @@ class AuthController extends BaseApiController
             ]);
         }
 
-        SecurityLogger::logSecurityEvent('account_deleted', [
-            'user_id' => $user->id,
-            'role' => $user->role,
-        ]);
+        $context = ['user_id' => $user->id, 'role' => $user->role];
 
-        // Revocar todos los tokens antes de borrar (evita race conditions)
-        $user->tokens()->delete();
+        try {
+            $code = $accounts->remove($user);
+        } catch (QueryException $e) {
+            report($e);
 
-        // Borrado en cascada: todas las tablas con FK user_id/winery_id/viticulturist_id
-        // tienen ON DELETE CASCADE en las migraciones.
-        $user->delete();
+            return response()->json(['message' => __('No se pudo eliminar la cuenta. No se ha realizado ningún cambio.')], 500);
+        }
+
+        if ($code !== null) {
+            SecurityLogger::logSecurityEvent('account_deletion_blocked', $context + ['reason' => $code]);
+
+            return $this->deletionBlockedResponse($code);
+        }
+
+        SecurityLogger::logSecurityEvent('account_deleted', $context);
 
         return response()->json(['message' => __('Cuenta eliminada correctamente.')], 200);
     }
@@ -725,6 +737,28 @@ class AuthController extends BaseApiController
         return response()->json([
             'message' => __('Contraseña actualizada correctamente. Por favor, inicia sesión de nuevo.'),
         ]);
+    }
+
+    private function deletionBlockedResponse(string $code): JsonResponse
+    {
+        if ($code === AccountDeletionService::ADMIN) {
+            return response()->json([
+                'message' => __('Las cuentas de administración no se pueden eliminar desde la aplicación.'),
+                'code' => 'account_admin',
+            ], 403, [], JSON_UNESCAPED_UNICODE);
+        }
+
+        $email = config('app.legal_contact_email');
+        $message = $code === AccountRetentionPolicy::RELATIONS
+            ? __('No hemos eliminado tu cuenta porque mantiene vinculaciones con otras cuentas. Tu cuenta sigue activa y no se han realizado cambios. Para solicitar la supresión de tus datos, escribe a :email.', ['email' => $email])
+            : __('No hemos eliminado tu cuenta porque contiene documentación o actividad que debemos conservar. Tu cuenta sigue activa y no se han realizado cambios. Para solicitar la supresión de tus datos, escribe a :email.', ['email' => $email]);
+
+        return response()->json([
+            'message' => $message,
+            'code' => 'account_retention',
+            'reason' => $code,
+            'support_email' => $email,
+        ], 409, [], JSON_UNESCAPED_UNICODE);
     }
 
     private function registrationClosedResponse(): JsonResponse

@@ -101,64 +101,18 @@ class Register extends Component
         $existing = User::where('email', $this->email)->first();
         $service = app(UserRegistrationService::class);
 
-        if (! Auth::check()) {
-            if ($existing) {
-                // Activar viticultor ghost creado previamente sin acceso (can_login = false)
-                if ($existing->role === User::ROLE_VITICULTURIST && $existing->can_login === false) {
-                    $ghostEmailMatches = strtolower($existing->email) === strtolower($this->email);
-                    $activated = $service->activateGhostByEmail($existing, $this->name, $this->password, $normalizedDni, $this->email);
+        if ($existing) {
+            $this->addError('email', Auth::check()
+                ? __('Este email ya está registrado.')
+                : __('Este email ya está registrado. Si alguien te dio de alta, pídele que te envíe una invitación.'));
 
-                    if (! $ghostEmailMatches) {
-                        $activated->sendEmailVerificationNotification();
-                    }
+            return;
+        }
 
-                    Auth::login($activated);
-                    session()->regenerate();
-                    $activated->update(['last_login_at' => now()]);
-                    $this->toastSuccess(__('Cuenta activada correctamente. ¡Bienvenido a Agro365!'));
+        if (! Auth::check() && $normalizedDni && User::where('dni', $normalizedDni)->exists()) {
+            $this->addError('dni', __('Este DNI ya está registrado en el sistema. Si alguien te dio de alta, pídele que te envíe una invitación.'));
 
-                    return $this->redirect(route($ghostEmailMatches ? 'viticulturist.dashboard' : 'verification.notice'), navigate: true);
-                }
-
-                $this->addError('email', __('Este email ya está registrado.'));
-
-                return;
-            }
-
-            // DNI merge: ghost sin email coincidente pero con DNI registrado por la bodega
-            if ($normalizedDni && $this->role === 'viticulturist') {
-                $merged = $service->mergeGhostByDni($normalizedDni, $this->email, $this->name, $this->password);
-
-                if ($merged instanceof User) {
-                    Auth::login($merged);
-                    session()->regenerate();
-                    $merged->update(['last_login_at' => now()]);
-                    $this->toastSuccess(__('¡Cuenta vinculada! Tu bodega ya tenía tus datos registrados. Bienvenido a Agro365.'));
-
-                    return $this->redirect(route($merged->email_verified_at ? 'viticulturist.dashboard' : 'verification.notice'), navigate: true);
-                }
-
-                if ($merged === 'email_taken') {
-                    $this->addError('email', __('Este email ya está registrado.'));
-
-                    return;
-                }
-                // null → no ghost found, continue with normal registration
-            }
-
-            if ($normalizedDni) {
-                if (User::where('dni', $normalizedDni)->where('can_login', true)->exists()) {
-                    $this->addError('dni', __('Este DNI ya está registrado en el sistema.'));
-
-                    return;
-                }
-            }
-        } else {
-            if ($existing) {
-                $this->addError('email', __('Este email ya está registrado.'));
-
-                return;
-            }
+            return;
         }
 
         if (! Auth::check() && ! $service->isPublicRegistrationOpen()) {
@@ -206,7 +160,6 @@ class Register extends Component
             throw $e;
         }
 
-        // Enviar emails FUERA de la transacción (no deben hacer rollback)
         if (Auth::check()) {
             if ($isViticulturistCreatingViticulturist) {
                 $pdf = \PDF::loadView('pdf.credentials', [

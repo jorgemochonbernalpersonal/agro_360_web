@@ -12,6 +12,16 @@ class AccountRetentionPolicy
 
     public const ACTIVITY = 'activity';
 
+    public const RELATIONS = 'relations';
+
+    private const ORGANIZATION_LINKS = [
+        ['winery_viticulturist', 'winery_id', 'viticulturist_id'],
+        ['supervisor_winery', 'supervisor_id', 'winery_id'],
+        ['supervisor_winery', 'winery_id', 'supervisor_id'],
+        ['supervisor_viticulturist', 'supervisor_id', 'viticulturist_id'],
+        ['winery_viticulturist', 'parent_viticulturist_id', 'viticulturist_id'],
+    ];
+
     private const ECONOMIC_TABLES = [
         'document_series',
         'external_grape_purchases',
@@ -103,7 +113,18 @@ class AccountRetentionPolicy
             $category = self::ACTIVITY;
         }
 
-        return $category;
+        return $category ?? ($this->holdsOrganizationLinks($user->id) ? self::RELATIONS : null);
+    }
+
+    private function holdsOrganizationLinks(int $userId): bool
+    {
+        foreach (self::ORGANIZATION_LINKS as [$table, $own, $other]) {
+            if (DB::table($table)->where($own, $userId)->where($other, '!=', $userId)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function issuedOwnNumbers(int $userId): bool
