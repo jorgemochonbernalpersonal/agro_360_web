@@ -41,7 +41,7 @@ class CleanupUnverifiedUsersTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $verifiedUser->id]);
     }
 
-    public function test_command_deletes_user_relationships(): void
+    public function test_command_keeps_accounts_linked_to_other_accounts(): void
     {
         $supervisor = User::factory()->create([
             'role' => 'supervisor',
@@ -61,7 +61,6 @@ class CleanupUnverifiedUsersTest extends TestCase
             'created_at' => Carbon::now()->subHours(25),
         ]);
 
-        // Crear relaciones
         SupervisorWinery::create([
             'supervisor_id' => $supervisor->id,
             'winery_id' => $winery->id,
@@ -77,18 +76,9 @@ class CleanupUnverifiedUsersTest extends TestCase
 
         Artisan::call('users:cleanup-unverified', ['--hours' => 24]);
 
-        // Verificar que las relaciones se eliminaron
-        $this->assertDatabaseMissing('supervisor_winery', [
-            'supervisor_id' => $supervisor->id,
-        ]);
-
-        $this->assertDatabaseMissing('winery_viticulturist', [
-            'winery_id' => $winery->id,
-        ]);
-
-        // Verificar que los usuarios se eliminaron
-        $this->assertDatabaseMissing('users', ['id' => $supervisor->id]);
-        $this->assertDatabaseMissing('users', ['id' => $winery->id]);
+        $this->assertDatabaseHas('supervisor_winery', ['supervisor_id' => $supervisor->id]);
+        $this->assertDatabaseHas('users', ['id' => $supervisor->id]);
+        $this->assertDatabaseHas('users', ['id' => $winery->id]);
         $this->assertDatabaseMissing('users', ['id' => $viticulturist->id]);
     }
 

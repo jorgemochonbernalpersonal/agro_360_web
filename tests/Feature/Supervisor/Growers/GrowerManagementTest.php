@@ -155,7 +155,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_open_invite_modal_sets_state_for_ghost_grower(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'email' => 'real@grower.es']);
 
         Livewire::actingAs($supervisor)
@@ -169,7 +169,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_open_invite_modal_clears_email_for_placeholder_grower(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'email' => 'viticultores.uuid@noemail.agro365.es']);
 
         Livewire::actingAs($supervisor)
@@ -194,7 +194,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_close_invite_modal_resets_state(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false]);
 
         Livewire::actingAs($supervisor)
@@ -213,7 +213,7 @@ class GrowerManagementTest extends SupervisorTestCase
         Notification::fake();
 
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'invitation_sent_at' => null]);
 
         Livewire::actingAs($supervisor)
@@ -234,7 +234,7 @@ class GrowerManagementTest extends SupervisorTestCase
         Notification::fake();
 
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'email' => 'viticultores.test@noemail.agro365.es']);
 
         Livewire::actingAs($supervisor)
@@ -251,7 +251,7 @@ class GrowerManagementTest extends SupervisorTestCase
         Notification::fake();
 
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'email' => 'original@viña.es']);
 
         Livewire::actingAs($supervisor)
@@ -266,7 +266,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_send_invitation_requires_email(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false]);
 
         Livewire::actingAs($supervisor)
@@ -280,7 +280,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_send_invitation_rejects_email_taken_by_another_user(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false, 'email' => 'viticultores.x@noemail.agro365.es']);
 
         User::factory()->create(['email' => 'taken@other.es']);
@@ -296,7 +296,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_send_invitation_rate_limited_within_one_hour(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update([
             'can_login' => false,
             'invitation_sent_at' => now()->subMinutes(30),
@@ -318,7 +318,7 @@ class GrowerManagementTest extends SupervisorTestCase
         Notification::fake();
 
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update([
             'can_login' => false,
             'invitation_sent_at' => now()->subMinutes(61),
@@ -339,7 +339,7 @@ class GrowerManagementTest extends SupervisorTestCase
         Notification::fake();
 
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['can_login' => false]);
 
         Livewire::actingAs($supervisor)
@@ -355,7 +355,7 @@ class GrowerManagementTest extends SupervisorTestCase
     public function test_supervisor_can_revoke_invitation(): void
     {
         $supervisor = $this->makeSupervisor();
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update([
             'can_login' => false,
             'invitation_token' => 'some-hashed-token',
@@ -582,7 +582,7 @@ class GrowerManagementTest extends SupervisorTestCase
         $active = $this->makeViticulturistForSupervisor($supervisor);
         $active->update(['name' => 'Activo Uno', 'can_login' => true]);
 
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['name' => 'Ghost Uno', 'can_login' => false]);
 
         Livewire::actingAs($supervisor)
@@ -596,14 +596,14 @@ class GrowerManagementTest extends SupervisorTestCase
     {
         $supervisor = $this->makeSupervisor();
 
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update([
             'name' => 'Ghost Puro',
             'can_login' => false,
             'invitation_token' => null,
         ]);
 
-        $invited = $this->makeViticulturistForSupervisor($supervisor);
+        $invited = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $invited->update([
             'name' => 'Invitado Uno',
             'can_login' => false,
@@ -622,7 +622,7 @@ class GrowerManagementTest extends SupervisorTestCase
     {
         $supervisor = $this->makeSupervisor();
 
-        $invited = $this->makeViticulturistForSupervisor($supervisor);
+        $invited = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $invited->update([
             'name' => 'Invitado Activo',
             'can_login' => false,
@@ -630,7 +630,7 @@ class GrowerManagementTest extends SupervisorTestCase
             'invitation_expires_at' => now()->addDays(3),
         ]);
 
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update([
             'name' => 'Ghost Sin Invitar',
             'can_login' => false,
@@ -651,7 +651,7 @@ class GrowerManagementTest extends SupervisorTestCase
         $active = $this->makeViticulturistForSupervisor($supervisor);
         $active->update(['name' => 'Activo Mix', 'can_login' => true]);
 
-        $ghost = $this->makeViticulturistForSupervisor($supervisor);
+        $ghost = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $ghost->update(['name' => 'Ghost Mix', 'can_login' => false]);
 
         Livewire::actingAs($supervisor)
@@ -665,7 +665,7 @@ class GrowerManagementTest extends SupervisorTestCase
     {
         $supervisor = $this->makeSupervisor();
 
-        $expiredInvite = $this->makeViticulturistForSupervisor($supervisor);
+        $expiredInvite = $this->makeViticulturistForSupervisor($supervisor, attributes: ['can_login' => false]);
         $expiredInvite->update([
             'name' => 'Invitacion Caducada',
             'can_login' => false,

@@ -59,6 +59,7 @@ class ViticulturistsTest extends WineryTestCase
     {
         $viticulturist = User::factory()->create([
             'role' => 'viticulturist',
+            'can_login' => false,
         ]);
 
         WineryViticulturist::create([

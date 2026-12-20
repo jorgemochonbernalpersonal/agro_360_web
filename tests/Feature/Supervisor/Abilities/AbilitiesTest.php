@@ -3,6 +3,7 @@
 namespace Tests\Feature\Supervisor\Abilities;
 
 use App\Livewire\Admin\Users\Show as AdminUserShow;
+use App\Livewire\Supervisor\Oversight\Wineries\Index as WineriesIndex;
 use App\Livewire\Supervisor\Oversight\Wineries\Show;
 use App\Models\Ability;
 use App\Models\SupervisorWinery;
@@ -249,11 +250,10 @@ class AbilitiesTest extends SupervisorTestCase
         ]);
     }
 
-    public function test_deleting_supervisor_account_restores_supervised_wineries(): void
+    public function test_supervisor_account_is_deleted_only_after_unlinking_and_wineries_regain_access(): void
     {
         [$supervisor, $winery] = $this->makeSupervisorWithWinery();
 
-        // La DO había restringido la bodega a un módulo.
         $granted = Ability::where('code', Ability::HARVEST_RECEPTION)->first();
         UserAbility::create([
             'user_id' => $winery->id,
@@ -269,15 +269,23 @@ class AbilitiesTest extends SupervisorTestCase
             'email_verified_at' => now(),
         ]);
 
-        // El admin elimina la cuenta del supervisor.
         Livewire::actingAs($admin)
             ->test(AdminUserShow::class, ['user' => $supervisor])
             ->call('deleteUser');
 
+        $this->assertDatabaseHas('users', ['id' => $supervisor->id]);
+        $this->assertDatabaseHas('supervisor_winery', ['supervisor_id' => $supervisor->id]);
+
+        Livewire::actingAs($supervisor)
+            ->test(WineriesIndex::class)
+            ->call('unlinkWinery', $winery->id);
+
+        Livewire::actingAs($admin)
+            ->test(AdminUserShow::class, ['user' => $supervisor->fresh()])
+            ->call('deleteUser');
+
         $this->assertDatabaseMissing('users', ['id' => $supervisor->id]);
 
-        // Las bodegas que supervisaba quedan independientes (acceso total), no
-        // congeladas en las restricciones de la DO ya eliminada.
         $winery->refresh();
         $this->assertFalse($winery->abilities_configured);
         $this->assertDatabaseMissing('user_abilities', ['user_id' => $winery->id]);

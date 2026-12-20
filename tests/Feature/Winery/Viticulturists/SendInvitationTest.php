@@ -98,10 +98,9 @@ class SendInvitationTest extends WineryTestCase
     {
         Notification::fake();
 
-        // El email ya pertenece al mismo viticulturist → debe permitirse
         $vitic = User::factory()->create([
             'role' => 'viticulturist',
-            'can_login' => true,
+            'can_login' => false,
             'email' => 'propio@example.com',
         ]);
 

@@ -56,23 +56,24 @@ class RegistrationOpenSettingTest extends TestCase
     public function test_an_invited_ghost_can_still_activate_the_account_when_closed(): void
     {
         $this->closeRegistration();
-        User::factory()->create([
+        $ghost = User::factory()->create([
             'email' => 'fantasma@example.com',
             'role' => User::ROLE_VITICULTURIST,
             'can_login' => false,
             'email_verified_at' => null,
+            'invitation_token' => hash('sha256', 'token-sintetico'),
+            'invitation_expires_at' => now()->addDay(),
         ]);
 
-        Livewire::test(Register::class)
-            ->set('name', 'Viticultor Invitado')
-            ->set('email', 'fantasma@example.com')
-            ->set('password', 'password123')
-            ->set('password_confirmation', 'password123')
-            ->set('role', 'viticulturist')
-            ->call('register')
-            ->assertHasNoErrors();
+        $this->postJson('/api/v1/claim-account', [
+            'token' => 'token-sintetico',
+            'name' => 'Viticultor Invitado',
+            'email' => 'fantasma@example.com',
+            'password' => 'Password-Sintetica-1',
+            'password_confirmation' => 'Password-Sintetica-1',
+        ])->assertCreated();
 
-        $this->assertTrue((bool) User::where('email', 'fantasma@example.com')->value('can_login'));
+        $this->assertTrue((bool) $ghost->fresh()->can_login);
     }
 
     public function test_an_admin_can_still_create_users_when_closed(): void
