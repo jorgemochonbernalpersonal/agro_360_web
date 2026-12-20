@@ -22,7 +22,7 @@ class PurgeAbandonedGhosts extends Command
         $cutoff = now()->subDays($days);
 
         $abandoned = User::where('role', 'viticulturist')
-            ->where('can_login', false)
+            ->awaitingActivation()
             ->whereNull('invitation_token')
             ->whereNull('invitation_sent_at')
             ->where('created_at', '<', $cutoff)

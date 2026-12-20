@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\HasAccountAccess;
 use App\Models\Traits\HasBetaAccess;
 use App\Models\Traits\HasHierarchy;
 use App\Models\Traits\HasInvoicing;
@@ -46,8 +47,8 @@ use Laravel\Sanctum\HasApiTokens;
  */
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
+    use HasAccountAccess, HasBetaAccess, HasHierarchy, HasInvoicing, HasSubscriptions;
     use HasApiTokens, HasFactory, Notifiable;
-    use HasBetaAccess, HasHierarchy, HasInvoicing, HasSubscriptions;
 
     /**
      * Roles disponibles

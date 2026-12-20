@@ -205,7 +205,7 @@ class UserController extends BaseApiController
         }
 
         $revoked = DB::transaction(function () use ($user) {
-            $user->update(['can_login' => false]);
+            $user->deactivate();
 
             return $user->tokens()->delete();
         });

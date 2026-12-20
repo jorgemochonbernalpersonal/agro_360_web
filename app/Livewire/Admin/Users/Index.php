@@ -273,12 +273,12 @@ class Index extends Component
 
     public function bulkActivate()
     {
-        $this->applyBulkUpdate('users_bulk_activated', ['can_login' => true], 'usuario(s) activados.');
+        $this->applyBulkUpdate('users_bulk_activated', User::activationAttributes(), 'usuario(s) activados.');
     }
 
     public function bulkDeactivate()
     {
-        $this->applyBulkUpdate('users_bulk_deactivated', ['can_login' => false], 'usuario(s) desactivados.');
+        $this->applyBulkUpdate('users_bulk_deactivated', User::deactivationAttributes(), 'usuario(s) desactivados.');
     }
 
     public function bulkEnableBeta()
