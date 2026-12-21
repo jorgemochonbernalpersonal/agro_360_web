@@ -42,7 +42,7 @@ class ExportReadyNotification extends Notification implements ShouldQueue
             ->subject(__('Exportación lista - :label', ['label' => $label]))
             ->greeting(__('📦 Tu exportación está lista'))
             ->line(__('La exportación de **:label** en formato **:format** se ha completado.', ['label' => $label, 'format' => $this->format]))
-            ->action(__('Ir al panel'), url('/dashboard'))
+            ->action(__('Ir al panel'), route('dashboard'))
             ->line(__('El archivo estará disponible durante 7 días.'));
     }
 

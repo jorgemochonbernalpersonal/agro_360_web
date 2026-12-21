@@ -49,7 +49,7 @@ class PaymentConfirmation extends Notification implements ShouldQueue
                 '- '.__('Plan').': '.$this->payment->plan_type,
                 '- '.__('ID de transacción').': '.$this->payment->paypal_order_id,
             ]))
-            ->action(__('Ver mis suscripciones'), AppLink::url(url('/dashboard/subscriptions'), 'agro365://home'))
+            ->action(__('Ver mis suscripciones'), AppLink::url(route('subscription.manage'), 'agro365://home'))
             ->line(__('Gracias por confiar en Agro365.'));
     }
 

@@ -220,7 +220,9 @@ Route::middleware(['auth', 'check.can_login', 'password.changed', 'require.passw
     require __DIR__.'/subscription.php';
     require __DIR__.'/payment.php';
 
-    // Dashboard combinado para productor
+    Route::get('/dashboard', fn () => redirect()->route(auth()->user()->dashboardRouteName()))
+        ->name('dashboard');
+
     Route::middleware(['role:producer'])
         ->get('/producer/dashboard', \App\Livewire\Producer\Dashboard::class)
         ->name('producer.dashboard');

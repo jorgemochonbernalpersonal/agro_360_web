@@ -42,7 +42,7 @@ class DailyDigestNotification extends Notification implements ShouldQueue
             $mail->line(__('...y :remaining más.', ['remaining' => $remaining]));
         }
 
-        $mail->action(__('Ver todas en Agro365'), url('/dashboard'))
+        $mail->action(__('Ver todas en Agro365'), route('dashboard'))
             ->line(__('Puedes cambiar a notificaciones instantáneas en Configuración > Notificaciones.'));
 
         return $mail;

@@ -121,6 +121,18 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $this->notify(new \App\Notifications\VerifyEmailNotification);
     }
 
+    public function dashboardRouteName(): string
+    {
+        return match ($this->role) {
+            'admin' => 'admin.dashboard',
+            'supervisor' => 'supervisor.dashboard',
+            'winery' => 'winery.dashboard',
+            'producer' => 'producer.dashboard',
+            'viticulturist' => 'viticulturist.dashboard',
+            default => 'home',
+        };
+    }
+
     /**
      * Verificar si el usuario es admin
      */

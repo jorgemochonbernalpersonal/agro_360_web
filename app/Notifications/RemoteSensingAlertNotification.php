@@ -59,7 +59,7 @@ class RemoteSensingAlertNotification extends Notification
             ->line(__('Hemos detectado un valor bajo de vigor (NDVI) en tu parcela **:plot**.', ['plot' => $this->plot->name]))
             ->line(__('Valor actual: **:value**', ['value' => $this->currentNdvi]))
             ->line(__('Tu umbral de alerta: **:value**', ['value' => $this->threshold]))
-            ->action(__('Ver detalle en Teledetección'), AppLink::url(url('/viticulturist/remote-sensing?selectedPlotId='.$this->plot->id), 'agro365://plots/'.$this->plot->id))
+            ->action(__('Ver detalle en Teledetección'), AppLink::url(route('remote-sensing.plot', $this->plot), 'agro365://plots/'.$this->plot->id))
             ->line(__('Te recomendamos revisar la parcela para identificar posibles problemas.'));
     }
 
@@ -75,7 +75,7 @@ class RemoteSensingAlertNotification extends Notification
             'message' => "La parcela {$this->plot->name} tiene un NDVI de {$this->currentNdvi} (bajo el umbral {$this->threshold})",
             'plot_id' => $this->plot->id,
             'ndvi' => $this->currentNdvi,
-            'action_url' => '/viticulturist/remote-sensing?selectedPlotId='.$this->plot->id,
+            'action_url' => route('remote-sensing.plot', $this->plot, false),
             'type' => 'alert',
             'icon' => '📉',
             'color' => 'text-red-500',

@@ -90,18 +90,6 @@ class GoogleAuthController extends Controller
 
         $user->update(['last_login_at' => now()]);
 
-        return redirect()->intended($this->dashboardRoute($user));
-    }
-
-    private function dashboardRoute(User $user): string
-    {
-        return route(match ($user->role) {
-            'admin' => 'admin.dashboard',
-            'supervisor' => 'supervisor.dashboard',
-            'winery' => 'winery.dashboard',
-            'producer' => 'producer.dashboard',
-            'viticulturist' => 'viticulturist.dashboard',
-            default => 'home',
-        });
+        return redirect()->intended(route($user->dashboardRouteName()));
     }
 }
