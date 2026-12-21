@@ -33,23 +33,25 @@ class RegulatoryDeadlineNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $prefix = $this->daysLeft === 1 ? '⚠️ URGENTE — ' : '';
-        $dayWord = $this->daysLeft === 1 ? 'día' : 'días';
-        $date = Carbon::parse($this->deadlineDate)->translatedFormat('d \d\e F \d\e Y');
+        $prefix = $this->daysLeft === 1 ? '⚠️ '.__('URGENTE').' — ' : '';
+        $date = Carbon::parse($this->deadlineDate)->isoFormat('LL');
+        $producer = $this->producerType === 'gran' ? __('Gran productor') : __('Pequeño productor');
+        $declaration = $this->deadlineType === 'monthly' ? __('declaración mensual') : __('declaración semestral');
 
         return (new MailMessage)
-            ->subject($prefix.'INFOVI — Declaración vence en '.$this->daysLeft.' '.$dayWord)
-            ->greeting(__('Hola, ').$notifiable->name.':')
+            ->subject($prefix.trans_choice('INFOVI — Declaración vence en :count día|INFOVI — Declaración vence en :count días', $this->daysLeft))
+            ->greeting(__('Hola :name,', ['name' => $notifiable->name]))
             ->line(__('Tu próxima declaración **INFOVI** está a punto de vencer.'))
-            ->line('**Declaración:** '.$this->deadlineLabel)
-            ->line('**Fecha límite:** '.$date)
-            ->line('**Tipo de productor:** '.ucfirst($this->producerType).' productor ('
-                .($this->deadlineType === 'monthly' ? 'declaración mensual' : 'declaración semestral').')')
+            ->line('**'.__('Declaración').':** '.$this->deadlineLabel)
+            ->line('**'.__('Fecha límite').':** '.$date)
+            ->line('**'.__('Tipo de productor').':** '.$producer.' ('.$declaration.')')
             ->line('---')
-            ->line('**Pasos para declarar:**')
-            ->line('1. Abre Agro365 → SILICIE → INFOVI y comprueba los cuadros de existencias.')
-            ->line('2. Exporta el CSV SILICIE desde el panel SILICIE.')
-            ->line('3. Accede a **mapa.gob.es/infovi** y envía la declaración.')
+            ->line(__('**Pasos para declarar:**'))
+            ->line(implode("\n", [
+                '1. '.__('Abre Agro365 → SILICIE → INFOVI y comprueba los cuadros de existencias.'),
+                '2. '.__('Exporta el CSV SILICIE desde el panel SILICIE.'),
+                '3. '.__('Accede a **mapa.gob.es/infovi** y envía la declaración.'),
+            ]))
             ->action(__('Abrir INFOVI en Agro365'), route('winery.silicie.infovi'))
             ->line(__('Si ya has realizado la declaración puedes ignorar este recordatorio.'));
     }

@@ -42,23 +42,23 @@ class SupervisorRequestDueSoonNotification extends Notification implements Shoul
             $url = str_replace('http://', 'https://', $url);
         }
 
-        $daysText = $this->daysLeft === 1 ? 'mañana' : "en {$this->daysLeft} días";
+        $daysText = $this->daysLeft === 1 ? __('mañana') : __('en :days días', ['days' => $this->daysLeft]);
 
         return (new MailMessage)
-            ->subject("⏰ Solicitud vence {$daysText} — {$typeLabel}")
+            ->subject(__('⏰ Solicitud vence :when — :type', ['when' => $daysText, 'type' => $typeLabel]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line("Tu solicitud de tipo **{$typeLabel}** vence **{$daysText}** ({$req->due_date->format('d/m/Y')}).")
-            ->when($req->title, fn ($m) => $m->line('**Asunto:** '.$req->title))
+            ->line(__('Tu solicitud de tipo **:type** vence **:when** (:date).', ['type' => $typeLabel, 'when' => $daysText, 'date' => $req->due_date->format('d/m/Y')]))
+            ->when($req->title, fn ($m) => $m->line('**'.__('Asunto').':** '.$req->title))
             ->line(__('Si aún no has respondido, hazlo antes de que se supere la fecha límite.'))
             ->action(__('Responder ahora'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array
     {
         $req = $this->supervisorRequest;
         $typeLabel = __(SupervisorRequest::TYPE_LABELS[$req->type] ?? $req->type);
-        $daysText = $this->daysLeft === 1 ? 'mañana' : "en {$this->daysLeft} días";
+        $daysText = $this->daysLeft === 1 ? __('mañana') : __('en :days días', ['days' => $this->daysLeft]);
 
         return [
             'request_id' => $req->id,

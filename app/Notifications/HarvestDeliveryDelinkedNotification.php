@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\HarvestDelivery;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class HarvestDeliveryDelinkedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected HarvestDelivery $delivery,
@@ -46,21 +46,19 @@ class HarvestDeliveryDelinkedNotification extends Notification implements Should
         }
 
         return (new MailMessage)
-            ->subject(__('Entrega modificada por el viticultor — ').$variety.' · '.$delivery->vintage_year)
+            ->subject(__('Entrega modificada por el viticultor — :variety · :year', ['variety' => $variety, 'year' => $delivery->vintage_year]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('El viticultor **').($viticulturist->name ?? '—').'** ha modificado los kg declarados en una entrega que ya estaba confirmada. La confirmación ha quedado **desvinculada** y la entrega vuelve a estado pendiente.')
-            ->line(new HtmlString(
-                '<div style="background-color:#fffbeb;border:1px solid #fde68a;padding:16px;border-radius:8px;margin:16px 0;">
-                    <p style="margin:0 0 8px 0;"><strong>Variedad:</strong> '.e($variety).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Parcela:</strong> '.e($plot).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Añada:</strong> '.e($delivery->vintage_year).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg anteriores:</strong> '.number_format($this->oldKg, 0).' kg</p>
-                    <p style="margin:0;"><strong>Kg nuevos declarados:</strong> '.number_format($this->newKg, 0).' kg</p>
-                 </div>'
-            ))
+            ->line(__('El viticultor **:name** ha modificado los kg declarados en una entrega que ya estaba confirmada. La confirmación ha quedado **desvinculada** y la entrega vuelve a estado pendiente.', ['name' => $viticulturist->name ?? '—']))
+            ->line($this->infoBox([
+                [__('Variedad'), $variety],
+                [__('Parcela'), $plot],
+                [__('Añada'), $delivery->vintage_year],
+                [__('Kg anteriores'), format_kg($this->oldKg)],
+                [__('Kg nuevos declarados'), format_kg($this->newKg)],
+            ], 'amber'))
             ->action(__('Ver recepciones'), $showUrl)
             ->line(__('Tu recepción sigue registrada. La declaración del viticultor queda pendiente de re-vinculación.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

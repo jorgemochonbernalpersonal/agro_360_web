@@ -49,22 +49,22 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
         $restriction = $this->restrictionFor($notifiable);
         $mail = (new MailMessage)
             ->subject(__('Recordatorio: Plazo de Seguridad Fitosanitario'))
-            ->greeting('📅 Recordatorio de Plazo de Seguridad');
+            ->greeting('📅 '.__('Recordatorio de plazo de seguridad'));
 
         if ($restriction['own']) {
             $mail->line($restriction['extended']
-                ? "Tratamiento realizado en **{$activity->plot->name}**. Otra restricción de la parcela prolonga la fecha segura."
-                : "El plazo de seguridad para el tratamiento realizado en **{$activity->plot->name}** finalizará pronto.")
-                ->line("**Producto:** {$this->productLabel()}")
-                ->line("**Fecha de aplicación:** {$activity->activity_date->format('d/m/Y')}")
-                ->line("**Fecha segura para cosecha:** {$restriction['safe_date']->format('d/m/Y')}");
+                ? __('Tratamiento realizado en **:plot**. Otra restricción de la parcela prolonga la fecha segura.', ['plot' => $activity->plot->name])
+                : __('El plazo de seguridad para el tratamiento realizado en **:plot** finalizará pronto.', ['plot' => $activity->plot->name]))
+                ->line('**'.__('Producto').':** '.$this->productLabel())
+                ->line('**'.__('Fecha de aplicación').':** '.$activity->activity_date->format('d/m/Y'))
+                ->line('**'.__('Fecha segura para cosecha').':** '.$restriction['safe_date']->format('d/m/Y'));
         } else {
-            $mail->line("Parcela **{$activity->plot->name}**.")
+            $mail->line(__('Parcela **:plot**.', ['plot' => $activity->plot->name]))
                 ->line(WithdrawalPeriodValidator::previousRestrictionNotice($restriction['safe_date']));
         }
 
         if ($restriction['safe_date']) {
-            $mail->line("**Días restantes:** {$restriction['days_remaining']}");
+            $mail->line('**'.__('Días restantes').':** '.$restriction['days_remaining']);
         }
 
         if ($restriction['unverifiable']) {
@@ -72,8 +72,6 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
         }
 
         if ($restriction['own']) {
-            // No existe una ruta 'activities.show': el tratamiento se consulta desde
-            // su ficha del cuaderno, cuyo prefijo depende del rol del destinatario.
             $prefix = $notifiable instanceof User && $notifiable->isProducer()
                 ? 'producer'
                 : 'viticulturist';
@@ -116,7 +114,6 @@ class WithdrawalPeriodEnding extends Notification implements ShouldQueue
         $activity = $this->treatment->activity;
         $recipient = $notifiable instanceof User ? $notifiable->id : null;
         $own = $recipient !== null && $activity->viticulturist_id === $recipient;
-        // Read the owner now: a queued notification carries the plot as it was when dispatched.
         $ownsPlot = $recipient !== null && Plot::whereKey($activity->plot_id)->value('viticulturist_id') === $recipient;
         $restrictions = collect($ownsPlot ? (new WithdrawalPeriodValidator)->restrictions($activity->plot_id) : []);
 

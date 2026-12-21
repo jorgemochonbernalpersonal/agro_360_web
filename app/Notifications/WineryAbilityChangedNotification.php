@@ -41,17 +41,18 @@ class WineryAbilityChangedNotification extends Notification implements ShouldQue
             $url = str_replace('http://', 'https://', $url);
         }
 
+        $module = $this->ability->name;
         $subject = $this->granted
-            ? '✅ Módulo activado por tu DO — '.$this->ability->name
-            : '⚠️ Módulo desactivado por tu DO — '.$this->ability->name;
+            ? __('✅ Módulo activado por tu DO — :module', ['module' => $module])
+            : __('⚠️ Módulo desactivado por tu DO — :module', ['module' => $module]);
 
         return (new MailMessage)
             ->subject($subject)
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(
                 $this->granted
-                    ? 'Tu Denominación de Origen **'.$this->supervisorName.'** ha **activado** el módulo **'.$this->ability->name.'** en tu cuenta.'
-                    : 'Tu Denominación de Origen **'.$this->supervisorName.'** ha **desactivado** el módulo **'.$this->ability->name.'** en tu cuenta.'
+                    ? __('Tu Denominación de Origen **:name** ha **activado** el módulo **:module** en tu cuenta.', ['name' => $this->supervisorName, 'module' => $module])
+                    : __('Tu Denominación de Origen **:name** ha **desactivado** el módulo **:module** en tu cuenta.', ['name' => $this->supervisorName, 'module' => $module])
             )
             ->when(
                 $this->granted,
@@ -59,7 +60,7 @@ class WineryAbilityChangedNotification extends Notification implements ShouldQue
                 fn ($m) => $m->line(__('Si tienes dudas sobre este cambio, contacta con tu denominación de origen.'))
             )
             ->action(__('Ver mi DO'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

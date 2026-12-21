@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\HarvestDelivery;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class HarvestDeliveryAutoDisputedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected HarvestDelivery $delivery
@@ -55,19 +55,16 @@ class HarvestDeliveryAutoDisputedNotification extends Notification implements Sh
             ->subject(__('Diferencia en entrega — :variety · :year', ['variety' => $variety, 'year' => $delivery->vintage_year]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(__('La bodega **:winery** ha registrado una recepción con una diferencia significativa respecto a tu declaración de entrega.', ['winery' => $winery]))
-            ->line(new HtmlString(
-                '<div style="background-color:#fffbeb;border:1px solid #fde68a;padding:16px;border-radius:8px;margin:16px 0;">
-                    <p style="margin:0 0 8px 0;"><strong>Variedad:</strong> '.e($variety).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Parcela:</strong> '.e($plot).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Añada:</strong> '.e($delivery->vintage_year).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg declarados por ti:</strong> '.number_format((float) $delivery->delivered_kg, 0).' kg</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg registrados por bodega:</strong> '.($harvest ? number_format((float) $harvest->total_weight, 0).' kg' : '—').'</p>
-                    <p style="margin:0;color:#92400e;font-weight:bold;">Diferencia: '.number_format((float) $delivery->discrepancy_kg, 0).' kg'.($discPct ? ' ('.$discPct.'%)' : '').'</p>
-                 </div>'
-            ))
+            ->line($this->infoBox([
+                [__('Variedad'), $variety],
+                [__('Parcela'), $plot],
+                [__('Añada'), $delivery->vintage_year],
+                [__('Kg declarados por ti'), format_kg((float) $delivery->delivered_kg)],
+                [__('Kg registrados por la bodega'), $harvest ? format_kg((float) $harvest->total_weight) : null],
+            ], 'amber', [__('Diferencia'), format_kg((float) $delivery->discrepancy_kg).($discPct ? ' ('.$discPct.'%)' : '')]))
             ->action(__('Ver detalle y reclamar'), $showUrl)
             ->line(__('Puedes revisar los datos y enviar una reclamación desde tu panel de vendimias si crees que hay un error.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array
@@ -81,7 +78,7 @@ class HarvestDeliveryAutoDisputedNotification extends Notification implements Sh
             'icon' => 'exclamation-triangle',
             'color' => 'orange',
             'title' => __('Diferencia detectada en entrega'),
-            'body' => "La bodega {$winery} registró una diferencia de ".number_format((float) $delivery->discrepancy_kg, 0)." kg en tu entrega de {$variety} ({$delivery->vintage_year}).",
+            'body' => __('La bodega :winery registró una diferencia de :kg en tu entrega de :variety (:year).', ['winery' => $winery, 'kg' => format_kg((float) $delivery->discrepancy_kg), 'variety' => $variety, 'year' => $delivery->vintage_year]),
             'link' => route('viticulturist.harvests.show', [
                 'planting' => $delivery->plot_planting_id,
                 'vintage' => $delivery->vintage_year,

@@ -38,7 +38,7 @@ class SendNotebookAccessReminders extends Command
             })->implode(', ');
 
             $count = $requests->count();
-            $label = $count === 1 ? '1 solicitud pendiente' : "{$count} solicitudes pendientes";
+            $label = trans_choice(':count solicitud pendiente|:count solicitudes pendientes', $count);
 
             $viticulturist->notify(
                 new class($label, $requestorNames, $days) extends \Illuminate\Notifications\Notification
@@ -59,13 +59,13 @@ class SendNotebookAccessReminders extends Command
                     public function toMail($notifiable): MailMessage
                     {
                         return (new MailMessage)
-                            ->subject('Recordatorio — '.$this->label.' de acceso al cuaderno de campo')
-                            ->greeting('Hola, '.$notifiable->name.':')
-                            ->line('Tienes **'.$this->label.'** de acceso a tu cuaderno de campo sin responder desde hace más de '.$this->days.' días.')
-                            ->line('**Solicitante(s):** '.$this->requestorNames)
-                            ->line('Puedes aprobar o rechazar estas solicitudes desde tu panel de Agro365.')
-                            ->action('Gestionar solicitudes', route('viticulturist.winery-access.index'))
-                            ->line('Tu cuaderno de campo es privado por defecto. Solo tú decides quién tiene acceso.');
+                            ->subject(__('Recordatorio — :label de acceso al cuaderno de campo', ['label' => $this->label]))
+                            ->greeting(__('Hola :name,', ['name' => $notifiable->name]))
+                            ->line(__('Tienes **:label** de acceso a tu cuaderno de campo sin responder desde hace más de :days días.', ['label' => $this->label, 'days' => $this->days]))
+                            ->line('**'.__('Solicitante(s)').':** '.$this->requestorNames)
+                            ->line(__('Puedes aprobar o rechazar estas solicitudes desde tu panel de Agro365.'))
+                            ->action(__('Gestionar solicitudes'), route('viticulturist.winery-access.index'))
+                            ->line(__('Tu cuaderno de campo es privado por defecto. Solo tú decides quién tiene acceso.'));
                     }
                 }
             );

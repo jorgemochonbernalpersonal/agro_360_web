@@ -40,20 +40,20 @@ class WineryJoinRespondedNotification extends Notification implements ShouldQueu
 
         $approved = $this->status === WineryJoinRequest::STATUS_APPROVED;
 
+        $winery = $this->winery->name;
         $subject = $approved
-            ? __('Solicitud de vinculación aprobada — ').$this->winery->name
-            : __('Solicitud de vinculación rechazada — ').$this->winery->name;
-
+            ? __('Solicitud de vinculación aprobada — :winery', ['winery' => $winery])
+            : __('Solicitud de vinculación rechazada — :winery', ['winery' => $winery]);
         $body = $approved
-            ? __('La bodega **').$this->winery->name.__('** ha aprobado tu solicitud. Ya estás vinculado a su bodega.')
-            : __('La bodega **').$this->winery->name.__('** ha rechazado tu solicitud de vinculación.');
+            ? __('La bodega **:winery** ha aprobado tu solicitud. Ya estás vinculado a su bodega.', ['winery' => $winery])
+            : __('La bodega **:winery** ha rechazado tu solicitud de vinculación.', ['winery' => $winery]);
 
         return (new MailMessage)
             ->subject($subject)
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line($body)
             ->action(__('Ver mis bodegas'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

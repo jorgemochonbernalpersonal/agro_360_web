@@ -46,12 +46,12 @@ class SupervisorRequestRespondedNotification extends Notification implements Sho
             ->subject(__('Respuesta recibida de :winery — :type', ['winery' => $winery->name, 'type' => $typeLabel]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(__('La bodega **:winery** ha respondido a tu solicitud.', ['winery' => $winery->name]))
-            ->line('**Tipo:** '.$typeLabel)
-            ->when($req->title, fn ($m) => $m->line('**Asunto:** '.$req->title))
-            ->when($req->response_notes, fn ($m) => $m->line('**Respuesta:** '.$req->response_notes))
+            ->line('**'.__('Tipo').':** '.$typeLabel)
+            ->when($req->title, fn ($m) => $m->line('**'.__('Asunto').':** '.$req->title))
+            ->when($req->response_notes, fn ($m) => $m->line('**'.__('Respuesta').':** '.$req->response_notes))
             ->action(__('Ver solicitudes'), $url)
             ->line(__('La solicitud queda en estado "En revisión". Puedes aprobarla o rechazarla desde tu panel.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

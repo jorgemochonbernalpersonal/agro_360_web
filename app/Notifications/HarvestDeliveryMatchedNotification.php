@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\HarvestDelivery;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class HarvestDeliveryMatchedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected HarvestDelivery $delivery
@@ -51,21 +51,18 @@ class HarvestDeliveryMatchedNotification extends Notification implements ShouldQ
         }
 
         return (new MailMessage)
-            ->subject(__('Entrega confirmada — ').$variety.' · '.$delivery->vintage_year)
+            ->subject(__('Entrega confirmada — :variety · :year', ['variety' => $variety, 'year' => $delivery->vintage_year]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('La bodega **').$winery.'** ha confirmado la recepción de tu entrega de uva. Las cantidades coinciden.')
-            ->line(new HtmlString(
-                '<div style="background-color:#f0fdf4;border:1px solid #bbf7d0;padding:16px;border-radius:8px;margin:16px 0;">
-                    <p style="margin:0 0 8px 0;"><strong>Variedad:</strong> '.e($variety).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Parcela:</strong> '.e($plot).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Añada:</strong> '.e($delivery->vintage_year).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg declarados:</strong> '.number_format((float) $delivery->delivered_kg, 0).' kg</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg recibidos por bodega:</strong> '.($harvest ? number_format((float) $harvest->total_weight, 0).' kg' : '—').'</p>
-                    <p style="margin:0;color:#166534;font-weight:bold;">✓ Cantidades confirmadas sin diferencia significativa</p>
-                 </div>'
-            ))
+            ->line(__('La bodega **:winery** ha confirmado la recepción de tu entrega de uva. Las cantidades coinciden.', ['winery' => $winery]))
+            ->line($this->infoBox([
+                [__('Variedad'), $variety],
+                [__('Parcela'), $plot],
+                [__('Añada'), $delivery->vintage_year],
+                [__('Kg declarados'), format_kg((float) $delivery->delivered_kg)],
+                [__('Kg recibidos por la bodega'), $harvest ? format_kg((float) $harvest->total_weight) : null],
+            ], 'green', ['✓ '.__('Cantidades confirmadas sin diferencia significativa')]))
             ->action(__('Ver detalle de cosecha'), $showUrl)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array
@@ -79,7 +76,7 @@ class HarvestDeliveryMatchedNotification extends Notification implements ShouldQ
             'icon' => 'check-circle',
             'color' => 'green',
             'title' => __('Entrega confirmada por la bodega'),
-            'body' => "La bodega {$winery} ha confirmado tu entrega de {$variety} ({$delivery->vintage_year}).",
+            'body' => __('La bodega :winery ha confirmado tu entrega de :variety (:year).', ['winery' => $winery, 'variety' => $variety, 'year' => $delivery->vintage_year]),
             'link' => route('viticulturist.harvests.show', [
                 'planting' => $delivery->plot_planting_id,
                 'vintage' => $delivery->vintage_year,

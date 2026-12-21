@@ -32,7 +32,7 @@ class DailyDigestNotification extends Notification implements ShouldQueue
 
         foreach ($this->unreadNotifications->take(10) as $notification) {
             $data = $notification->data;
-            $message = $data['message'] ?? $data['title'] ?? 'Nueva notificación';
+            $message = $data['message'] ?? $data['title'] ?? __('Nueva notificación');
             $icon = $data['icon'] ?? $data['report_icon'] ?? '•';
             $mail->line("{$icon} {$message}");
         }

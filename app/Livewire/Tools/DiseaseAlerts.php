@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tools;
 
+use App\Mail\DiseaseAlertConfirmMail;
 use App\Models\DiseaseAlertSubscription;
 use App\Models\Municipality;
 use App\Services\Tools\DiseaseRiskForecast;
@@ -144,13 +145,10 @@ class DiseaseAlerts extends Component
         }
 
         if ($needsConfirmation) {
-            Mail::send('emails.disease-alert-confirm', [
-                'municipalityName' => $municipality->name,
-                'confirmUrl' => route('tools.disease-alerts.confirm', $subscription->confirmation_token),
-            ], function ($message) use ($subscription) {
-                $message->to($subscription->email)
-                    ->subject(__('Confirma tu suscripción a las alertas de Agro365'));
-            });
+            Mail::to($subscription->email)->send(new DiseaseAlertConfirmMail(
+                $municipality->name,
+                route('tools.disease-alerts.confirm', $subscription->confirmation_token),
+            ));
         }
 
         $this->subscribed = true;

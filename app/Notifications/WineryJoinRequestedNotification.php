@@ -37,12 +37,12 @@ class WineryJoinRequestedNotification extends Notification implements ShouldQueu
         }
 
         return (new MailMessage)
-            ->subject(__('Nueva solicitud de vinculación — ').$this->viticulturist->name)
+            ->subject(__('Nueva solicitud de vinculación — :name', ['name' => $this->viticulturist->name]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('El viticultor **').$this->viticulturist->name.'** ha solicitado vincularse a tu bodega.')
+            ->line(__('El viticultor **:name** ha solicitado vincularse a tu bodega.', ['name' => $this->viticulturist->name]))
             ->line(__('Puedes aprobar o rechazar la solicitud desde el panel de viticultores.'))
             ->action(__('Ver solicitudes'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

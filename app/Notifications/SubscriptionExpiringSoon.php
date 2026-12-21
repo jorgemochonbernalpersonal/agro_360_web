@@ -42,8 +42,8 @@ class SubscriptionExpiringSoon extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject(__('Tu suscripción expira pronto - Agro365'))
-            ->greeting('¡Hola!')
-            ->line("Tu suscripción al plan **{$this->subscription->plan_type}** expirará en {$this->daysRemaining} días.")
+            ->greeting(__('¡Hola!'))
+            ->line(trans_choice('Tu suscripción al plan **:plan** expirará en :count día.|Tu suscripción al plan **:plan** expirará en :count días.', $this->daysRemaining, ['plan' => $this->subscription->plan_type]))
             ->line(__('Para seguir disfrutando de todas las funcionalidades de Agro365, renueva tu suscripción.'))
             ->action(__('Renovar suscripción'), AppLink::url(url('/pricing'), 'agro365://home'))
             ->line(__('Si tienes alguna pregunta, no dudes en contactarnos.'));

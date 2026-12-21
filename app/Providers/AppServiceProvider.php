@@ -186,15 +186,15 @@ class AppServiceProvider extends ServiceProvider
 
         VerifyEmail::toMailUsing(function ($notifiable, string $url) {
             return (new MailMessage)
-                ->subject('Verifica tu cuenta en Agro365')
-                ->greeting('Hola '.($notifiable->name ?: '').',')
-                ->line('Gracias por registrarte en Agro365, tu cuaderno de campo digital para viticultores.')
-                ->line('Para activar tu cuenta y empezar a utilizar la plataforma, por favor verifica tu dirección de correo electrónico haciendo clic en el siguiente botón:')
-                ->action('Verificar mi email', $url)
-                ->line('Este enlace de verificación expirará en 24 horas.')
-                ->line('Si no has solicitado esta cuenta, puedes ignorar este mensaje sin problemas.')
-                ->line('Si tienes alguna pregunta, puedes contactarnos en info@agro365.es')
-                ->salutation("Saludos,\nEl equipo de Agro365");
+                ->subject(__('Verifica tu cuenta en Agro365'))
+                ->greeting(__('Hola :name,', ['name' => $notifiable->name ?: '']))
+                ->line(__('Gracias por registrarte en Agro365, tu cuaderno de campo digital para viticultores.'))
+                ->line(__('Para activar tu cuenta y empezar a utilizar la plataforma, por favor verifica tu dirección de correo electrónico haciendo clic en el siguiente botón:'))
+                ->action(__('Verificar mi email'), $url)
+                ->line(__('Este enlace de verificación expirará en :hours horas.', ['hours' => (int) (config('auth.verification.expire', 60) / 60)]))
+                ->line(__('Si no has solicitado esta cuenta, puedes ignorar este mensaje sin problemas.'))
+                ->line(__('Si tienes alguna pregunta, puedes contactarnos en info@agro365.es'))
+                ->salutation(__('Saludos, El equipo de Agro365'));
         });
 
         ResetPassword::toMailUsing(function ($notifiable, string $token) {
@@ -211,15 +211,15 @@ class AppServiceProvider extends ServiceProvider
             }
 
             return (new MailMessage)
-                ->subject('Restablece tu contraseña en Agro365')
-                ->greeting('Hola '.($notifiable->name ?: '').',')
-                ->line('Has solicitado restablecer tu contraseña en Agro365.')
-                ->line('Haz clic en el siguiente botón para crear una nueva contraseña:')
-                ->action('Restablecer Contraseña', $url)
-                ->line('Este enlace expirará en 2 horas.')
-                ->line('Si no solicitaste restablecer tu contraseña, puedes ignorar este mensaje sin problemas.')
-                ->line('Si tienes alguna pregunta, puedes contactarnos en info@agro365.es')
-                ->salutation("Saludos,\nEl equipo de Agro365");
+                ->subject(__('Restablece tu contraseña en Agro365'))
+                ->greeting(__('Hola :name,', ['name' => $notifiable->name ?: '']))
+                ->line(__('Has solicitado restablecer tu contraseña en Agro365.'))
+                ->line(__('Haz clic en el siguiente botón para crear una nueva contraseña:'))
+                ->action(__('Restablecer contraseña'), $url)
+                ->line(__('Este enlace expirará en :hours horas.', ['hours' => (int) (config('auth.passwords.users.expire', 60) / 60)]))
+                ->line(__('Si no solicitaste restablecer tu contraseña, puedes ignorar este mensaje sin problemas.'))
+                ->line(__('Si tienes alguna pregunta, puedes contactarnos en info@agro365.es'))
+                ->salutation(__('Saludos, El equipo de Agro365'));
         });
 
         // Observers

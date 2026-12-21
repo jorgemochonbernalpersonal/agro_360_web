@@ -16,31 +16,22 @@ class OfficialReportGenerated extends Mailable
 
     public $report;
 
-    /**
-     * Create a new message instance.
-     */
     public function __construct(OfficialReport $report)
     {
         $this->report = $report;
     }
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '✅ Informe Oficial Generado - '.$this->report->report_type_name,
+            subject: '✅ '.__('Informe oficial generado — :type', ['type' => $this->report->report_type_name]),
         );
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
-            view: 'emails.official-report-generated',
+            markdown: 'emails.official-report-generated',
         );
     }
 
@@ -51,9 +42,7 @@ class OfficialReportGenerated extends Mailable
      */
     public function attachments(): array
     {
-        // Adjuntar el PDF si existe
         if ($this->report->pdf_path && $this->report->pdfExists()) {
-            // Si el path es relativo (usando Storage), usar fromStorage
             if (! str_starts_with($this->report->pdf_path, storage_path())) {
                 return [
                     Attachment::fromStorageDisk('local', $this->report->pdf_path)
@@ -61,7 +50,6 @@ class OfficialReportGenerated extends Mailable
                         ->withMime('application/pdf'),
                 ];
             } else {
-                // Si es path absoluto, usar fromPath
                 return [
                     Attachment::fromPath($this->report->pdf_path)
                         ->as($this->report->pdf_filename)

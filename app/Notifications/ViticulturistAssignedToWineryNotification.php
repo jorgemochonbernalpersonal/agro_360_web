@@ -41,12 +41,12 @@ class ViticulturistAssignedToWineryNotification extends Notification implements 
         }
 
         return (new MailMessage)
-            ->subject(__('Has sido asignado a la bodega ').$this->winery->name)
+            ->subject(__('Has sido asignado a la bodega :winery', ['winery' => $this->winery->name]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('La Denominación de Origen **').$this->supervisor->name.'** te ha asignado a la bodega **'.$this->winery->name.'**.')
+            ->line(__('La Denominación de Origen **:supervisor** te ha asignado a la bodega **:winery**.', ['supervisor' => $this->supervisor->name, 'winery' => $this->winery->name]))
             ->line(__('Podrás colaborar con esta bodega desde tu panel de Agro365.'))
             ->action(__('Ver mi denominación'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

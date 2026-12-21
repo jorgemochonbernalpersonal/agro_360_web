@@ -38,7 +38,6 @@ class TemporaryPasswordNotification extends Notification
     {
         $loginUrl = AppLink::url(url('/login'), 'agro365://login');
 
-        // Solo forzar HTTPS en producción
         if (app()->environment('production')) {
             $loginUrl = str_replace('http://', 'https://', $loginUrl);
         }
@@ -51,7 +50,7 @@ class TemporaryPasswordNotification extends Notification
             ->line(__('Por motivos de seguridad, **deberás cambiar tu contraseña** al iniciar sesión por primera vez.'))
             ->action(__('Iniciar Sesión'), $loginUrl)
             ->line(__('---'))
-            ->line('**Para volver a entrar después:** ve a agro365.es, haz clic en "Iniciar sesión" y usa tu email con la nueva contraseña que elijas. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".')
+            ->line(__('**Para volver a entrar después:** ve a agro365.es, haz clic en "Iniciar sesión" y usa tu email con la nueva contraseña que elijas. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".'))
             ->line(__('Si no solicitaste esta cuenta, por favor contacta con quien te dio de alta.'));
 
         if ($this->pdfContent) {

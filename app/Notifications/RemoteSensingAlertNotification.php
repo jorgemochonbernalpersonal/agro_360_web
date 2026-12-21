@@ -54,11 +54,11 @@ class RemoteSensingAlertNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('⚠️ Alerta NDVI: '.$this->plot->name)
-            ->greeting(__('Hola ').$notifiable->name.',')
-            ->line("Hemos detectado un valor bajo de vigor (NDVI) en tu parcela **{$this->plot->name}**.")
-            ->line("Valor actual: **{$this->currentNdvi}**")
-            ->line("Tu umbral de alerta: **{$this->threshold}**")
+            ->subject(__('⚠️ Alerta NDVI: :plot', ['plot' => $this->plot->name]))
+            ->greeting(__('Hola :name,', ['name' => $notifiable->name]))
+            ->line(__('Hemos detectado un valor bajo de vigor (NDVI) en tu parcela **:plot**.', ['plot' => $this->plot->name]))
+            ->line(__('Valor actual: **:value**', ['value' => $this->currentNdvi]))
+            ->line(__('Tu umbral de alerta: **:value**', ['value' => $this->threshold]))
             ->action(__('Ver detalle en Teledetección'), AppLink::url(url('/viticulturist/remote-sensing?selectedPlotId='.$this->plot->id), 'agro365://plots/'.$this->plot->id))
             ->line(__('Te recomendamos revisar la parcela para identificar posibles problemas.'));
     }

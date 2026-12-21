@@ -45,25 +45,25 @@ class SupervisorRequestResolvedNotification extends Notification implements Shou
         }
 
         $subject = $approved
-            ? '✅ Solicitud aprobada por tu DO — '.$typeLabel
-            : '❌ Solicitud no aprobada por tu DO — '.$typeLabel;
+            ? __('✅ Solicitud aprobada por tu DO — :type', ['type' => $typeLabel])
+            : __('❌ Solicitud no aprobada por tu DO — :type', ['type' => $typeLabel]);
 
         return (new MailMessage)
             ->subject($subject)
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(
                 $approved
-                    ? 'Tu Denominación de Origen **'.$supervisor->name.'** ha **aprobado** tu solicitud.'
-                    : 'Tu Denominación de Origen **'.$supervisor->name.'** ha **rechazado** tu solicitud.'
+                    ? __('Tu Denominación de Origen **:name** ha **aprobado** tu solicitud.', ['name' => $supervisor->name])
+                    : __('Tu Denominación de Origen **:name** ha **rechazado** tu solicitud.', ['name' => $supervisor->name])
             )
-            ->line('**Tipo:** '.$typeLabel)
-            ->when($req->title, fn ($m) => $m->line('**Asunto:** '.$req->title))
+            ->line('**'.__('Tipo').':** '.$typeLabel)
+            ->when($req->title, fn ($m) => $m->line('**'.__('Asunto').':** '.$req->title))
             ->action(__('Ver detalle'), $url)
             ->when(
                 ! $approved,
                 fn ($m) => $m->line(__('Si tienes dudas sobre la resolución, contacta directamente con tu denominación de origen.'))
             )
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

@@ -40,20 +40,20 @@ class NotebookAccessRespondedNotification extends Notification implements Should
 
         $approved = $this->status === NotebookAccessRequest::STATUS_APPROVED;
 
+        $name = $this->viticulturist->name;
         $subject = $approved
-            ? 'Acceso al cuaderno aprobado — '.$this->viticulturist->name
-            : 'Solicitud de acceso al cuaderno rechazada — '.$this->viticulturist->name;
-
+            ? __('Acceso al cuaderno aprobado — :name', ['name' => $name])
+            : __('Solicitud de acceso al cuaderno rechazada — :name', ['name' => $name]);
         $body = $approved
-            ? 'El viticultor **'.$this->viticulturist->name.'** ha aprobado tu solicitud. Ya puedes consultar su cuaderno de campo digital.'
-            : 'El viticultor **'.$this->viticulturist->name.'** ha rechazado tu solicitud de acceso al cuaderno de campo.';
+            ? __('El viticultor **:name** ha aprobado tu solicitud. Ya puedes consultar su cuaderno de campo digital.', ['name' => $name])
+            : __('El viticultor **:name** ha rechazado tu solicitud de acceso al cuaderno de campo.', ['name' => $name]);
 
         return (new MailMessage)
             ->subject($subject)
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line($body)
             ->action(__('Ir a mis viticultores'), $url)
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

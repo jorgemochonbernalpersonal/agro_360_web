@@ -30,7 +30,7 @@ class SignaturePasswordReset extends Mailable
     public function build()
     {
         return $this
-            ->subject('🔐 Tu contraseña de firma digital ha sido reseteada - Agro365')
+            ->subject('🔐 '.__('Tu contraseña de firma digital ha sido restablecida — Agro365'))
             ->markdown('emails.signature-password-reset')
             ->with([
                 'userName' => $this->user->name,

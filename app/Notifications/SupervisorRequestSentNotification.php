@@ -45,19 +45,19 @@ class SupervisorRequestSentNotification extends Notification implements ShouldQu
         $isNonconformity = $req->type === SupervisorRequest::TYPE_NONCONFORMITY;
 
         return (new MailMessage)
-            ->subject(($isNonconformity ? '⚠️ Acta de no conformidad' : 'Nueva actuación de tu DO').' — '.$supervisor->name)
+            ->subject(($isNonconformity ? __('⚠️ Acta de no conformidad') : __('Nueva actuación de tu DO')).' — '.$supervisor->name)
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('Tu Denominación de Origen **').$supervisor->name.'** te ha enviado una actuación que requiere tu atención.')
-            ->line('**Tipo:** '.$typeLabel)
-            ->when($req->title, fn ($m) => $m->line('**Asunto:** '.$req->title))
-            ->when($req->notes, fn ($m) => $m->line('**Notas:** '.$req->notes))
+            ->line(__('Tu Denominación de Origen **:name** te ha enviado una actuación que requiere tu atención.', ['name' => $supervisor->name]))
+            ->line('**'.__('Tipo').':** '.$typeLabel)
+            ->when($req->title, fn ($m) => $m->line('**'.__('Asunto').':** '.$req->title))
+            ->when($req->notes, fn ($m) => $m->line('**'.__('Notas').':** '.$req->notes))
             ->action(__('Ver actuación'), $url)
             ->when(
                 $isNonconformity,
-                fn ($m) => $m->line('⚠️ Esta acta requiere respuesta. Por favor revisa los detalles y responde en el plazo indicado por tu DO.'),
+                fn ($m) => $m->line(__('⚠️ Esta acta requiere respuesta. Por favor revisa los detalles y responde en el plazo indicado por tu DO.')),
                 fn ($m) => $m->line(__('Puedes responder a esta actuación desde tu panel de denominación de origen.'))
             )
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

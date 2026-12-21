@@ -1,18 +1,20 @@
 @component('mail::message')
-# ❌ {{ __('Error al Generar Informe') }}
+# ❌ {{ __('Error al generar informe') }}
 
 {{ __('Hola') }} **{{ $report->user->name }}**,
 
-{{ __('Lamentablemente hubo un error al generar tu informe oficial.') }}
+{{ __('Lamentablemente se ha producido un error al generar tu informe oficial.') }}
 
 @component('mail::panel')
 **{{ __('Tipo:') }}** {{ $report->report_type_name }}
+
 **{{ __('Periodo:') }}** {{ $report->period_start->format('d/m/Y') }} - {{ $report->period_end->format('d/m/Y') }}
+
 **{{ __('Error:') }}** {{ Str::limit($errorMessage, 200) }}
 @endcomponent
 
 @component('mail::button', ['url' => route('viticulturist.official-reports.create')])
-{{ __('Intentar de Nuevo') }}
+{{ __('Intentar de nuevo') }}
 @endcomponent
 
 **{{ __('¿Qué puedes hacer?') }}**

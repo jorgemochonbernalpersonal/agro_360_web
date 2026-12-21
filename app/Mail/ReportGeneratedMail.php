@@ -18,7 +18,7 @@ class ReportGeneratedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '✅ Informe Oficial Generado - '.$this->report->report_type_name,
+            subject: '✅ '.__('Informe oficial generado — :type', ['type' => $this->report->report_type_name]),
         );
     }
 

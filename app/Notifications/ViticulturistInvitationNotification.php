@@ -43,14 +43,14 @@ class ViticulturistInvitationNotification extends Notification implements Should
         return (new MailMessage)
             ->subject(__('Invitación a Agro365'))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line($this->creatorLabel().' te ha invitado a acceder a Agro365.')
+            ->line($this->invitationLine())
             ->line(__('Ya tienes tus parcelas y plantaciones configuradas. Solo necesitas activar tu cuenta para acceder al cuaderno de campo digital.'))
-            ->line(__('El enlace de activación es válido — úsalo para elegir tu contraseña:'))
+            ->line(__('Usa el siguiente enlace para activar tu cuenta y elegir tu contraseña:'))
             ->action(__('Activar mi cuenta'), AppLink::url($webUrl, $deepUrl))
             ->line(__('---'))
-            ->line('**Para volver a entrar después:** ve a agro365.es, haz clic en "Iniciar sesión" y usa tu email con la contraseña que elijas ahora. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".')
+            ->line(__('**Para volver a entrar después:** ve a agro365.es, haz clic en "Iniciar sesión" y usa tu email con la contraseña que elijas ahora. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".'))
             ->line(__('Si no esperabas esta invitación, puedes ignorar este correo.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     /**
@@ -63,10 +63,12 @@ class ViticulturistInvitationNotification extends Notification implements Should
         return [];
     }
 
-    private function creatorLabel(): string
+    private function invitationLine(): string
     {
-        $type = $this->creator->isSupervisor() ? 'La denominación de origen' : 'La bodega';
+        $name = $this->creator->name;
 
-        return "{$type} **{$this->creator->name}**";
+        return $this->creator->isSupervisor()
+            ? __('La denominación de origen **:name** te ha invitado a acceder a Agro365.', ['name' => $name])
+            : __('La bodega **:name** te ha invitado a acceder a Agro365.', ['name' => $name]);
     }
 }

@@ -25,36 +25,36 @@ class QualityFeedbackNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $h = $this->harvest;
-        $variety = $h->plotPlanting?->grapeVariety->name ?? 'Uva';
+        $variety = $h->plotPlanting?->grapeVariety->name ?? __('Uva');
         $plot = $h->plotPlanting?->plot->name ?? '';
 
         $mail = (new MailMessage)
-            ->subject("Informe de calidad — {$variety} ({$this->wineryName})")
-            ->greeting('Datos de calidad de tu entrega')
-            ->line("**Bodega:** {$this->wineryName}")
-            ->line("**Variedad:** {$variety}".($plot ? " · Parcela: {$plot}" : ''))
-            ->line('**Peso recibido:** '.number_format((float) $h->total_weight, 0).' kg')
-            ->line('**Fecha:** '.$h->harvest_start_date->format('d/m/Y'));
+            ->subject(__('Informe de calidad — :variety (:winery)', ['variety' => $variety, 'winery' => $this->wineryName]))
+            ->greeting(__('Datos de calidad de tu entrega'))
+            ->line('**'.__('Bodega').':** '.$this->wineryName)
+            ->line('**'.__('Variedad').':** '.$variety.($plot ? ' · '.__('Parcela').': '.$plot : ''))
+            ->line('**'.__('Peso recibido').':** '.format_kg((float) $h->total_weight))
+            ->line('**'.__('Fecha').':** '.$h->harvest_start_date->format('d/m/Y'));
 
         if ($h->baume_degree !== null) {
-            $mail->line("**Grado Baumé:** {$h->baume_degree}°");
+            $mail->line('**'.__('Grado Baumé').':** '.$h->baume_degree.'°');
         }
         if ($h->probable_alcohol !== null) {
-            $mail->line("**Alcohol probable:** {$h->probable_alcohol}%");
+            $mail->line('**'.__('Alcohol probable').':** '.$h->probable_alcohol.'%');
         }
         if ($h->total_acidity !== null) {
-            $mail->line("**Acidez total:** {$h->total_acidity} g/L");
+            $mail->line('**'.__('Acidez total').':** '.$h->total_acidity.' g/L');
         }
         if ($h->ph !== null) {
-            $mail->line("**pH:** {$h->ph}");
+            $mail->line('**pH:** '.$h->ph);
         }
         if ($h->quality_notes) {
-            $mail->line("**Observaciones:** {$h->quality_notes}");
+            $mail->line('**'.__('Observaciones').':** '.$h->quality_notes);
         }
 
         return $mail
             ->action(__('Ver mis entregas'), route('viticulturist.harvests.index'))
-            ->salutation('— Equipo Agro365');
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

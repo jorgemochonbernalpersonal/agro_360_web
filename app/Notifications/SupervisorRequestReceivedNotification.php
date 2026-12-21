@@ -46,12 +46,12 @@ class SupervisorRequestReceivedNotification extends Notification implements Shou
             ->subject(__('Nueva solicitud de :winery — :type', ['winery' => $winery->name, 'type' => $typeLabel]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(__('La bodega **:winery** ha enviado una solicitud a tu denominación de origen.', ['winery' => $winery->name]))
-            ->line('**Tipo:** '.$typeLabel)
-            ->when($req->title, fn ($m) => $m->line('**Asunto:** '.$req->title))
-            ->when($req->notes, fn ($m) => $m->line('**Descripción:** '.$req->notes))
+            ->line('**'.__('Tipo').':** '.$typeLabel)
+            ->when($req->title, fn ($m) => $m->line('**'.__('Asunto').':** '.$req->title))
+            ->when($req->notes, fn ($m) => $m->line('**'.__('Descripción').':** '.$req->notes))
             ->action(__('Ver solicitudes'), $url)
             ->line(__('Revisa la solicitud y responde desde tu panel de control.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

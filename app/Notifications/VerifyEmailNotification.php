@@ -13,33 +13,32 @@ class VerifyEmailNotification extends VerifyEmail
 
         $isWinery = $notifiable->hasWineryAccess();
 
-        $roleLabel = $isWinery ? 'bodega' : 'viticultor';
-        $description = $isWinery
-            ? 'tu plataforma de gestión de vendimia, viticultores y bodega digital.'
-            : 'tu cuaderno de campo digital para viticultores.';
+        $introduction = $isWinery
+            ? __('Gracias por registrarte en Agro365 como **bodega**, tu plataforma de gestión de vendimia, viticultores y bodega digital.')
+            : __('Gracias por registrarte en Agro365 como **viticultor**, tu cuaderno de campo digital para viticultores.');
 
         $features = $isWinery
             ? [
-                '✅ Gestionar campañas de vendimia y recepciones de uva',
-                '✅ Administrar tus viticultores asociados',
-                '✅ Consultar parcelas y datos SIGPAC de tus viticultores',
-                '✅ Teledetección y mapa de viñedos asociados',
-                '✅ Control de lotes de vino y contenedores',
-                '✅ Facturación de compra de uva y venta de vino',
-                '✅ Acceso al cuaderno de campo de tus viticultores',
+                '✅ '.__('Gestionar campañas de vendimia y recepciones de uva'),
+                '✅ '.__('Administrar tus viticultores asociados'),
+                '✅ '.__('Consultar parcelas y datos SIGPAC de tus viticultores'),
+                '✅ '.__('Teledetección y mapa de viñedos asociados'),
+                '✅ '.__('Control de lotes de vino y contenedores'),
+                '✅ '.__('Facturación de compra de uva y venta de vino'),
+                '✅ '.__('Acceso al cuaderno de campo de tus viticultores'),
             ]
             : [
-                '✅ Gestionar tus parcelas y plantaciones',
-                '✅ Registrar actividades agrícolas (fitosanitarios, riegos, cosechas...)',
-                '✅ Generar informes oficiales con firma digital',
-                '✅ Monitorear la salud de tus viñedos con teledetección',
-                '✅ Controlar el stock de productos y maquinaria',
+                '✅ '.__('Gestionar tus parcelas y plantaciones'),
+                '✅ '.__('Registrar actividades agrícolas (fitosanitarios, riegos, cosechas...)'),
+                '✅ '.__('Generar informes oficiales con firma digital'),
+                '✅ '.__('Monitorear la salud de tus viñedos con teledetección'),
+                '✅ '.__('Controlar el stock de productos y maquinaria'),
             ];
 
         $message = (new MailMessage)
             ->subject(__('Verifica tu email — Agro365'))
             ->greeting(__('Hola :name,', ['name' => $notifiable->name]))
-            ->line("Gracias por registrarte en Agro365 como **{$roleLabel}**, {$description}")
+            ->line($introduction)
             ->line(__('Para completar tu registro, verifica tu dirección de correo electrónico haciendo clic en el siguiente botón:'))
             ->action(__('Verificar mi email'), $verificationUrl)
             ->line(__('Este enlace de verificación expirará en 24 horas.'))

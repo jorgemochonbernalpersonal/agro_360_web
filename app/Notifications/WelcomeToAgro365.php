@@ -45,21 +45,21 @@ class WelcomeToAgro365 extends Notification implements ShouldQueue
 
         $nextSteps = $isWinery
             ? [
-                '1. Accede al dashboard y revisa el panel de control',
-                '2. Da de alta a tus viticultores para que registren sus parcelas',
-                '3. Configura tu primera campana de vendimia',
+                '1. '.__('Accede al dashboard y revisa el panel de control'),
+                '2. '.__('Da de alta a tus viticultores para que registren sus parcelas'),
+                '3. '.__('Configura tu primera campaña de vendimia'),
             ]
             : [
-                '1. Accede al dashboard y familiarízate con el panel',
-                '2. Registra tus parcelas y plantaciones',
-                '3. Empieza a anotar actividades en el cuaderno de campo',
+                '1. '.__('Accede al dashboard y familiarízate con el panel'),
+                '2. '.__('Registra tus parcelas y plantaciones'),
+                '3. '.__('Empieza a anotar actividades en el cuaderno de campo'),
             ];
 
         $message = (new MailMessage)
             ->subject(__('Tu cuenta de Agro365 ya está activa'))
             ->greeting(__('Hola :name,', ['name' => $notifiable->name]))
             ->line(__('Tu email ha sido verificado y tu cuenta está completamente activa.'))
-            ->line(__('Tienes **3 meses de acceso completo gratuito** para explorar todas las funcionalidades.'))
+            ->line($this->accessLine($notifiable))
             ->line(__('**Primeros pasos recomendados:**'));
 
         foreach ($nextSteps as $step) {
@@ -87,5 +87,14 @@ class WelcomeToAgro365 extends Notification implements ShouldQueue
         return [
             'type' => 'welcome',
         ];
+    }
+
+    private function accessLine(object $notifiable): string
+    {
+        $endsAt = $notifiable->beta_ends_at;
+
+        return $endsAt
+            ? __('Tienes **acceso completo gratuito** hasta el **:date** para explorar todas las funcionalidades.', ['date' => $endsAt->isoFormat('LL')])
+            : __('Tienes **3 meses de acceso completo gratuito** para explorar todas las funcionalidades.');
     }
 }

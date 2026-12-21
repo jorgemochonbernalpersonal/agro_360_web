@@ -26,10 +26,10 @@ class WineryAnnouncementNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject("[{$typeLabel}] {$this->announcement->title}")
-            ->greeting("Aviso de {$winery->name}")
+            ->greeting(__('Aviso de :winery', ['winery' => $winery->name]))
             ->line($this->announcement->body)
             ->action(__('Ver en Agro365'), route('viticulturist.announcements'))
-            ->salutation('— Equipo Agro365');
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

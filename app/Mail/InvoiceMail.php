@@ -23,11 +23,11 @@ class InvoiceMail extends Mailable
     public function envelope(): Envelope
     {
         $subject = $this->invoice->invoice_number
-            ? "Factura {$this->invoice->invoice_number}"
-            : "Albarán {$this->invoice->delivery_note_code}";
+            ? __('Factura :number', ['number' => $this->invoice->invoice_number])
+            : __('Albarán :code', ['code' => $this->invoice->delivery_note_code]);
 
         if ($this->senderName) {
-            $subject .= " de {$this->senderName}";
+            $subject = __(':document de :sender', ['document' => $subject, 'sender' => $this->senderName]);
         }
 
         return new Envelope(subject: $subject);
@@ -35,14 +35,13 @@ class InvoiceMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'emails.invoice');
+        return new Content(markdown: 'emails.invoice');
     }
 
     public function attachments(): array
     {
         $attachments = [];
 
-        // Adjuntar albarán siempre (es el documento base)
         if ($this->invoice->delivery_note_code) {
             $pdfAlbaran = Pdf::loadView('reports.delivery-note', [
                 'invoice' => $this->invoice,
@@ -58,7 +57,6 @@ class InvoiceMail extends Mailable
                 ->withMime('application/pdf');
         }
 
-        // Adjuntar factura si ya está emitida
         if ($this->invoice->invoice_number) {
             $pdfFactura = Pdf::loadView('reports.invoice', [
                 'invoice' => $this->invoice,

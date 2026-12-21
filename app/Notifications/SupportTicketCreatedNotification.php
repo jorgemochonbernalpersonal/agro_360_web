@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\SupportTicket;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class SupportTicketCreatedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected SupportTicket $ticket
@@ -39,60 +39,44 @@ class SupportTicketCreatedNotification extends Notification implements ShouldQue
     {
         $ticketUrl = AppLink::url(route('viticulturist.support.index'), 'agro365://home');
 
-        // Solo forzar HTTPS en producción
         if (app()->environment('production')) {
             $ticketUrl = str_replace('http://', 'https://', $ticketUrl);
         }
 
-        // Generar URL absoluta para la imagen
-        $logoUrl = url('images/logo.png');
-
-        // Solo forzar HTTPS en producción
-        if (app()->environment('production')) {
-            $logoUrl = str_replace('http://', 'https://', $logoUrl);
-        }
-
         $typeLabels = [
-            'bug' => '🐛 Bug',
-            'feature' => '✨ Nueva Funcionalidad',
-            'improvement' => '🚀 Mejora',
-            'question' => '❓ Pregunta',
+            'bug' => '🐛 '.__('Error'),
+            'feature' => '✨ '.__('Nueva funcionalidad'),
+            'improvement' => '🚀 '.__('Mejora'),
+            'question' => '❓ '.__('Pregunta'),
         ];
 
         $priorityLabels = [
-            'low' => '⚪ Baja',
-            'medium' => '🟡 Media',
-            'high' => '🟠 Alta',
-            'urgent' => '🔴 Urgente',
+            'low' => '⚪ '.__('Baja'),
+            'medium' => '🟡 '.__('Media'),
+            'high' => '🟠 '.__('Alta'),
+            'urgent' => '🔴 '.__('Urgente'),
         ];
 
         $typeLabel = $typeLabels[$this->ticket->type];
         $priorityLabel = $priorityLabels[$this->ticket->priority];
 
         return (new MailMessage)
-            ->subject(__('Nuevo Ticket de Soporte - ').$this->ticket->title)
-            ->line(new HtmlString(
-                '<div style="text-align:center; margin-bottom: 16px;">
-                    <img src="'.$logoUrl.'" alt="Agro365"
-                         style="max-width: 160px; height: auto;">
-                 </div>'
-            ))
+            ->subject(__('Nuevo ticket de soporte — :title', ['title' => $this->ticket->title]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(__('Se ha creado un nuevo ticket de soporte en Agro365.'))
-            ->line(new HtmlString(
-                '<div style="background-color: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
-                    <p style="margin: 0 0 8px 0;"><strong>Usuario:</strong> '.e($this->ticket->user->name).' ('.e($this->ticket->user->email).')</p>
-                    <p style="margin: 0 0 8px 0;"><strong>Título:</strong> '.e($this->ticket->title).'</p>
-                    <p style="margin: 0 0 8px 0;"><strong>Tipo:</strong> '.e($typeLabel).'</p>
-                    <p style="margin: 0 0 8px 0;"><strong>Prioridad:</strong> '.e($priorityLabel).'</p>
-                    <p style="margin: 0;"><strong>Descripción:</strong></p>
-                    <p style="margin: 8px 0 0 0; white-space: pre-wrap;">'.nl2br(e($this->ticket->description)).'</p>'.
-                    ($this->ticket->image ? '<p style="margin: 16px 0 0 0;"><strong>Imagen adjunta:</strong> <a href="'.url($this->ticket->image_url).'" style="color: #059669; text-decoration: underline;">Ver imagen</a></p>' : '').
-                '</div>'
+            ->line($this->infoBox(
+                [
+                    [__('Usuario'), $this->ticket->user->name.' ('.$this->ticket->user->email.')'],
+                    [__('Título'), $this->ticket->title],
+                    [__('Tipo'), $typeLabel],
+                    [__('Prioridad'), $priorityLabel],
+                ],
+                note: [__('Descripción'), $this->ticket->description],
+                link: $this->ticket->image ? [__('Ver imagen'), url($this->ticket->image_url)] : null,
             ))
             ->action(__('Ver Ticket'), $ticketUrl)
             ->line(__('Por favor, revisa el ticket y responde al usuario lo antes posible.'))
-            ->salutation("Saludos,\nEl equipo de Agro365");
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     /**

@@ -20,9 +20,9 @@ class VerifactuCertificateExpiringNotification extends Notification implements S
     use Queueable, RespectsPreferences;
 
     /**
-     * @param  int  $days  Días que faltan para la caducidad.
-     * @param  string  $url  Ajustes (pestaña fiscal) donde renovar el certificado.
-     * @param  string  $expiresOn  Fecha de caducidad (d/m/Y).
+     * @param int    $days      Días que faltan para la caducidad.
+     * @param string $url       Ajustes (pestaña fiscal) donde renovar el certificado.
+     * @param string $expiresOn Fecha de caducidad (d/m/Y).
      */
     public function __construct(
         public int $days,
@@ -40,23 +40,13 @@ class VerifactuCertificateExpiringNotification extends Notification implements S
         return $this->filterChannelsByPreferences($notifiable, ['mail', 'database']);
     }
 
-    private function title(): string
-    {
-        return "Tu certificado VeriFactu caduca en {$this->days} día(s)";
-    }
-
-    private function body(): string
-    {
-        return "Tu certificado de firma VeriFactu caduca el {$this->expiresOn}. Cuando caduque, no podrás enviar facturas a la AEAT hasta que subas uno nuevo.";
-    }
-
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
             ->subject($this->title())
             ->line($this->body())
-            ->action('Renovar certificado', url($this->url))
-            ->line('Si ya lo has renovado, ignora este aviso.');
+            ->action(__('Renovar certificado'), url($this->url))
+            ->line(__('Si ya lo has renovado, ignora este aviso.'));
     }
 
     public function toArray(object $notifiable): array
@@ -68,5 +58,15 @@ class VerifactuCertificateExpiringNotification extends Notification implements S
             'url' => $this->url,
             'days' => $this->days,
         ];
+    }
+
+    private function title(): string
+    {
+        return trans_choice('Tu certificado VeriFactu caduca en :count día|Tu certificado VeriFactu caduca en :count días', $this->days);
+    }
+
+    private function body(): string
+    {
+        return __('Tu certificado de firma VeriFactu caduca el :date. Cuando caduque, no podrás enviar facturas a la AEAT hasta que subas uno nuevo.', ['date' => $this->expiresOn]);
     }
 }

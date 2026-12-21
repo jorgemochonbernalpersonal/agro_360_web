@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\HarvestDelivery;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class HarvestDeliveryCreatedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected HarvestDelivery $delivery
@@ -47,20 +47,18 @@ class HarvestDeliveryCreatedNotification extends Notification implements ShouldQ
             ->subject(__('Nueva entrega declarada — :variety · :year', ['variety' => $variety, 'year' => $delivery->vintage_year]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
             ->line(__('El viticultor **:name** ha registrado una nueva entrega de uva.', ['name' => $viticulturist->name ?? '—']))
-            ->line(new HtmlString(
-                '<div style="background-color:#eff6ff;border:1px solid #bfdbfe;padding:16px;border-radius:8px;margin:16px 0;">
-                    <p style="margin:0 0 8px 0;"><strong>Viticultor:</strong> '.e($viticulturist->name ?? '—').'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Variedad:</strong> '.e($variety).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Parcela:</strong> '.e($plot).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Añada:</strong> '.e($delivery->vintage_year).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg declarados:</strong> '.number_format((float) $delivery->delivered_kg, 0).' kg</p>
-                    <p style="margin:0 0 8px 0;"><strong>Fecha de entrega:</strong> '.e($delivery->delivery_date).'</p>
-                    '.($delivery->ticket_number ? '<p style="margin:0 0 8px 0;"><strong>Albarán:</strong> '.e($delivery->ticket_number).'</p>' : '').'
-                 </div>'
-            ))
+            ->line($this->infoBox([
+                [__('Viticultor'), $viticulturist->name ?? null],
+                [__('Variedad'), $variety],
+                [__('Parcela'), $plot],
+                [__('Añada'), $delivery->vintage_year],
+                [__('Kg declarados'), format_kg((float) $delivery->delivered_kg)],
+                [__('Fecha de entrega'), $delivery->delivery_date->format('d/m/Y')],
+                ...($delivery->ticket_number ? [[__('Albarán'), $delivery->ticket_number]] : []),
+            ], 'blue'))
             ->action(__('Ir a recepciones de bodega'), $showUrl)
             ->line(__('Registra la recepción en tu panel para confirmar o gestionar la diferencia de peso.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array

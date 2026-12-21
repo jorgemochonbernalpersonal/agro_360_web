@@ -41,12 +41,14 @@ class PaymentConfirmation extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject(__('Confirmación de Pago - Agro365'))
-            ->greeting('¡Pago recibido!')
+            ->greeting(__('¡Pago recibido!'))
             ->line(__('Hemos recibido tu pago correctamente.'))
-            ->line('**Detalles del pago:**')
-            ->line('- Monto: €'.number_format((float) $this->payment->amount, 2))
-            ->line('- Plan: '.$this->payment->plan_type)
-            ->line('- ID de transacción: '.$this->payment->paypal_order_id)
+            ->line(__('**Detalles del pago:**'))
+            ->line(implode("\n", [
+                '- '.__('Importe').': '.format_money((float) $this->payment->amount),
+                '- '.__('Plan').': '.$this->payment->plan_type,
+                '- '.__('ID de transacción').': '.$this->payment->paypal_order_id,
+            ]))
             ->action(__('Ver mis suscripciones'), AppLink::url(url('/dashboard/subscriptions'), 'agro365://home'))
             ->line(__('Gracias por confiar en Agro365.'));
     }

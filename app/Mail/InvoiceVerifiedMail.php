@@ -25,6 +25,6 @@ class InvoiceVerifiedMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(view: 'mail.invoice-verified');
+        return new Content(markdown: 'mail.invoice-verified');
     }
 }

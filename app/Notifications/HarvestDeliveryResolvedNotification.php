@@ -3,17 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\HarvestDelivery;
+use App\Notifications\Concerns\BuildsMailInfoBox;
 use App\Notifications\Concerns\RespectsPreferences;
 use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 
 class HarvestDeliveryResolvedNotification extends Notification implements ShouldQueue
 {
-    use Queueable, RespectsPreferences;
+    use BuildsMailInfoBox, Queueable, RespectsPreferences;
 
     public function __construct(
         protected HarvestDelivery $delivery
@@ -51,25 +51,19 @@ class HarvestDeliveryResolvedNotification extends Notification implements Should
         }
 
         return (new MailMessage)
-            ->subject(__('Reclamación resuelta — ').$variety.' · '.$delivery->vintage_year)
+            ->subject(__('Reclamación resuelta — :variety · :year', ['variety' => $variety, 'year' => $delivery->vintage_year]))
             ->greeting(__('Hola :name', ['name' => $notifiable->name ?: '']))
-            ->line(__('La bodega **').$winery.'** ha respondido a tu reclamación sobre la diferencia en la entrega de uva.')
-            ->line(new HtmlString(
-                '<div style="background-color:#f0fdf4;border:1px solid #bbf7d0;padding:16px;border-radius:8px;margin:16px 0;">
-                    <p style="margin:0 0 8px 0;"><strong>Variedad:</strong> '.e($variety).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Parcela:</strong> '.e($plot).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Añada:</strong> '.e($delivery->vintage_year).'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg declarados:</strong> '.number_format((float) $delivery->delivered_kg, 0).' kg</p>
-                    <p style="margin:0 0 8px 0;"><strong>Kg recibidos por bodega:</strong> '.($harvest ? number_format((float) $harvest->total_weight, 0).' kg' : '—').'</p>
-                    <p style="margin:0 0 8px 0;"><strong>Diferencia:</strong> '.number_format((float) $delivery->discrepancy_kg, 0).' kg ('.$delivery->discrepancyPercentage().'%)</p>
-                    <hr style="border:none;border-top:1px solid #bbf7d0;margin:12px 0;">
-                    <p style="margin:0 0 4px 0;"><strong>Respuesta de la bodega:</strong></p>
-                    <p style="margin:0;white-space:pre-wrap;">'.nl2br(e($delivery->dispute_resolution_note)).'</p>
-                 </div>'
-            ))
+            ->line(__('La bodega **:winery** ha respondido a tu reclamación sobre la diferencia en la entrega de uva.', ['winery' => $winery]))
+            ->line($this->infoBox([
+                [__('Variedad'), $variety],
+                [__('Parcela'), $plot],
+                [__('Añada'), $delivery->vintage_year],
+                [__('Kg declarados'), format_kg((float) $delivery->delivered_kg)],
+                [__('Kg recibidos por la bodega'), $harvest ? format_kg((float) $harvest->total_weight) : null],
+            ], 'green', [__('Diferencia'), format_kg((float) $delivery->discrepancy_kg).' ('.$delivery->discrepancyPercentage().'%)'], [__('Respuesta de la bodega'), $delivery->dispute_resolution_note]))
             ->action(__('Ver detalle de cosecha'), $showUrl)
             ->line(__('Si tienes dudas adicionales, contacta directamente con la bodega.'))
-            ->salutation(__('Saludos,\nAgro365'));
+            ->salutation(__('Saludos, El equipo de Agro365'));
     }
 
     public function toArray(object $notifiable): array
@@ -83,7 +77,7 @@ class HarvestDeliveryResolvedNotification extends Notification implements Should
             'icon' => 'shield-check',
             'color' => 'blue',
             'title' => __('Reclamación resuelta'),
-            'body' => "La bodega {$winery} ha respondido a tu reclamación sobre la entrega de {$variety} ({$delivery->vintage_year}).",
+            'body' => __('La bodega :winery ha respondido a tu reclamación sobre la entrega de :variety (:year).', ['winery' => $winery, 'variety' => $variety, 'year' => $delivery->vintage_year]),
             'link' => route('viticulturist.harvests.show', [
                 'planting' => $delivery->plot_planting_id,
                 'vintage' => $delivery->vintage_year,

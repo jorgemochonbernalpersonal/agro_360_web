@@ -16,13 +16,10 @@ class OfficialReportShared extends Mailable
 
     public $report;
 
-    public $customMessage; // Renombrado de $message para evitar conflicto con variable reservada de Laravel
+    public $customMessage;
 
     public $senderName;
 
-    /**
-     * Create a new message instance.
-     */
     public function __construct(OfficialReport $report, string $customMessage, string $senderName)
     {
         $this->report = $report;
@@ -30,23 +27,17 @@ class OfficialReportShared extends Mailable
         $this->senderName = $senderName;
     }
 
-    /**
-     * Get the message envelope.
-     */
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '📄 '.$this->senderName.' te ha compartido un informe oficial',
+            subject: '📄 '.__(':name te ha compartido un informe oficial', ['name' => $this->senderName]),
         );
     }
 
-    /**
-     * Get the message content definition.
-     */
     public function content(): Content
     {
         return new Content(
-            view: 'emails.official-report-shared',
+            markdown: 'emails.official-report-shared',
         );
     }
 
@@ -57,9 +48,7 @@ class OfficialReportShared extends Mailable
      */
     public function attachments(): array
     {
-        // Adjuntar el PDF
         if ($this->report->pdf_path && $this->report->pdfExists()) {
-            // Si el path es relativo (usando Storage), usar fromStorage
             if (! str_starts_with($this->report->pdf_path, storage_path())) {
                 return [
                     Attachment::fromStorageDisk('local', $this->report->pdf_path)
@@ -67,7 +56,6 @@ class OfficialReportShared extends Mailable
                         ->withMime('application/pdf'),
                 ];
             } else {
-                // Si es path absoluto, usar fromPath
                 return [
                     Attachment::fromPath($this->report->pdf_path)
                         ->as($this->report->pdf_filename)

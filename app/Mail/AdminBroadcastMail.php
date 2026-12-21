@@ -23,6 +23,6 @@ class AdminBroadcastMail extends Mailable
     public function build(): static
     {
         return $this->subject($this->broadcastSubject)
-            ->view('emails.admin-broadcast');
+            ->markdown('emails.admin-broadcast');
     }
 }

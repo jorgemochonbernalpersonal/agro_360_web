@@ -10,6 +10,13 @@ if (! function_exists('format_area')) {
     }
 }
 
+if (! function_exists('format_kg')) {
+    function format_kg(float $kilograms, int $decimals = 0): string
+    {
+        return number_format($kilograms, $decimals, ',', '.').' kg';
+    }
+}
+
 if (! function_exists('format_money')) {
     /**
      * Formatear cantidad de dinero
