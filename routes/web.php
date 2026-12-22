@@ -44,32 +44,23 @@ Route::post('/herramientas/alertas-mildiu-oidio/baja/{token}', [App\Http\Control
     ->middleware('throttle:20,1')
     ->name('tools.disease-alerts.unsubscribe.confirm');
 
-// Doble opt-in de las alertas públicas de mildiu/oídio: confirma la suscripción a partir
-// del token enviado por email (evita activar alertas a terceros no consentidos).
 Route::get('/herramientas/alertas-mildiu-oidio/confirmar/{token}', function (string $token) {
-    $subscription = \App\Models\DiseaseAlertSubscription::where('confirmation_token', $token)->first();
+    $subscription = \App\Models\DiseaseAlertSubscription::where('confirmation_token', $token)->firstOrFail();
+    [$state, $status] = $subscription->isConfirmable() ? ['pending', 200] : ['expired', 410];
 
-    if (! $subscription) {
-        abort(404);
-    }
-
-    if (! $subscription->confirmed_at) {
-        $subscription->confirmed_at = now();
-        $subscription->confirmation_token = null;
-        $subscription->save();
-    }
-
-    return response(
-        '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">'
-        .'<meta name="viewport" content="width=device-width, initial-scale=1">'
-        .'<title>Suscripción confirmada | Agro365</title></head>'
-        .'<body style="font-family: -apple-system, sans-serif; text-align: center; padding: 4rem 1.5rem; color: #1f2937;">'
-        .'<h1 style="margin-bottom: .5rem;">✅ Suscripción confirmada</h1>'
-        .'<p>Ya recibirás un aviso gratuito por email cuando el riesgo de mildiu u oídio sea alto en tu municipio.</p>'
-        .'<p><a href="'.e(route('tools.show', ['slug' => \App\Livewire\Tools\DiseaseAlerts::TOOL])).'" style="color:#166534;">Volver a la herramienta</a></p>'
-        .'</body></html>'
-    );
+    return response()->view('tools.disease-alerts-confirm', compact('state', 'token'), $status);
 })->middleware('throttle:20,1')->name('tools.disease-alerts.confirm');
+
+Route::post('/herramientas/alertas-mildiu-oidio/confirmar/{token}', function (string $token) {
+    $subscription = \App\Models\DiseaseAlertSubscription::where('confirmation_token', $token)->firstOrFail();
+    [$state, $status] = $subscription->isConfirmable() ? ['confirmed', 200] : ['expired', 410];
+
+    if ($state === 'confirmed') {
+        $subscription->confirm();
+    }
+
+    return response()->view('tools.disease-alerts-confirm', compact('state', 'token'), $status);
+})->middleware('throttle:20,1')->name('tools.disease-alerts.confirm.store');
 
 // ✅ REFACTOR: Rutas de contenido SEO dinámicas
 // Todas las páginas de contenido ahora pasan por ContentController

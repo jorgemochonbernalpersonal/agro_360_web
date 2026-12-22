@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\AccessRevocation;
 use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -24,7 +25,6 @@ class ChangePasswordRequired extends Component
     {
         $user = Auth::user();
 
-        // Si no necesita cambiar contraseña, redirigir al dashboard
         if (! $user->needsPasswordChange()) {
             return $this->redirect(route($this->getDashboardRoute()), navigate: true);
         }
@@ -36,39 +36,33 @@ class ChangePasswordRequired extends Component
 
         $user = Auth::user();
 
-        // Verificar que la contraseña actual es correcta
         if (! Hash::check($this->current_password, $user->password)) {
             $this->addError('current_password', __('La contraseña actual no es correcta.'));
 
             return;
         }
 
-        // Verificar que la nueva contraseña es diferente a la actual
         if (Hash::check($this->password, $user->password)) {
             $this->addError('password', __('La nueva contraseña debe ser diferente a la actual.'));
 
             return;
         }
 
-        // Actualizar contraseña
         $user->password = Hash::make($this->password);
 
-        // Limpiar flag de cambio obligatorio si existe
         if ($user->password_must_reset) {
             $user->password_must_reset = false;
         }
 
-        // Verificar email automáticamente cuando cambia la contraseña
         if (! $user->hasVerifiedEmail()) {
             $user->email_verified_at = now();
         }
 
         $user->save();
+        app(AccessRevocation::class)->revoke($user);
 
-        // Limpiar cache de sesión para que el middleware recalcule
         session()->forget("user_{$user->id}_needs_password_change");
 
-        // Limpiar cache en memoria del modelo
         unset($user->_needs_password_change_cache);
         unset($user->_was_created_by_another_cache);
 

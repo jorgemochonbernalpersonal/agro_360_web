@@ -2,10 +2,15 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Mail\SignaturePasswordChanged;
 use App\Models\DigitalSignature;
+use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use RuntimeException;
 
 trait WithSettingsSignature
@@ -15,6 +20,8 @@ trait WithSettingsSignature
     public string $signaturePassword_confirmation = '';
 
     public bool $hasDigitalSignature = false;
+
+    public string $currentPasswordForSignature = '';
 
     public bool $showResetPasswordModal = false;
 
@@ -27,16 +34,21 @@ trait WithSettingsSignature
 
     public function saveDigitalSignature(): void
     {
+        $user = Auth::user();
+        $signature = DigitalSignature::forUser($user->id);
+
         $this->validate([
             'signaturePassword' => [
                 'required', 'string', 'min:8', 'confirmed',
                 'regex:/[a-z]/', 'regex:/[A-Z]/', 'regex:/[0-9]/',
             ],
+            'currentPasswordForSignature' => $signature ? ['required', 'string'] : ['nullable', 'string'],
         ], [
             'signaturePassword.required' => __('La contraseña de firma es obligatoria.'),
             'signaturePassword.min' => __('La contraseña debe tener al menos 8 caracteres.'),
             'signaturePassword.confirmed' => __('Las contraseñas no coinciden.'),
             'signaturePassword.regex' => __('La contraseña debe contener al menos una mayúscula, una minúscula y un número.'),
+            'currentPasswordForSignature.required' => __('Confirma tu contraseña de acceso o tu contraseña de firma actual.'),
         ]);
 
         $forbiddenPasswords = [
@@ -55,12 +67,26 @@ trait WithSettingsSignature
             }
         }
 
+        if ($signature && ! $this->passesSignatureCheck(
+            'currentPasswordForSignature',
+            fn (): bool => Hash::check($this->currentPasswordForSignature, $user->password)
+                || $signature->verifyPassword($this->currentPasswordForSignature),
+            __('La contraseña no coincide con tu contraseña de acceso ni con tu contraseña de firma actual.'),
+        )) {
+            return;
+        }
+
         try {
-            $wasUpdate = $this->hasDigitalSignature;
-            DigitalSignature::createOrUpdateForUser(Auth::id(), $this->signaturePassword);
+            $wasUpdate = $signature !== null;
+            DigitalSignature::createOrUpdateForUser($user->id, $this->signaturePassword);
+
+            if ($wasUpdate) {
+                $this->notifySignaturePasswordChanged($user);
+            }
 
             $this->signaturePassword = '';
             $this->signaturePassword_confirmation = '';
+            $this->currentPasswordForSignature = '';
             $this->hasDigitalSignature = true;
 
             $this->dispatch('signature-updated');
@@ -90,9 +116,11 @@ trait WithSettingsSignature
         );
 
         $user = Auth::user();
-        if (! Hash::check($this->loginPasswordForReset, $user->password)) {
-            $this->addError('loginPasswordForReset', __('Contraseña de login incorrecta.'));
-
+        if (! $this->passesSignatureCheck(
+            'loginPasswordForReset',
+            fn (): bool => Hash::check($this->loginPasswordForReset, $user->password),
+            __('Contraseña de login incorrecta.'),
+        )) {
             return;
         }
 
@@ -162,5 +190,37 @@ trait WithSettingsSignature
         }
 
         return __('Escritorio');
+    }
+
+    private function passesSignatureCheck(string $field, Closure $matches, string $mismatch): bool
+    {
+        $key = 'signature-password.'.Auth::id();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError($field, __('Demasiados intentos. Inténtalo en :minutes minutos.', [
+                'minutes' => (int) ceil(RateLimiter::availableIn($key) / 60),
+            ]));
+
+            return false;
+        }
+
+        RateLimiter::hit($key, 600);
+
+        if (! $matches()) {
+            $this->addError($field, $mismatch);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function notifySignaturePasswordChanged(User $user): void
+    {
+        try {
+            Mail::to($user)->send(new SignaturePasswordChanged($user, now()->format('d/m/Y H:i:s'), request()->ip()));
+        } catch (\Exception $e) {
+            Log::error('Error sending signature change email: '.$e->getMessage());
+        }
     }
 }

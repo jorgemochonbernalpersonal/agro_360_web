@@ -45,12 +45,12 @@ class ResetPasswordTest extends TestCase
         ])->assertSet('tokenValid', true);
     }
 
-    public function test_nonexistent_email_redirects_to_request(): void
+    public function test_nonexistent_email_marks_token_invalid_without_redirecting(): void
     {
         Livewire::test(ResetPassword::class, [
             'token' => 'any-token',
             'email' => 'noexiste@example.com',
-        ])->assertRedirect(route('password.request'));
+        ])->assertNoRedirect()->assertSet('tokenValid', false);
     }
 
     public function test_missing_reset_record_marks_token_invalid(): void

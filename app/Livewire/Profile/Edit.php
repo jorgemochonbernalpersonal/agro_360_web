@@ -3,6 +3,7 @@
 namespace App\Livewire\Profile;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\AccessRevocation;
 use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -207,8 +208,8 @@ class Edit extends Component
         $user = Auth::user();
         $user->password = Hash::make($this->password);
         $user->save();
+        app(AccessRevocation::class)->revoke($user);
 
-        // Limpiar campos
         $this->current_password = '';
         $this->password = '';
         $this->password_confirmation = '';

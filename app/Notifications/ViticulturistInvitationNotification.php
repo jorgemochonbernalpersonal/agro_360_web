@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Models\User;
-use App\Support\AppLink;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -19,8 +18,6 @@ class ViticulturistInvitationNotification extends Notification implements Should
     ) {}
 
     /**
-     * Get the notification's delivery channels.
-     *
      * @return array<int, string>
      */
     public function via(object $notifiable): array
@@ -28,13 +25,9 @@ class ViticulturistInvitationNotification extends Notification implements Should
         return ['mail'];
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
     public function toMail(object $notifiable): MailMessage
     {
         $webUrl = route('auth.claim-account', ['token' => $this->token]);
-        $deepUrl = 'agro365://claim/'.$this->token;
 
         if (app()->environment('production')) {
             $webUrl = str_replace('http://', 'https://', $webUrl);
@@ -46,7 +39,7 @@ class ViticulturistInvitationNotification extends Notification implements Should
             ->line($this->invitationLine())
             ->line(__('Ya tienes tus parcelas y plantaciones configuradas. Solo necesitas activar tu cuenta para acceder al cuaderno de campo digital.'))
             ->line(__('Usa el siguiente enlace para activar tu cuenta y elegir tu contraseña:'))
-            ->action(__('Activar mi cuenta'), AppLink::url($webUrl, $deepUrl))
+            ->action(__('Activar mi cuenta'), $webUrl)
             ->line(__('---'))
             ->line(__('**Para volver a entrar después:** ve a agro365.es, haz clic en "Iniciar sesión" y usa tu email con la contraseña que elijas ahora. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".'))
             ->line(__('Si no esperabas esta invitación, puedes ignorar este correo.'))
@@ -54,8 +47,6 @@ class ViticulturistInvitationNotification extends Notification implements Should
     }
 
     /**
-     * Get the array representation of the notification.
-     *
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array

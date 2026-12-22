@@ -97,9 +97,6 @@ class DiseaseAlerts extends Component
             return;
         }
 
-        // Limitar por IP y también por email: limitar solo por IP es trivialmente evitable
-        // rotando de IP, lo que permitiría spamear suscripciones (y, sin doble opt-in,
-        // avisos) a la dirección de un tercero.
         $ipKey = 'disease-alerts:'.request()->ip();
         $emailKey = 'disease-alerts-email:'.$this->email;
         if (RateLimiter::tooManyAttempts($ipKey, self::MAX_SUBSCRIPTIONS_PER_HOUR)
@@ -118,18 +115,15 @@ class DiseaseAlerts extends Component
             'municipality_id' => $municipality->id,
         ]);
         $isNew = ! $subscription->exists || $subscription->unsubscribed_at !== null;
+        if ($subscription->unsubscribed_at !== null) {
+            $subscription->confirmed_at = null;
+        }
         $subscription->fill([
             'lat' => $municipality->lat,
             'lng' => $municipality->lng,
             'unsubscribed_at' => null,
         ]);
 
-        // Doble opt-in: mientras no esté confirmada, cada intento (re)genera el token y
-        // reenvía el email de confirmación (por si el primero se perdió). No se activa
-        // hasta que el destinatario confirme desde ese enlace — evita que cualquiera
-        // pueda suscribir la dirección de un tercero sin su consentimiento. Si ya estaba
-        // confirmada (p. ej. se da de alta otra vez tras haberse dado de baja), no hace
-        // falta volver a confirmar.
         $needsConfirmation = ! $subscription->confirmed_at;
         if ($needsConfirmation) {
             $subscription->confirmation_token = Str::random(48);

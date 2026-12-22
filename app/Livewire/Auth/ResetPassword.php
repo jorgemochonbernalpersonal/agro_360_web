@@ -4,8 +4,8 @@ namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
 use App\Models\User;
+use App\Services\Security\AccessRevocation;
 use App\Services\Security\PasswordPolicy;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -35,54 +35,25 @@ class ResetPassword extends Component
         $this->token = $token;
         $this->platform = request()->query('platform', '');
 
-        // Obtener email del query string si no viene como parámetro
         if (! $email && request()->has('email')) {
             $email = request()->query('email');
         }
 
-        // Decodificar email si viene codificado en la URL
-        if ($email) {
-            $this->email = urldecode($email);
+        if (! $email) {
+            return;
+        }
 
-            // Validar que el email existe
-            $user = User::where('email', $this->email)->first();
-            if (! $user) {
-                $this->toastError(__('El email proporcionado no existe en nuestro sistema.'));
+        $this->email = urldecode($email);
+        $user = User::where('email', $this->email)->first();
+        $this->tokenValid = $user !== null && Password::broker()->tokenExists($user, $token);
 
-                return $this->redirect(route('password.request'), navigate: true);
-            }
-
-            // Validar token al cargar la página
-            // Verificar si existe un registro de reset para este email y si no ha expirado
-            $expireMinutes = config('auth.passwords.users.expire', 120);
-
-            $resetRecord = DB::table('password_reset_tokens')
-                ->where('email', $this->email)
-                ->first();
-
-            if (! $resetRecord) {
-                $this->tokenValid = false;
-                $this->toastError(__('No se encontró una solicitud de restablecimiento para este email. Por favor, solicita uno nuevo.'));
-            } else {
-                // Verificar si el token ha expirado
-                $createdAt = \Carbon\Carbon::parse($resetRecord->created_at);
-                $expireTime = $createdAt->addMinutes($expireMinutes);
-
-                if (now()->greaterThan($expireTime)) {
-                    $this->tokenValid = false;
-                    $this->toastError(__('El enlace de restablecimiento ha expirado. Por favor, solicita uno nuevo.'));
-                } else {
-                    // El token existe y no ha expirado
-                    // La validación final del token se hará cuando se envíe el formulario
-                    $this->tokenValid = true;
-                }
-            }
+        if (! $this->tokenValid) {
+            $this->toastError(__('El enlace de restablecimiento no es válido o ha expirado. Por favor, solicita uno nuevo.'));
         }
     }
 
     public function resetPassword()
     {
-        // Rate limiting: por IP
         $key = 'reset-password.'.request()->ip();
         $maxAttempts = app()->environment('production') ? 5 : 100;
         $decaySeconds = app()->environment('production') ? 60 : 10;
@@ -98,7 +69,6 @@ class ResetPassword extends Component
 
         $this->validate();
 
-        // Resetear contraseña usando Laravel's Password broker
         $status = Password::reset(
             [
                 'email' => $this->email,
@@ -109,6 +79,7 @@ class ResetPassword extends Component
             function ($user, $password) {
                 $user->password = Hash::make($password);
                 $user->save();
+                app(AccessRevocation::class)->revoke($user);
             }
         );
 

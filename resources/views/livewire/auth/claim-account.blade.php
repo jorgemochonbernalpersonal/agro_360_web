@@ -27,7 +27,6 @@
         </x-agro.card>
 
     @else
-        {{-- Formulario de activación --}}
         <x-agro.card>
 
             <div class="text-center mb-6">
@@ -101,6 +100,10 @@
                     <span wire:loading.remove>{{ __('Activar cuenta y entrar') }}</span>
                     <span wire:loading>{{ __('Activando...') }}</span>
                 </flux:button>
+
+                <a href="agro365://claim/{{ $token }}" class="block text-center text-sm text-zinc-500 underline">
+                    {{ __('Abrir en la app') }}
+                </a>
 
             </div>
 

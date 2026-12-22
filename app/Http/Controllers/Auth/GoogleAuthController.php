@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Security\AccessRevocation;
 use App\Services\SecurityLogger;
 use App\Services\UserRegistrationService;
 use Illuminate\Support\Facades\Auth;
@@ -13,17 +14,11 @@ use Laravel\Socialite\Facades\Socialite;
 
 class GoogleAuthController extends Controller
 {
-    /**
-     * Redirect the user to Google's OAuth page.
-     */
     public function redirect()
     {
         return Socialite::driver('google')->redirect();
     }
 
-    /**
-     * Handle the callback from Google after authentication.
-     */
     public function callback()
     {
         try {
@@ -54,6 +49,15 @@ class GoogleAuthController extends Controller
                         'invitation_sent_at' => null,
                     ]);
                 } elseif ($user->can_login) {
+                    if (! filter_var($googleUser->user['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                        return redirect()->route('login')
+                            ->withErrors(['email' => __('No se pudo completar la autenticación con Google. Inténtalo de nuevo.')]);
+                    }
+
+                    if (! $user->hasVerifiedEmail()) {
+                        app(AccessRevocation::class)->claimForEmailOwner($user);
+                    }
+
                     $user->update(['google_id' => $googleUser->getId()]);
                 }
             }
@@ -69,7 +73,7 @@ class GoogleAuthController extends Controller
                 'name' => $googleUser->getName(),
                 'email' => strtolower($googleUser->getEmail()),
                 'google_id' => $googleUser->getId(),
-                'email_verified_at' => now(), // Google already verified the email
+                'email_verified_at' => now(),
                 'password' => Hash::make(Str::random(32)),
                 'role' => 'viticulturist',
             ]);

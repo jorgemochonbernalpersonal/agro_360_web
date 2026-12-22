@@ -3,6 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\AccessRevocation;
 use App\Services\Security\PasswordPolicy;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -24,28 +25,25 @@ class ForcePasswordReset extends Component
 
         $user = auth()->user();
 
-        // Verificar que la contraseña actual es correcta
         if (! Hash::check($this->current_password, $user->password)) {
             $this->addError('current_password', __('La contraseña temporal es incorrecta.'));
 
             return;
         }
 
-        // Actualizar contraseña y marcar como verificado
         $user->update([
             'password' => Hash::make($this->new_password),
             'password_must_reset' => false,
-            'email_verified_at' => now(), // Verifica el email automáticamente
+            'email_verified_at' => now(),
         ]);
+        app(AccessRevocation::class)->revoke($user);
 
-        // Regenerar sesión (como si fuera nuevo login)
         auth()->logout();
         auth()->login($user);
         request()->session()->regenerate();
 
         $this->toastSuccess(__('¡Contraseña actualizada exitosamente! Bienvenido al sistema.'));
 
-        // Redirigir al dashboard correspondiente
         return $this->redirect(route($this->getDashboardRoute()), navigate: true);
     }
 

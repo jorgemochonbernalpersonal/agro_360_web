@@ -14,6 +14,7 @@ use App\Services\OfficialReportService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Component;
 use RuntimeException;
 
@@ -215,6 +216,10 @@ class Create extends Component
             'password.required' => __('La contraseña de firma digital es obligatoria.'),
         ]);
 
+        if ($this->signingRateLimited()) {
+            return;
+        }
+
         try {
             $service = app(OfficialReportService::class);
 
@@ -272,6 +277,25 @@ class Create extends Component
         ];
     }
 
+    protected function signingRateLimited(): bool
+    {
+        $key = 'report-signing.'.auth()->id();
+
+        if (! RateLimiter::tooManyAttempts($key, 10)) {
+            RateLimiter::hit($key, 600);
+
+            return false;
+        }
+
+        $message = __('Demasiados intentos. Inténtalo en :minutes minutos.', [
+            'minutes' => (int) ceil(RateLimiter::availableIn($key) / 60),
+        ]);
+        $this->addError('password', $message);
+        $this->toastError($message);
+
+        return true;
+    }
+
     protected function checkSignaturePassword(): bool
     {
         $this->hasDigitalSignature = DigitalSignature::forUser(auth()->id()) !== null;
@@ -287,6 +311,10 @@ class Create extends Component
             ['password' => 'required|string'],
             ['password.required' => __('La contraseña de firma digital es obligatoria.')]
         );
+
+        if ($this->signingRateLimited()) {
+            return false;
+        }
 
         $digitalSignature = DigitalSignature::forUser(auth()->id());
         if (! $digitalSignature) {

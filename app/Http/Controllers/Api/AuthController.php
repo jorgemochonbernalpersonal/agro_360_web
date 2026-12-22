@@ -6,6 +6,7 @@ use App\Http\Resources\Api\UserResource;
 use App\Models\User;
 use App\Services\Accounts\AccountDeletionService;
 use App\Services\Accounts\AccountRetentionPolicy;
+use App\Services\Security\AccessRevocation;
 use App\Services\Security\PasswordPolicy;
 use App\Services\SecurityLogger;
 use App\Services\UserRegistrationService;
@@ -362,9 +363,9 @@ class AuthController extends BaseApiController
             'password_must_reset' => false,
         ]);
 
-        // Revocar todos los tokens excepto el actual
         $currentTokenId = $user->currentAccessToken()->id;
         $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+        app(AccessRevocation::class)->endWebAccess($user);
 
         SecurityLogger::logSecurityEvent('password_changed', ['user_id' => $user->id]);
 
@@ -545,17 +546,18 @@ class AuthController extends BaseApiController
             return response()->json(['message' => __('No se pudo obtener la información del perfil de Google.')], 422);
         }
 
-        // Buscar usuario por google_id o email
         $user = User::where('google_id', $googleId)->first()
             ?? User::where('email', $email)->first();
 
         if ($user) {
-            // Cuenta desactivada manualmente
             if (! $user->can_login) {
                 return response()->json(['message' => __('Cuenta desactivada. Contacta con soporte.')], 403);
             }
 
-            // Vincular google_id si aún no lo tiene
+            if ($user->google_id !== $googleId && ! $user->hasVerifiedEmail()) {
+                app(AccessRevocation::class)->claimForEmailOwner($user);
+            }
+
             if (! $user->google_id) {
                 $user->update(['google_id' => $googleId]);
             }
@@ -568,7 +570,7 @@ class AuthController extends BaseApiController
                 'name' => $name ?? $email,
                 'email' => $email,
                 'google_id' => $googleId,
-                'password' => Hash::make(str()->random(32)), // password inutilizable
+                'password' => Hash::make(str()->random(32)),
                 'role' => 'winery',
                 'can_login' => true,
                 'email_verified_at' => now(),
@@ -580,7 +582,6 @@ class AuthController extends BaseApiController
             ]);
         }
 
-        // Beta expirada
         if ($user->betaExpired() && ! $user->hasBasicFreeAccess()) {
             return response()->json([
                 'message' => __('Tu periodo de prueba ha finalizado. Renueva tu suscripción para continuar usando Agro365.'),
@@ -645,7 +646,6 @@ class AuthController extends BaseApiController
             return response()->json(['message' => __('No se pudo obtener la información del perfil de Apple.')], 422);
         }
 
-        // Buscar usuario por apple_id o email
         $user = User::where('apple_id', $appleId)->first()
             ?? ($email ? User::where('email', $email)->first() : null);
 
@@ -654,12 +654,19 @@ class AuthController extends BaseApiController
                 return response()->json(['message' => __('Cuenta desactivada. Contacta con soporte.')], 403);
             }
 
+            if ($user->apple_id !== $appleId && ! $user->hasVerifiedEmail()) {
+                if (! filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                    return response()->json(['message' => __('Token de Apple inválido.')], 422);
+                }
+
+                app(AccessRevocation::class)->claimForEmailOwner($user);
+            }
+
             if (! $user->apple_id) {
                 $user->update(['apple_id' => $appleId]);
             }
         } else {
             if (! $email) {
-                // Apple solo envía el email la primera vez — si no hay cuenta previa, no podemos crear una
                 return response()->json([
                     'message' => __('No se encontró una cuenta asociada. Inicia sesión con tu email o regístrate.'),
                 ], 422);
@@ -670,7 +677,7 @@ class AuthController extends BaseApiController
             }
 
             $user = User::create([
-                'name' => $email,  // Apple no siempre provee nombre
+                'name' => $email,
                 'email' => $email,
                 'apple_id' => $appleId,
                 'password' => Hash::make(str()->random(32)),
@@ -719,8 +726,7 @@ class AuthController extends BaseApiController
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
                 $user->forceFill(['password' => Hash::make($password)])->save();
-                // Revocar todos los tokens activos al cambiar la contraseña
-                $user->tokens()->delete();
+                app(AccessRevocation::class)->revoke($user);
             }
         );
 

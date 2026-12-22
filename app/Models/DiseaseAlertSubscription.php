@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
  */
 class DiseaseAlertSubscription extends Model
 {
+    public const CONFIRMATION_DAYS = 7;
+
     protected $fillable = [
         'email',
         'municipality_id',
@@ -54,9 +56,21 @@ class DiseaseAlertSubscription extends Model
     /** @param Builder<DiseaseAlertSubscription> $query */
     public function scopeActive(Builder $query): void
     {
-        // Doble opt-in: sin confirmar el email no se envían alertas reales a un
-        // tercero que alguien haya podido suscribir sin su permiso.
         $query->whereNull('unsubscribed_at')->whereNotNull('confirmed_at');
+    }
+
+    public function isConfirmable(): bool
+    {
+        return $this->unsubscribed_at === null
+            && $this->updated_at !== null
+            && $this->updated_at->gt(now()->subDays(self::CONFIRMATION_DAYS));
+    }
+
+    public function confirm(): void
+    {
+        $this->confirmed_at = now();
+        $this->confirmation_token = null;
+        $this->save();
     }
 
     public function unsubscribeUrl(): string

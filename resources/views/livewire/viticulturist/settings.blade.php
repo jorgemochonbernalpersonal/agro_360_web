@@ -492,7 +492,10 @@
                                 this.passwordStrength = strength;
                             }
                         }">
-                            {{-- Contraseña de firma --}}
+                            @if($hasDigitalSignature)
+                                @include('livewire.partials.signature-current-password')
+                            @endif
+
                             <div>
                                 <flux:label>{{ $hasDigitalSignature ? __('Nueva') : __('Crear') }} {{ __('Contraseña de Firma Digital') }}</flux:label>
                                 <div class="relative mt-1">

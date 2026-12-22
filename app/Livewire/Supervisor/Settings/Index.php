@@ -3,6 +3,7 @@
 namespace App\Livewire\Supervisor\Settings;
 
 use App\Livewire\Concerns\WithToastNotifications;
+use App\Services\Security\AccessRevocation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -60,6 +61,7 @@ class Index extends Component
         }
 
         Auth::user()->update(['password' => Hash::make($this->new_password)]);
+        app(AccessRevocation::class)->revoke(Auth::user());
 
         $this->reset(['current_password', 'new_password', 'confirm_password']);
         $this->toastSuccess(__('Contraseña actualizada correctamente.'));

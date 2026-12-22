@@ -1,3 +1,22 @@
+@php
+    $lifetime = (int) config('session.lifetime');
+    $sessionDuration = $lifetime >= 120 && $lifetime % 60 === 0
+        ? __(':count horas', ['count' => $lifetime / 60])
+        : __(':count minutos', ['count' => $lifetime]);
+
+    $cookies = [
+        [config('session.cookie'), __('Mantener tu sesión activa'), $sessionDuration, __('Esencial')],
+        ['XSRF-TOKEN', __('Protección contra ataques CSRF'), $sessionDuration, __('Seguridad')],
+        ['remember_web_*', __('Recordar sesión (si seleccionas "Recuérdame")'), __('400 días'), __('Funcional')],
+        ['app_locale', __('Recordar el idioma elegido'), __('1 año'), __('Funcional')],
+        ['agro365_consent', __('Recordar si aceptas o rechazas la analítica'), __('6 meses'), __('Esencial')],
+        ['_ga, _ga_*', __('Google Analytics, cargado mediante Google Tag Manager: medir el uso de la web. Solo si aceptas.'), __('Hasta 2 años'), __('Analítica')],
+    ];
+
+    if (config('services.recaptcha.enabled')) {
+        $cookies[] = ['_GRECAPTCHA', __('Google reCAPTCHA: proteger el inicio de sesión tras varios intentos fallidos'), __('6 meses'), __('Seguridad')];
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -5,36 +24,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
-    <!-- SEO Meta Tags -->
     <title>Política de Cookies - Agro365 | Software de Gestión Agrícola</title>
-    <meta name="description" content="Política de cookies de Agro365. Solo usamos cookies técnicas estrictamente necesarias. Sin publicidad, sin analítica, sin seguimiento de terceros.">
+    <meta name="description" content="Política de cookies de Agro365: cookies técnicas necesarias y cookies de analítica de Google solo si las aceptas, con sus duraciones.">
     <meta name="robots" content="index, follow">
     <meta name="author" content="Agro365">
 
-    <!-- Canonical URL -->
     <link rel="canonical" href="{{ url()->current() }}">
 
-    <!-- Hreflang -->
     <link rel="alternate" hreflang="es" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="es-ES" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="x-default" href="{{ url()->current() }}">
 
-    <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:title" content="Política de Cookies - Agro365">
-    <meta property="og:description" content="Política de cookies de Agro365. Solo cookies técnicas necesarias, sin seguimiento.">
+    <meta property="og:description" content="Política de cookies de Agro365: cookies técnicas necesarias y cookies de analítica de Google solo si las aceptas, con sus duraciones.">
     <meta property="og:image" content="{{ asset('images/logo.png') }}">
     <meta property="og:locale" content="es_ES">
     <meta property="og:site_name" content="Agro365">
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Política de Cookies - Agro365">
-    <meta name="twitter:description" content="Solo cookies técnicas necesarias. Sin publicidad ni seguimiento.">
+    <meta name="twitter:description" content="Cookies técnicas necesarias y analítica solo con tu consentimiento.">
     <meta name="twitter:image" content="{{ asset('images/logo.png') }}">
 
-    <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
 
     @vite(['resources/css/app.css'])
@@ -42,7 +55,6 @@
 <body class="bg-gray-50">
     <div class="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
         <div class="max-w-4xl mx-auto">
-            <!-- Header -->
             <div class="mb-8">
                 <a href="{{ url('/') }}" class="inline-flex items-center text-[var(--color-agro-green-dark)] hover:text-[var(--color-agro-green)] mb-4">
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -51,15 +63,14 @@
                     Volver a Inicio
                 </a>
                 <h1 class="text-4xl font-bold text-gray-900">{{ __('Política de Cookies') }}</h1>
-                <p class="mt-2 text-gray-600">{{ __('Última actualización: 09/03/2026') }}</p>
+                <p class="mt-2 text-gray-600">{{ __('Última actualización: 21/12/2026') }}</p>
             </div>
 
-            <!-- Content -->
             <div class="bg-white rounded-lg shadow-sm p-8 space-y-6">
 
                 <section>
                     <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ __('¿Qué son las cookies?') }}</h2>
-                    <p class="text-gray-700 leading-relaxed">{{ __('Las cookies son pequeños archivos de texto que los sitios web almacenan en tu dispositivo para que funcionen correctamente. Agro365 utiliza únicamente cookies técnicas estrictamente necesarias.') }}</p>
+                    <p class="text-gray-700 leading-relaxed">{{ __('Las cookies son pequeños archivos de texto que los sitios web almacenan en tu dispositivo. Agro365 usa cookies técnicas para funcionar y, solo si las aceptas, cookies de analítica.') }}</p>
                 </section>
 
                 <section>
@@ -75,51 +86,33 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
-                                    <td class="border border-gray-300 px-4 py-2 font-mono text-xs">{{ __('agro365_session') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('Mantener tu sesión activa') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('3 horas') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">{{ __('Esencial') }}</span>
-                                    </td>
-                                </tr>
-                                <tr class="bg-gray-50">
-                                    <td class="border border-gray-300 px-4 py-2 font-mono text-xs">{{ __('XSRF-TOKEN') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('Protección contra ataques CSRF') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('Sesión del navegador') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">{{ __('Seguridad') }}</span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="border border-gray-300 px-4 py-2 font-mono text-xs">{{ __('remember_web_*') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('Recordar sesión (si seleccionas "Recuérdame")') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">{{ __('2 semanas') }}</td>
-                                    <td class="border border-gray-300 px-4 py-2">
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">{{ __('Funcional') }}</span>
-                                    </td>
-                                </tr>
+                                @foreach ($cookies as [$name, $purpose, $duration, $type])
+                                    <tr>
+                                        <td class="border border-gray-300 px-4 py-2 font-mono text-xs">{{ $name }}</td>
+                                        <td class="border border-gray-300 px-4 py-2">{{ $purpose }}</td>
+                                        <td class="border border-gray-300 px-4 py-2">{{ $duration }}</td>
+                                        <td class="border border-gray-300 px-4 py-2">
+                                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">{{ $type }}</span>
+                                        </td>
+                                    </tr>
+                                @endforeach
                             </tbody>
                         </table>
                     </div>
+                    <p class="text-gray-700 leading-relaxed mt-4">{{ __('Además, guardamos en el almacenamiento local de tu navegador preferencias de la interfaz, como el menú y los paneles.') }}</p>
+                    <p class="text-gray-700 leading-relaxed mt-4">{{ __('En la página de inicio usamos también Plausible, una analítica que no utiliza cookies.') }}</p>
                 </section>
 
                 <section>
                     <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ __('¿Necesito aceptar las cookies?') }}</h2>
                     <div class="border-l-4 border-[var(--color-agro-green-dark)] bg-[var(--color-agro-green-bg)]/40 p-4 rounded-r-lg">
-                        <p class="font-semibold text-[var(--color-agro-green-dark)]">{{ __('No.') }}</p>
-                        <p class="text-gray-700 mt-1">{{ __('Todas las cookies que utilizamos son estrictamente necesarias para el funcionamiento del servicio y quedan exentas del requisito de consentimiento según el RGPD y la LSSI.') }}</p>
+                        <p class="font-semibold text-[var(--color-agro-green-dark)]">{{ __('Solo las de analítica, y puedes rechazarlas.') }}</p>
+                        <p class="text-gray-700 mt-1">{{ __('Las cookies técnicas son necesarias para el servicio y no requieren consentimiento. Google Tag Manager no se carga hasta que aceptas, y nunca en las páginas cuyo enlace contiene un código de acceso o un correo.') }}</p>
                     </div>
-                </section>
-
-                <section>
-                    <h2 class="text-2xl font-bold text-gray-900 mb-4">{{ __('Cookies que NO utilizamos') }}</h2>
-                    <ul class="space-y-2 text-gray-700 ml-4">
-                        <li>{{ __('❌ Cookies de publicidad') }}</li>
-                        <li>{{ __('❌ Cookies de analítica (Google Analytics u otras)') }}</li>
-                        <li>{{ __('❌ Cookies de redes sociales') }}</li>
-                        <li>{{ __('❌ Cookies de terceros para seguimiento') }}</li>
-                    </ul>
+                    <button type="button" data-consent-open
+                            class="mt-4 px-4 py-2.5 rounded-lg bg-agro-700 text-white hover:bg-agro-600 transition-colors font-semibold text-sm">
+                        {{ __('Cambiar mi elección') }}
+                    </button>
                 </section>
 
                 <section>
@@ -141,7 +134,6 @@
 
             </div>
 
-            <!-- Footer Links -->
             <div class="mt-8 flex flex-wrap gap-4 justify-center text-sm">
                 <a href="{{ route('aviso-legal') }}" class="text-[var(--color-agro-green-dark)] hover:underline">Aviso Legal</a>
                 <span class="text-gray-400">•</span>
@@ -152,7 +144,6 @@
         </div>
     </div>
 
-    <!-- Breadcrumb Schema.org -->
     <script type="application/ld+json">
     {
         "@@context": "https://schema.org",
@@ -172,5 +163,6 @@
     </script>
 
     @include('partials.footer-seo')
+    @include('partials.cookie-consent', ['loadsAnalytics' => false])
 </body>
 </html>
