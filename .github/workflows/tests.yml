@@ -63,15 +63,19 @@ jobs:
           chmod -R 777 storage bootstrap/cache
 
       - name: Generate key
+        id: key
         run: php artisan key:generate
 
       - name: Code style (Pint)
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
         run: vendor/bin/pint --test
 
       - name: Static analysis (PHPStan)
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
         run: php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress
 
       - name: Run Migrations
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
         run: php artisan migrate --force
         env:
           DB_CONNECTION: mariadb
@@ -82,6 +86,7 @@ jobs:
           DB_PASSWORD: password
 
       - name: Execute Unit Tests
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
         run: php artisan test --testsuite=Unit
         env:
           DB_CONNECTION: mariadb
@@ -92,6 +97,7 @@ jobs:
           DB_PASSWORD: password
 
       - name: Execute Feature Tests
+        if: ${{ !cancelled() && steps.key.outcome == 'success' }}
         run: php artisan test --testsuite=Feature
         env:
           DB_CONNECTION: mariadb
