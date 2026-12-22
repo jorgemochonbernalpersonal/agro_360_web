@@ -9,19 +9,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::hasTable('security_events') && !$this->hasIndex('security_events', 'security_events_admin_id_index')) {
+        if (Schema::hasTable('security_events') && ! $this->hasIndex('security_events', 'security_events_admin_id_index')) {
             Schema::table('security_events', function (Blueprint $table) {
                 $table->index('admin_id');
             });
         }
 
-        if (!$this->hasIndex('subscriptions', 'subscriptions_status_index')) {
+        if (! $this->hasIndex('subscriptions', 'subscriptions_status_index')) {
             Schema::table('subscriptions', function (Blueprint $table) {
                 $table->index('status');
             });
         }
 
-        if (!$this->hasIndex('payments', 'payments_status_index')) {
+        if (! $this->hasIndex('payments', 'payments_status_index')) {
             Schema::table('payments', function (Blueprint $table) {
                 $table->index('status');
             });
@@ -52,6 +52,7 @@ return new class extends Migration
     private function hasIndex(string $table, string $indexName): bool
     {
         $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
+
         return count($indexes) > 0;
     }
 };
