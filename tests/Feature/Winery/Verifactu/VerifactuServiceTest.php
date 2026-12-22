@@ -52,10 +52,8 @@ class VerifactuServiceTest extends WineryTestCase
         $this->assertArrayHasKey('huella', $result);
         $this->assertArrayHasKey('fechaHoraGen', $result);
 
-        // La huella es SHA-256 → 64 hex en mayúsculas
         $this->assertMatchesRegularExpression('/^[A-F0-9]{64}$/', $result['huella']);
 
-        // Y debe coincidir exactamente con la fórmula recalculada de forma independiente
         $this->assertSame(
             $this->expectedHuella($invoice, $result['fechaHoraGen']),
             $result['huella']
@@ -107,10 +105,6 @@ class VerifactuServiceTest extends WineryTestCase
         $this->assertStringContainsString('<T:NumSerieFactura>F-2026-0001</T:NumSerieFactura>', $result['xml']);
     }
 
-    /**
-     * Integridad de la cadena: la huella anterior forma parte del hash, así que
-     * la misma factura encadenada a registros distintos produce huellas distintas.
-     */
     public function test_chaining_changes_resulting_huella(): void
     {
         $winery = $this->makeWineryWithNif();
@@ -128,7 +122,6 @@ class VerifactuServiceTest extends WineryTestCase
 
         $this->assertNotSame($first['huella'], $chained['huella']);
 
-        // Y la huella encadenada cuadra con la fórmula incluyendo la huella anterior
         $this->assertSame(
             $this->expectedHuella($invoice, $chained['fechaHoraGen'], $chain['huella']),
             $chained['huella']
@@ -157,33 +150,16 @@ class VerifactuServiceTest extends WineryTestCase
         $this->assertStringContainsString('<T:TipoFactura>R1</T:TipoFactura>', $result['xml']);
     }
 
-    // ── destinatario ──────────────────────────────────────────────────────────
-
-    /**
-     * En liquidaciones de vendimia no hay Client y el destinatario es el
-     * viticultor. Sin su NIF la AEAT rechaza la F1, así que debe caer al DNI
-     * del viticultor aunque billing_company_document esté vacío.
-     */
-    public function test_grape_purchase_falls_back_to_viticulturist_nif(): void
+    public function test_grape_purchase_is_excluded_from_verifactu(): void
     {
         $winery = $this->makeWineryWithNif();
-        $viticulturist = User::factory()->create([
-            'role' => 'viticulturist',
-            'name' => 'Bodega Ejemplo Viticultor',
-            'dni' => '87654321X',
-        ]);
-
-        $invoice = $this->makeInvoice($winery->id, [
-            'invoice_type' => 'grape_purchase',
-            'viticulturist_id' => $viticulturist->id,
-            'billing_first_name' => $viticulturist->name,
-        ])->fresh(['user', 'viticulturist']);
+        $invoice = $this->makeInvoice($winery->id, ['invoice_type' => 'grape_purchase'])->fresh(['user']);
 
         $result = $this->service()->generateXml($invoice);
 
-        $this->assertStringContainsString('<T:Destinatarios>', $result['xml']);
-        $this->assertStringContainsString('<T:NIF>87654321X</T:NIF>', $result['xml']);
-        $this->assertStringContainsString('Liquidación de vendimia', $result['xml']);
+        $this->assertNotEmpty($result['errors']);
+        $this->assertArrayNotHasKey('xml', $result);
+        $this->assertArrayNotHasKey('huella', $result);
     }
 
     // ── firma con certificado del emisor ──────────────────────────────────────
@@ -320,22 +296,16 @@ class VerifactuServiceTest extends WineryTestCase
         return app(VerifactuService::class);
     }
 
-    /**
-     * Recalcula la huella esperada con la misma fórmula documentada en el
-     * servicio: SHA-256 de NIF+NumSerie+Fecha+TipoFactura+CuotaTotal+
-     * ImporteTotal+HuellaAnterior+FechaHoraGen, en mayúsculas.
-     */
     private function expectedHuella(Invoice $invoice, string $fechaHoraGen, string $huellaAnterior = ''): string
     {
-        $input =
-            trim($invoice->user->dni)
-            .$invoice->invoice_number
-            .$invoice->invoice_date->format('d-m-Y')
-            .($invoice->corrective ? 'R1' : 'F1')
-            .number_format((float) $invoice->tax_amount, 2, '.', '')
-            .number_format((float) $invoice->total_amount, 2, '.', '')
-            .$huellaAnterior
-            .$fechaHoraGen;
+        $input = 'IDEmisorFactura='.trim($invoice->user->dni)
+            .'&NumSerieFactura='.$invoice->invoice_number
+            .'&FechaExpedicionFactura='.$invoice->invoice_date->format('d-m-Y')
+            .'&TipoFactura='.($invoice->corrective ? 'R1' : 'F1')
+            .'&CuotaTotal='.number_format((float) $invoice->tax_amount, 2, '.', '')
+            .'&ImporteTotal='.number_format((float) $invoice->total_amount, 2, '.', '')
+            .'&Huella='.$huellaAnterior
+            .'&FechaHoraHusoGenRegistro='.$fechaHoraGen;
 
         return strtoupper(hash('sha256', $input));
     }
