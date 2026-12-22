@@ -57,6 +57,11 @@ jobs:
             }
           }
 
+      - name: Prepare directories
+        run: |
+          mkdir -p bootstrap/cache storage/framework/views
+          chmod -R 777 storage bootstrap/cache
+
       - name: Generate key
         run: php artisan key:generate
 
@@ -65,9 +70,6 @@ jobs:
 
       - name: Static analysis (PHPStan)
         run: php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress
-
-      - name: Directory Permissions
-        run: chmod -R 777 storage bootstrap/cache
 
       - name: Run Migrations
         run: php artisan migrate --force
