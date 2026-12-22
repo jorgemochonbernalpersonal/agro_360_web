@@ -135,7 +135,7 @@ trait WithOfficialReportSummary
         } catch (\Exception $e) {
             Log::error('Error al calcular resumen de informe oficial', [
                 'user_id' => auth()->id(),
-                'report_type' => $this->reportType ?? null,
+                'report_type' => $this->reportType,
                 'error' => $e->getMessage(),
             ]);
             $this->addError('generation', $e instanceof \RuntimeException ? $e->getMessage() : __('Ha ocurrido un error. Inténtalo de nuevo.'));

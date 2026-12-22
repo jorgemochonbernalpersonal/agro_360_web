@@ -95,7 +95,9 @@ trait WithHarvestControlPanel
             return null;
         }
 
-        return $this->selectedPlotPlantingsQuery()->find((int) $this->plot_planting_id);
+        $planting = $this->selectedPlotPlantingsQuery()->find((int) $this->plot_planting_id);
+
+        return $planting instanceof PlotPlanting ? $planting : null;
     }
 
     protected function clearPlotSelection(): void

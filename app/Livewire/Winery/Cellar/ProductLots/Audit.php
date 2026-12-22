@@ -192,15 +192,10 @@ class Audit extends Component
         ])->layout('layouts.app');
     }
 
-    // ─── Helper: movimientos agregados (todos los lotes en 1 consulta) ───────
-
     /**
-     * SUM(qty)/COUNT(*) de movimientos agrupados por lote + par de buckets, en
-     * una única consulta para todos los $lotIds — evita 1 consulta por lote.
-     *
      * @param array<int> $lotIds
      *
-     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection> agregados agrupados por wine_lot_id
+     * @return \Illuminate\Support\Collection<int|string, \Illuminate\Support\Collection<int, \App\Models\InvoiceStockMovement>>
      */
     private function aggregatedMovementsByLot(array $lotIds): \Illuminate\Support\Collection
     {
@@ -213,6 +208,7 @@ class Audit extends Component
             ->selectRaw('SUM(qty) as total_qty, COUNT(*) as cnt')
             ->groupBy('wine_lot_id', 'from_bucket', 'to_bucket')
             ->get()
+            ->toBase()
             ->groupBy('wine_lot_id');
     }
 

@@ -62,15 +62,8 @@ class SendWithdrawalPeriodAlertsCommand extends Command
 
                     $safeDate = $activity->activity_date->copy()->addDays($product->withdrawal_period_days);
 
-                    // Comparar por día completo (startOfDay a ambos lados), no por el
-                    // instante actual: now()->diffInDays() devuelve un float cuando la
-                    // hora actual y la de $safeDate difieren (p. ej. 08:15 vs 00:00), y el
-                    // cast a (int) trunca hacia cero (0.66 → 0), lo que podía hacer que la
-                    // alerta de "1 día restante" nunca se disparase o llegara con un día
-                    // de desfase.
-                    $daysRemaining = now()->startOfDay()->diffInDays($safeDate->copy()->startOfDay(), false);
+                    $daysRemaining = (int) round(now()->startOfDay()->diffInDays($safeDate->copy()->startOfDay(), false));
 
-                    // Notificar si está dentro del rango de alerta
                     if ($daysRemaining > 0 && $daysRemaining <= $alertDays) {
                         $cacheKey = "withdrawal_alert_{$treatment->id}_{$daysRemaining}";
 

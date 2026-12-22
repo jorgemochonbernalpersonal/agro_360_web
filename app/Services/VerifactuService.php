@@ -845,7 +845,7 @@ class VerifactuService
             if ($certFile !== null && file_exists($certFile)) {
                 @unlink($certFile);
             }
-            ini_set('default_socket_timeout', $previousSocketTimeout !== false ? $previousSocketTimeout : 60);
+            ini_set('default_socket_timeout', $previousSocketTimeout);
         }
     }
 

@@ -291,17 +291,15 @@ trait WithHarvestFormFields
         return $rules;
     }
 
-    /**
-     * El plot_id llega del cliente: una parcela ajena y una inexistente se tratan igual para no
-     * revelar su existencia, con la misma regla de titularidad que se aplica al guardar.
-     */
     private function ownedPlot(mixed $plotId): ?Plot
     {
         if (! is_scalar($plotId) || ! ctype_digit((string) $plotId)) {
             return null;
         }
 
-        return $this->ownedPlotsQuery()->find((int) $plotId);
+        $plot = $this->ownedPlotsQuery()->find((int) $plotId);
+
+        return $plot instanceof Plot ? $plot : null;
     }
 
     private function dropPlantingOfAnotherPlot(mixed $plotId): void

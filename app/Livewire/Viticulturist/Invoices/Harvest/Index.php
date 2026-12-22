@@ -116,9 +116,8 @@ class Index extends Component
         // Porcentaje facturado
         $invoicedPercentage = $totalHarvested > 0 ? ($totalInvoiced / $totalHarvested) * 100 : 0;
 
-        // Por variedad
         $byVariety = $yearHarvests
-            ->groupBy(fn ($h) => $h->plotPlanting?->grapeVariety?->name ?? 'Sin variedad')
+            ->groupBy(fn ($h) => $h->plotPlanting?->grapeVariety->name ?? 'Sin variedad')
             ->map(function ($harvests, $variety) {
                 $total = (float) $harvests->sum('total_weight');
                 $invoiced = (float) $harvests->where('invoice_items_exists', true)->sum('total_weight');
@@ -144,8 +143,6 @@ class Index extends Component
         // Precio medio por kg
         $avgPricePerKg = $totalInvoiced > 0 ? $harvestRevenue / $totalInvoiced : 0;
 
-        // Cosechas por mes (últimos 12 meses) — una sola consulta agrupada por
-        // año/mes en vez de 12 consultas (una por mes) en un bucle.
         $twelveMonthsStart = now()->subMonths(11)->startOfMonth();
         $monthlyRows = Harvest::query()
             ->join('agricultural_activities', 'agricultural_activities.id', '=', 'harvests.activity_id')
@@ -153,6 +150,7 @@ class Index extends Component
             ->where('agricultural_activities.activity_date', '>=', $twelveMonthsStart)
             ->selectRaw('YEAR(agricultural_activities.activity_date) as y, MONTH(agricultural_activities.activity_date) as m, COALESCE(SUM(harvests.total_weight), 0) as weight')
             ->groupBy('y', 'm')
+            ->toBase()
             ->get()
             ->keyBy(fn ($row) => $row->y.'-'.$row->m);
 
@@ -166,9 +164,8 @@ class Index extends Component
             ];
         });
 
-        // Top parcelas por rendimiento
         $topPlots = $yearHarvests
-            ->groupBy(fn ($h) => $h->activity?->plot?->name ?? 'Sin parcela')
+            ->groupBy(fn ($h) => $h->activity?->plot->name ?? 'Sin parcela')
             ->map(function ($harvests, $plotName) {
                 return [
                     'plot' => $plotName,
