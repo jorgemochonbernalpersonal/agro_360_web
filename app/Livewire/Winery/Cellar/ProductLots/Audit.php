@@ -198,7 +198,8 @@ class Audit extends Component
      * SUM(qty)/COUNT(*) de movimientos agrupados por lote + par de buckets, en
      * una única consulta para todos los $lotIds — evita 1 consulta por lote.
      *
-     * @param  array<int>  $lotIds
+     * @param array<int> $lotIds
+     *
      * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection> agregados agrupados por wine_lot_id
      */
     private function aggregatedMovementsByLot(array $lotIds): \Illuminate\Support\Collection

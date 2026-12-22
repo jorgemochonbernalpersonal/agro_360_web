@@ -535,33 +535,6 @@ class VerifactuService
     }
 
     /**
-     * Carga y descifra el certificado PKCS#12 del emisor. El .p12 se guarda
-     * cifrado en reposo (Crypt) en el disco privado; la clave nunca queda en
-     * claro en disco. Devuelve ['cert' => ..., 'pkey' => ...] o null si el
-     * usuario no tiene certificado configurado.
-     *
-     * @return array{cert: string, pkey: string}|null
-     */
-    private function loadCertificate(User $issuer): ?array
-    {
-        $path = $issuer->sif_cert_path;
-        if (empty($path) || ! Storage::disk('local')->exists($path)) {
-            return null;
-        }
-
-        $encrypted = Storage::disk('local')->get($path);
-        $pkcs12 = Crypt::decryptString($encrypted);
-        $password = (string) ($issuer->sif_cert_password ?? '');
-
-        $certs = [];
-        if (! openssl_pkcs12_read($pkcs12, $certs, $password)) {
-            throw new \Exception(__('No se pudo abrir tu certificado VeriFactu. Verifica la contraseña en Ajustes → Datos Fiscales.'));
-        }
-
-        return ['cert' => $certs['cert'], 'pkey' => $certs['pkey']];
-    }
-
-    /**
      * Return current environment configuration status for the given issuer.
      * El entorno/WSDL/endpoint son de plataforma; el certificado es del usuario.
      */
@@ -606,6 +579,33 @@ class VerifactuService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Carga y descifra el certificado PKCS#12 del emisor. El .p12 se guarda
+     * cifrado en reposo (Crypt) en el disco privado; la clave nunca queda en
+     * claro en disco. Devuelve ['cert' => ..., 'pkey' => ...] o null si el
+     * usuario no tiene certificado configurado.
+     *
+     * @return array{cert: string, pkey: string}|null
+     */
+    private function loadCertificate(User $issuer): ?array
+    {
+        $path = $issuer->sif_cert_path;
+        if (empty($path) || ! Storage::disk('local')->exists($path)) {
+            return null;
+        }
+
+        $encrypted = Storage::disk('local')->get($path);
+        $pkcs12 = Crypt::decryptString($encrypted);
+        $password = (string) ($issuer->sif_cert_password ?? '');
+
+        $certs = [];
+        if (! openssl_pkcs12_read($pkcs12, $certs, $password)) {
+            throw new \Exception(__('No se pudo abrir tu certificado VeriFactu. Verifica la contraseña en Ajustes → Datos Fiscales.'));
+        }
+
+        return ['cert' => $certs['cert'], 'pkey' => $certs['pkey']];
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────

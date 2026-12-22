@@ -241,6 +241,19 @@ class PaymentService
     }
 
     /**
+     * Manejar error de pago
+     */
+    public function handlePaymentError(\Exception $e, User $user, ?string $orderId = null): void
+    {
+        Log::error('Error procesando pago de PayPal', [
+            'user_id' => $user->id,
+            'order_id' => $orderId,
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString(),
+        ]);
+    }
+
+    /**
      * Leer el plan_type persistido en el propio Payment (guardado dentro de
      * paypal_response al crear el pedido). Ver processSuccessfulPayment() para el motivo
      * de no usar la sesión.
@@ -254,18 +267,5 @@ class PaymentService
         }
 
         return null;
-    }
-
-    /**
-     * Manejar error de pago
-     */
-    public function handlePaymentError(\Exception $e, User $user, ?string $orderId = null): void
-    {
-        Log::error('Error procesando pago de PayPal', [
-            'user_id' => $user->id,
-            'order_id' => $orderId,
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString(),
-        ]);
     }
 }

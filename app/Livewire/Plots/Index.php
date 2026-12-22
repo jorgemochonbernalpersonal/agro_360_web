@@ -23,11 +23,6 @@ class Index extends Component
 {
     use GeneratesCatastroGeometry, WithGeoFiltering, WithListing, WithToastNotifications, WithUserPreferences;
 
-    protected function geoCachePrefix(): string
-    {
-        return 'filter_plots';
-    }
-
     public $filterAutonomousCommunity = '';
 
     public $filterProvince = '';
@@ -178,7 +173,7 @@ class Index extends Component
     }
 
     /**
-    /**
+     * /**
      * Verificar si el municipio seleccionado tiene alguna geometría generada (SIGPAC o Catastro)
      */
     public function getMunicipalityHasGeometryProperty(): bool
@@ -342,5 +337,10 @@ class Index extends Component
         }
 
         $this->dispatch('$refresh');
+    }
+
+    protected function geoCachePrefix(): string
+    {
+        return 'filter_plots';
     }
 }

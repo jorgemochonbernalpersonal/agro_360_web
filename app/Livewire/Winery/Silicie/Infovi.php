@@ -21,7 +21,6 @@ use Livewire\Component;
  */
 class Infovi extends Component
 {
-
     public string $filterCampaign = '';
 
     public bool $showCategoryBreakdown = false;

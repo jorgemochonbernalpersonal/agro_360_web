@@ -14,11 +14,11 @@ use Illuminate\Console\Command;
  */
 class NotifyExpiringVerifactuCerts extends Command
 {
+    private const THRESHOLDS = [30, 7, 1];
+
     protected $signature = 'verifactu:notify-expiring-certs';
 
     protected $description = 'Avisa a los usuarios cuyo certificado VeriFactu caduca en 30, 7 o 1 días.';
-
-    private const THRESHOLDS = [30, 7, 1];
 
     public function handle(): int
     {

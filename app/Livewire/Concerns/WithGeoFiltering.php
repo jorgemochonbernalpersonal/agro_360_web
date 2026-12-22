@@ -11,11 +11,6 @@ use Illuminate\Support\Facades\Cache;
 
 trait WithGeoFiltering
 {
-    protected function geoCachePrefix(): string
-    {
-        return 'filter';
-    }
-
     public function getAutonomousCommunitiesProperty()
     {
         $key = $this->geoCachePrefix().'_autonomous_communities';
@@ -66,5 +61,10 @@ trait WithGeoFiltering
                 ->get()
                 ->mapWithKeys(fn ($mun) => [$mun->id => $mun->name]);
         });
+    }
+
+    protected function geoCachePrefix(): string
+    {
+        return 'filter';
     }
 }

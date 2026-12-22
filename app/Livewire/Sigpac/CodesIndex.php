@@ -141,7 +141,7 @@ class CodesIndex extends Component
     }
 
     /**
-    /**
+     * /**
      * Verificar si el municipio seleccionado tiene códigos SIGPAC
      */
     public function getMunicipalityHasSigpacCodesProperty()
@@ -278,5 +278,4 @@ class CodesIndex extends Component
 
         $this->dispatch('$refresh');
     }
-
 }

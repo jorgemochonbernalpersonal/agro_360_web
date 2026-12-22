@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Winery\Silicie\Traits;
 
-use App\Services\WineryInfoviService;
 use App\Models\Wine;
 use App\Models\WineStockSnapshot;
+use App\Services\WineryInfoviService;
 use Illuminate\Support\Facades\DB;
 
 trait HasSilicieDashboardQueries

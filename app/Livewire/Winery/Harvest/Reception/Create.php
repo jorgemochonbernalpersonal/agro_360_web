@@ -14,7 +14,6 @@ use App\Models\PlotPlanting;
 use App\Models\WineryViticulturist;
 use App\Services\GrapeReceptionService;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Create extends Component

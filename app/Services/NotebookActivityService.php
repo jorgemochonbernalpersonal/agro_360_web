@@ -16,6 +16,7 @@ class NotebookActivityService
         return DB::transaction(function () use ($activityData, $createEntry) {
             $activity = AgriculturalActivity::create($activityData);
             $createEntry($activity->id);
+
             return $activity;
         });
     }
